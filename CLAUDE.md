@@ -84,6 +84,9 @@ docs/            idea, plan, owner setup guide
 
 ## Commands
 - `npm run dev` — local site + Worker (wrangler dev)
+- `npm run dev:node` — same in plain Node (for PCs where wrangler dev / workerd cannot run): real Worker code,
+  in-memory KV, token from `.dev.vars`. Prints the URL (default http://127.0.0.1:8787).
+- `npm run dev:demo` — like dev:node but demo repos are served from `test/fixtures` (no token, no network)
 - `npm test` — Vitest (must pass before every commit)
 - `npm run typecheck`, `npm run lint`
 - `npm run build`
