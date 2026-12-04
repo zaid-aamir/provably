@@ -18,7 +18,7 @@
  * Hard caps for one scan. Call budget for the worst case (big repo, 200 merged PRs):
  *   1 meta + 5 commit pages + 2 PR list pages + 1 root commit stats
  *   + ceil(200 / prCommitsBatch) = 20 batches of PR own commits  =>  29 calls, under 40.
- * The Worker must stop at GITHUB_CALLS even if a future change adds calls (set limits.hit.budget).
+ * The Worker must stop at githubCalls even if a future change adds calls (set limits.hit.budget).
  */
 export const SCAN_CAPS = {
   /** Latest default-branch commits scanned (5 pages of 100). */
@@ -528,8 +528,10 @@ export interface Evidence {
   url: GitHubUrl;
   /**
    * SquashTrace: true when this evidence comes from PR data (description, author, own commits)
-   * and is NOT visible in the PR's main-branch commit (its squash/merge commit carries no
-   * tier A/B evidence of its own).
+   * and is NOT visible on the default branch: the PR's mergeCommit carries no tier A/B
+   * evidence of its own. Exception: after a true merge (mergeCommit has 2+ parents) the PR's
+   * own commits are on the branch themselves, so evidence from them is never squashTrace
+   * (description/author evidence of that PR still can be).
    */
   squashTrace: boolean;
   /**
