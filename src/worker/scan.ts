@@ -211,6 +211,9 @@ class Client {
           'content-type': 'application/json',
           accept: 'application/json',
           'user-agent': 'byline-scanner',
+          // Ask for new-style node ids. Old repos' PRs otherwise come with legacy ids, and GitHub
+          // adds an "extensions" deprecation block to every response that uses them.
+          'x-github-next-global-id': '1',
         },
         body: JSON.stringify({ query, variables }),
         signal: AbortSignal.timeout(this.timeoutMs),
@@ -332,6 +335,11 @@ export function trySplice(bytes: Uint8Array, depth: number): Page | null {
   const content = decoder.decode(slice);
   // Arrays never contain null (contract): a null node means errors; parse and drop it.
   if (/^\s*null/.test(content) || content.includes('},null') || content.includes('null,{')) return null;
+  // GitHub can append top-level "errors" or "extensions" (e.g. deprecation warnings for old PR
+  // ids) AFTER "data". Its tail can also end in "]}}", so the ending check above can pass while
+  // the slice runs past the nodes into that block. Our nodes have no such keys, and inside a JSON
+  // string the quotes would be escaped, so an unescaped key here means "not the expected form".
+  if (content.includes('"extensions":') || content.includes('"errors":')) return null;
   return { content, bytes: slice.length, ...readPageInfo(pre), hadErrors: false };
 }
 

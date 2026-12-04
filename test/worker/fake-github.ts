@@ -42,6 +42,11 @@ export interface FakeOptions {
   override?: Override;
   /** Pretty-print responses (forces the Worker's parse fallback). */
   pretty?: boolean;
+  /**
+   * Add a top-level "extensions" block after "data" in every 200 answer, as GitHub does for
+   * deprecation warnings (seen on request/request's old PR ids).
+   */
+  extensions?: unknown;
 }
 
 function json(value: unknown, pretty = false, headers: Record<string, string> = {}): Response {
@@ -78,6 +83,7 @@ export function fakeGitHub(repo: FakeRepo, opts: FakeOptions = {}) {
   const calls: FakeCall[] = [];
   const names = new Set([repo.nameWithOwner.toLowerCase(), ...(opts.aliases ?? []).map((a) => a.toLowerCase())]);
   const tokens: string[] = [];
+  const requestHeaders: Headers[] = [];
 
   function answer(call: FakeCall): Response {
     const v = call.variables;
@@ -208,18 +214,25 @@ export function fakeGitHub(repo: FakeRepo, opts: FakeOptions = {}) {
 
   const fetchFn = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     void input;
-    const auth = new Headers(init?.headers).get('authorization') ?? '';
-    tokens.push(auth);
+    const sent = new Headers(init?.headers);
+    requestHeaders.push(sent);
+    tokens.push(sent.get('authorization') ?? '');
     const body = JSON.parse(init?.body as string) as { query: string; variables: Record<string, unknown> };
     const op = /query\s+(\w+)/.exec(body.query)?.[1] ?? '';
     const call: FakeCall = { op, variables: body.variables };
     calls.push(call);
     const o = await opts.override?.(call, calls.length - 1);
     if (o) return o;
-    return answer(call);
+    const res = answer(call);
+    if (opts.extensions === undefined || res.status !== 200) return res;
+    const text = await res.text();
+    return new Response(text.replace(/}s*$/, `,"extensions":${JSON.stringify(opts.extensions)}}`), {
+      status: 200,
+      headers: res.headers,
+    });
   };
 
-  return { fetch: fetchFn, calls, tokens };
+  return { fetch: fetchFn, calls, tokens, requestHeaders };
 }
 
 /** Build a FakeRepo from a ScanData fixture (the fixture is then what a scan should return). */

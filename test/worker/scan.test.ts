@@ -213,6 +213,33 @@ describe('scanRepo: budget and caps', () => {
   });
 });
 
+describe('real-data regression: GitHub "extensions" after "data" (request/request)', () => {
+  // Saved, trimmed copy of a real PR-commits response for request/request (people pseudonymized).
+  // GitHub appended deprecation warnings for old PR ids after "data"; the response tail "}]}}"
+  // fooled the ending check, so the splice ran into the warnings and produced invalid JSON.
+  const raw = readFileSync('test/fixtures/github/request-request-pr-commits-extensions.json');
+  const extensions = (JSON.parse(raw.toString('utf8')) as { extensions: unknown }).extensions;
+
+  it('does not splice a page that has an "extensions" block', () => {
+    expect(trySplice(new Uint8Array(raw), 2)).toBeNull();
+  });
+
+  it('still produces valid ScanData when every GitHub response carries extensions', async () => {
+    const fixture = load('sample-scan.json');
+    const { result } = await scan(repoFromScan(fixture), 'example-org', 'widget', { extensions });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const out = JSON.parse(result.body) as ScanData; // threw before the fix
+    expect(comparable(out)).toEqual(comparable({ ...fixture, requested: 'example-org/widget' }));
+  });
+
+  it('asks GitHub for new-style ids so old repos do not trigger the warnings', async () => {
+    const { gh } = await scan(repoFromScan(load('sample-scan.json')), 'example-org', 'widget');
+    expect(gh.requestHeaders.length).toBeGreaterThan(0);
+    expect(gh.requestHeaders.every((h) => h.get('x-github-next-global-id') === '1')).toBe(true);
+  });
+});
+
 describe('splicing helpers', () => {
   const enc = new TextEncoder();
   it('cuts nodes out of raw bytes, including non-ASCII text', () => {
