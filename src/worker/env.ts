@@ -1,12 +1,20 @@
 /**
  * Worker bindings and secrets (see wrangler.jsonc). Keep in sync with wrangler.jsonc.
  */
+import { SCAN_SCHEMA_VERSION } from '../engine/types';
+
 export interface Env {
-  /** Built site (dist/). Used to serve index.html for routes the Worker handles first, if needed. */
+  /**
+   * Built site (dist/). Every path the Worker does not own (anything outside /api/* and
+   * /badge/*) is answered with `ASSETS.fetch(request)`, which applies the SPA fallback.
+   */
   ASSETS: Fetcher;
   /**
-   * Report/scan cache. Key: "scan:v<SCAN_SCHEMA_VERSION>:<owner/repo lowercase>@<headSha>".
-   * Free tier: 1,000 writes/day, so write only on a cache miss.
+   * Scan cache. ONE key per repo (see scanCacheKey and SCAN_CACHE), with the scanned HEAD sha
+   * in KV metadata. WHY not one key per HEAD sha: KV free storage is 1 GB and KV never evicts;
+   * a key per push would fill it in about a day and then every put fails.
+   * Lookup: `getWithMetadata(key, 'stream')`; if metadata.headSha !== live HEAD, cancel the
+   * stream, rescan and overwrite. Free tier: 1,000 writes/day, so write only on a cache miss.
    */
   REPORTS: KVNamespace;
   /**
@@ -20,8 +28,34 @@ export interface Env {
    */
   GITHUB_GRAPHQL_URL?: string;
   /**
-   * Byline's own per-visitor abuse limit (Workers Rate Limiting binding). Optional so tests
-   * and older configs work without it; when absent, skip the check.
+   * Byline's own per-visitor limit on ALL scan requests (Workers Rate Limiting binding).
+   * Optional so tests and older configs work without it; when absent, skip the check.
    */
   SCAN_LIMITER?: RateLimit;
+  /**
+   * Stricter per-visitor limit checked only on a cache MISS (a fresh scan costs ~30-40 GitHub
+   * points and 1 KV write). WHY: at 10 misses/minute one visitor could spend the token's
+   * 5,000 points/hour in ~17 minutes. A global daily cap on misses may follow.
+   */
+  SCAN_MISS_LIMITER?: RateLimit;
+}
+
+/** KV metadata stored with each cached scan. */
+export interface ScanCacheMetadata {
+  headSha: string;
+}
+
+export const SCAN_CACHE = {
+  /** Every put sets this TTL so storage stays bounded even for repos nobody views again. */
+  ttlSeconds: 3 * 24 * 60 * 60,
+  /**
+   * Bodies bigger than this are served but not stored (X-Byline-Cache: bypass). Keeps the
+   * worst case at ~200 entries per GB.
+   */
+  maxBytes: 5_000_000,
+} as const;
+
+/** "scan:v<SCAN_SCHEMA_VERSION>:<canonical owner/name, lowercase>". */
+export function scanCacheKey(nameWithOwner: string): string {
+  return `scan:v${String(SCAN_SCHEMA_VERSION)}:${nameWithOwner.toLowerCase()}`;
 }

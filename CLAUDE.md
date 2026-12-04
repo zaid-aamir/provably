@@ -28,7 +28,10 @@ The owner (Zaid) is new to web development. When you report back:
   with no Node- or browser-only APIs, so it can run in both and in tests.
 - 50 outgoing requests per Worker request. A full scan must use **at most 40 GitHub calls**; cap history
   (latest 500 default-branch commits, latest 200 merged PRs) and paginate within that budget.
-- KV free tier: 100k reads/day, 1,000 writes/day. Cache key = `owner/repo@<HEAD sha>`; write only on cache miss.
+- KV free tier: 100k reads/day, 1,000 writes/day, 1 GB storage, no eviction. One key per repo,
+  `scan:v<N>:<owner/repo lowercase>`, with the scanned HEAD sha in KV metadata: if it differs from the live HEAD,
+  rescan and overwrite. Every put sets a TTL (3 days); bodies over 5 MB are served but not cached.
+  Write only on cache miss (`src/worker/env.ts`).
 - 100k Worker requests/day total. Static pages are free and unlimited.
 
 ## Layout (target)
@@ -53,10 +56,19 @@ docs/            idea, plan, owner setup guide
 - **Tier C** — unverifiable org agents (Databricks "Isaac", vllm-agent, …): shown in Patterns, never counted.
 - **SquashTrace**: also scan each merged PR's own commits and description — squash merges drop AI trailers
   from the main branch (25% of AI-evidenced PRs in our research were only visible this way).
+  Rebase and true merges keep the PR's commits on the branch: never label those as hidden. The exact rules
+  (merge style, crediting, `counts`, `squashTrace`) live in `src/engine/types.ts` and `src/engine/merge-style.ts`.
+- **Badge**: the Worker never computes a headline (too much CPU, and a browser-posted number could be faked).
+  The number badge comes from the planned GitHub Action running the engine in Node; `/badge/*` only serves a
+  number-free "view report" badge.
 
 ### Traps (each must have a test)
 - Humans named Claude/Devin/Jules, and humans with @anthropic.com / @cursor.com / @openai.com emails → match
   bot/no-reply identities only, never bare first names or whole company domains.
+  Porting note: `reference/detectors.py` breaks this for Windsurf (`@windsurf.com|@codeium.com`) and Kiro
+  (`@kiro.dev`). Do not port those whole-domain patterns (keep `kiro-agent`); add them back only as confirmed
+  bot/no-reply identities, with "human at windsurf.com/codeium.com/kiro.dev → no hit" tests.
+- A human GitHub user named `claude` or `copilot`: bot PR authors match only when `__typename` is `Bot`.
 - AI *review* bots (Cursor Bugbot, CodeRabbit, Greptile, Ellipsis, cubic) write summaries into PR descriptions:
   review, not authorship. Strip their blocks.
 - Unticked template text ("- [ ] I did not use AI", "any code generated with AI assistance") and HTML comments.

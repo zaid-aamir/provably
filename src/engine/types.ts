@@ -1,7 +1,7 @@
 /**
  * Byline's shared contracts. Every lane (Worker, engine, web, scripts) imports these.
  *
- *   GitHub GraphQL --(Worker: fetch + splice, no parsing)--> ScanData --(engine in browser)--> Report
+ *   GitHub GraphQL --(Worker: fetch + splice bytes, no parsing)--> ScanData --(engine in browser)--> Report
  *
  * ScanData  = what GET /api/scan returns: slimmed GitHub data, no conclusions.
  * Report    = what analyze(scan) returns: evidence, headline numbers, patterns. Pure data.
@@ -16,17 +16,23 @@
 
 /**
  * Hard caps for one scan. Call budget for the worst case (big repo, 200 merged PRs):
- *   1 meta + 5 commit pages + 2 PR list pages + 1 root commit stats
- *   + ceil(200 / prCommitsBatch) = 20 batches of PR own commits  =>  29 calls, under 40.
+ *   1 meta (+1 retry without history.totalCount if that times out)
+ *   + 5 commit pages (+1 retry without stats for a small repo's page that errors)
+ *   + 2 PR list pages + 1 root commit stats
+ *   + ceil(200 / prCommitsBatch) = 20 batches of PR own commits   =>  29 calls (31 with retries) <= 40.
  * The Worker must stop at githubCalls even if a future change adds calls (set limits.hit.budget).
  */
 export const SCAN_CAPS = {
   /** Latest default-branch commits scanned (5 pages of 100). */
   commits: 500,
-  /** Latest merged PRs into the default branch (2 pages of 100). */
+  /** Latest merged PRs into the default branch, newest CREATED first (2 pages of 100). */
   prs: 200,
-  /** Own commits fetched per PR (PR branch commits, for SquashTrace). Oldest-first, first N. */
-  commitsPerPr: 100,
+  /**
+   * Own commits fetched per PR (PR branch commits, for SquashTrace). Oldest-first, first N.
+   * WHY 50, not 100: 200 PRs x 100 commits with full messages could reach tens of MB. PRs with
+   * more than 50 commits are rare; capped PRs are listed in limits.hit.commitsPerPr.
+   */
+  commitsPerPr: 50,
   /** PRs per `nodes(ids: [...])` call when fetching PR own commits. */
   prCommitsBatch: 10,
   /** GitHub page size for history and PR lists (GraphQL maximum). */
@@ -34,8 +40,18 @@ export const SCAN_CAPS = {
   /** Never use more GitHub calls than this for one scan (Cloudflare allows 50 subrequests). */
   githubCalls: 40,
   /**
+   * Byte budget for one ScanData body (UTF-8). WHY: PR bodies can be 65,536 chars each and
+   * KV values max out at 25 MiB; big bodies also cost CPU to move around. The Worker adds pages
+   * in this order: commits, PR list pages, PR own-commit batches (squash/rebase-style PRs first,
+   * true-merge PRs last, since their commits are on the branch anyway). When the next page would
+   * push the body past maxBytes it stops adding pages, sets limits.hit.size and the
+   * `size_capped` warning. It never cuts inside a page (it has not parsed it, and AI footers sit
+   * at the END of PR bodies).
+   */
+  maxBytes: 8_000_000,
+  /**
    * Repos with at most this many commits get additions/deletions/changedFiles on every commit
-   * (one page, cheap enough). Bigger repos get them only on the root commit.
+   * (one page, cheap enough). Bigger repos (or an unknown total) get them only on the root commit.
    */
   smallRepoCommits: 100,
 } as const;
@@ -53,28 +69,45 @@ export const REPORT_SCHEMA_VERSION = 1;
  * WHY the shapes mirror GitHub GraphQL nodes (sha: oid, nested author { user { login } }, ...):
  * JSON.parse + JSON.stringify of a 1-2 MB scan would blow the Worker's 10 ms CPU limit.
  * So the GraphQL queries alias fields to exactly these names, and the Worker splices the raw
- * text of each page's `"nodes":[ ... ]` straight into the response body without parsing it.
- * Consequences for anyone editing these types:
- *  - Field names AND nesting must be producible by a GraphQL query with aliases. No renaming
- *    or flattening that GraphQL cannot express. Keep nested shapes as GitHub returns them.
- *  - Field ORDER matters for the Worker's small regexes: each array's node type starts with a
- *    unique key (commits: "sha", PRs: "prId", PR commit groups: "number") so the Worker can
- *    split/count nodes on text, and `pageInfo` is requested BEFORE `nodes` so cursors can be
- *    read from the start of a page. A JSON string can never contain an unescaped `"`, so a
- *    pattern like `{"prId":"` cannot match inside a commit message or PR body.
- *  - When a page is not in the expected form (e.g. GraphQL partial errors, null nodes), the
- *    Worker falls back to JSON.parse for that page only and re-serialises clean nodes.
+ * bytes of each page's `"nodes":[ ... ]` straight into the response body without parsing it.
+ *
+ * Which parts are spliced and which are parsed:
+ *  - SPLICED (raw GraphQL text): `commits`, `rootCommit`, `prs`, `prCommits`. Their field names
+ *    AND nesting must be producible by a GraphQL query with aliases. No renaming or flattening
+ *    that GraphQL cannot express. Keep nested shapes as GitHub returns them.
+ *  - BUILT from small parsed responses (free to reshape): `requested`, `schemaVersion`,
+ *    `fetchedAt`, `repo` (RepoInfo flattens owner.login, defaultBranchRef.name, target.oid, ...),
+ *    `rootFiles`, `githubDir`, `limits`. `repo.totalMergedPrs` is read with a small regex from
+ *    the head of PR page 1 (the query asks for `totalCount` before `pageInfo` and `nodes`).
+ *
+ * Splicing rules (Worker):
+ *  - Work on BYTES, not strings: decode only the first few hundred bytes of a page to find
+ *    `"nodes":[` and the cursor, check the page ends with the expected closing brackets, then
+ *    `subarray` the bytes. Encode the final body once and give the same ArrayBuffer to both the
+ *    Response and KV.put. A cache hit reads KV as a stream and prepends the `requested` prefix
+ *    as bytes.
+ *  - Field ORDER matters for the small regexes: each array's node type starts with a unique key
+ *    (commits: "sha", PRs: "prId", PR commit groups: "number") so nodes can be split/counted on
+ *    text, and `pageInfo` is requested BEFORE `nodes` so cursors can be read from the start of a
+ *    page. A JSON string can never contain an unescaped `"`, so a pattern like `{"prId":"` cannot
+ *    match inside a commit message or PR body.
+ *  - When a page is not in the expected form (an `errors` key, null nodes, unexpected ending),
+ *    the Worker falls back to JSON.parse for that page only and re-serialises clean nodes.
  *  - Arrays never contain null: the Worker drops null nodes (fallback path). The engine may
  *    still skip nulls defensively.
+ *  - Query values (owner, name, baseRefName, cursors, ids) are always passed as GraphQL
+ *    VARIABLES, never interpolated into the query text: a branch name may legally contain `"`.
  * Open string unions (`... | (string & {})`) keep JSON fixtures assignable and tolerate
  * values GitHub adds later; the engine must handle unknown values conservatively.
  */
 export interface ScanData {
   /**
-   * The repo as the visitor typed it ("owner/name"), e.g. an old name before a rename or
-   * different letter case. Always the FIRST key: the Worker caches the body WITHOUT it and
-   * splices `{"requested":"...",` onto the cached text per request, so a cache hit never
-   * shows another visitor's spelling. Compare with repo.nameWithOwner to detect renames.
+   * The repo the visitor asked for, as `formatRepo(parseRepoInput(query))`: NEVER the raw query
+   * parameter. It is spliced into JSON text, and parseRepoInput's output can only contain
+   * [A-Za-z0-9._-] and one '/', so it needs no escaping. Keeps the visitor's spelling (an old
+   * name before a rename, other letter case). Always the FIRST key: the Worker caches the body
+   * WITHOUT it and prepends `{"requested":"...",` per request, so a cache hit never shows
+   * another visitor's spelling. Compare with repo.nameWithOwner to detect renames.
    */
   requested: string;
   schemaVersion: number;
@@ -89,17 +122,22 @@ export interface ScanData {
   commits: CommitNode[];
   /**
    * The oldest commit of the default branch (no parents), with size stats, for the
-   * "large first commit" / "single drop" patterns. null if it could not be fetched.
-   * May also appear in `commits` when the whole history fits in the sample.
+   * "large first commit" / "single drop" patterns. null if it could not be fetched (warning
+   * `root_commit_unavailable`; e.g. its stats timed out, or the total is unknown so its cursor
+   * cannot be computed). May also appear in `commits` when the whole history fits in the sample.
    */
   rootCommit: CommitWithStats | null;
-  /** Latest merged PRs whose base is the default branch, newest merge first. */
+  /**
+   * Latest merged PRs whose base is the default branch, newest CREATED first (not merge
+   * order: GitHub cannot order by merge time). The UI says "latest N merged PRs (by creation
+   * date)"; anything that needs merge order must sort by mergedAt itself.
+   */
   prs: PullRequestNode[];
   /**
    * Each PR's own (branch) commits, fetched separately with `nodes(ids: [...])` in batches.
    * WHY separate from `prs`: they come from different GraphQL calls, and splicing must not
    * nest one response inside another. Keyed by PR number. A PR missing here was not fetched
-   * (budget/timeout; see limits); a PR present with an empty nodes list has no commits.
+   * (budget/size/timeout; see limits); a PR present with an empty nodes list has no commits.
    */
   prCommits: PrCommitsNode[];
   limits: ScanLimits;
@@ -114,12 +152,19 @@ export interface RepoInfo {
   nameWithOwner: string;
   /** Default branch name, e.g. "main". null only for an empty repo. */
   defaultBranch: string | null;
-  /** Commit sha at the tip of the default branch (the cache key: owner/repo@headSha). */
+  /** Commit sha at the tip of the default branch (compared with the cached scan's headSha). */
   headSha: string | null;
-  /** Total commits reachable from HEAD (GitHub history.totalCount). */
-  totalCommits: number;
-  /** Total merged PRs into the default branch (pullRequests(states: MERGED, baseRefName).totalCount). */
-  totalMergedPrs: number;
+  /**
+   * Total commits reachable from HEAD (GitHub history.totalCount). null when GitHub could not
+   * count it in time (very large histories): the Worker then retries the meta query without
+   * it and adds the `total_unknown` warning.
+   */
+  totalCommits: number | null;
+  /**
+   * Total merged PRs into the default branch (pullRequests(states: MERGED, baseRefName).totalCount).
+   * null when the PR list could not be fetched (warning `prs_unavailable`).
+   */
+  totalMergedPrs: number | null;
   /** Empty repos are answered with ApiError "empty_repo"; this is here for completeness. */
   isEmpty: boolean;
   isFork: boolean;
@@ -168,30 +213,43 @@ export interface CommitNode {
   committedDate: string;
   author: GitActor | null;
   committer: GitActor | null;
-  /** 0 = root commit, 1 = normal/squash commit, 2+ = true merge commit. */
+  /** 0 = root commit, 1 = normal/squash/rebased commit, 2+ = true merge commit. */
   parents: { totalCount: number };
   /**
    * Size stats are expensive for GitHub to compute, so they are only fetched for the root
    * commit (always) and for every commit in small repos (<= SCAN_CAPS.smallRepoCommits).
+   * additions/deletions are `Int!` in GitHub's schema: if GitHub times out computing them, the
+   * error nulls the whole commit node. So a stats-bearing history page that comes back with
+   * errors is fetched AGAIN without stats (one extra call, inside the budget) and the scan gets
+   * the `stats_unavailable` warning, rather than silently dropping commits.
    */
   additions?: number;
   deletions?: number;
-  changedFiles?: number;
+  /**
+   * Queried as `changedFiles: changedFilesIfAvailable` (Commit.changedFiles is deprecated).
+   * GitHub returns null when it cannot count them (e.g. huge commits); the Worker splices raw
+   * text, so null stays null.
+   */
+  changedFiles?: number | null;
 }
 
-/** The root commit always carries size stats. */
+/** The root commit carries size stats (changedFiles may still be null, see CommitNode). */
 export interface CommitWithStats extends CommitNode {
   additions: number;
   deletions: number;
-  changedFiles: number;
+  changedFiles: number | null;
 }
 
 /**
  * A GitHub actor on a PR (`author { __typename login }`).
  * WHY __typename: GraphQL returns bot logins WITHOUT the "[bot]" suffix ("claude",
- * "devin-ai-integration", "dependabot", "copilot-swe-agent") with __typename "Bot".
- * A human can register the username "claude"; only __typename tells them apart.
- * The engine should treat `{__typename: "Bot", login: "claude"}` like "claude[bot]".
+ * "devin-ai-integration", "dependabot") with __typename "Bot". A human can register the
+ * username "claude"; only __typename tells them apart. The engine treats
+ * `{__typename: "Bot", login: "claude"}` like "claude[bot]", and must never match a bot
+ * identity on a `User` login. The Copilot coding agent's PRs are expected to show
+ * `{__typename: "Bot", login: "Copilot"}` (REST: "Copilot", type "Bot"); the detector port must
+ * match that Bot-only (not just "copilot-swe-agent"). Confirm real logins with a saved fixture
+ * from scripts/ once a token exists.
  */
 export interface Actor {
   __typename: 'User' | 'Bot' | 'Organization' | 'Mannequin' | 'EnterpriseUserAccount' | (string & {});
@@ -199,7 +257,7 @@ export interface Actor {
 }
 
 /**
- * Merged PR node: `pullRequests(states: MERGED, baseRefName: <default branch>,
+ * Merged PR node: `pullRequests(states: MERGED, baseRefName: $branch,
  * orderBy: {field: CREATED_AT, direction: DESC}, first: 100) { totalCount pageInfo {...} nodes {...} }`.
  * (GitHub cannot order by merge time; CREATED_AT is stable, UPDATED_AT is not.)
  * `prId` (aliased `id`) is first: it is the split key AND the id used for the PR own-commits
@@ -220,9 +278,9 @@ export interface PullRequestNode {
   author: Actor | null;
   /**
    * The commit GitHub created on the base branch when merging (squash commit, merge commit, or
-   * the last rebased commit). Fetched in full so SquashTrace works even when that commit is
-   * older than the 500-commit sample. parents.totalCount >= 2 means a true merge commit.
-   * null if GitHub no longer has it (rare).
+   * the LAST rebased commit). Fetched in full (no stats) so SquashTrace works even when that
+   * commit is older than the 500-commit sample. See classifyMerge() in ./merge-style for how
+   * the merge style is decided. null if GitHub no longer has it (rare).
    */
   mergeCommit: CommitNode | null;
 }
@@ -254,7 +312,13 @@ export type ScanWarningCode =
   /** rootFiles/githubDir could not be listed. */
   | 'files_unavailable'
   /** Some commit pages were not fetched (commits shorter than the cap). */
-  | 'commits_partial';
+  | 'commits_partial'
+  /** A small repo's stats-bearing history page errored and was re-fetched without stats. */
+  | 'stats_unavailable'
+  /** Pages were left out to stay under SCAN_CAPS.maxBytes (see limits.hit.size). */
+  | 'size_capped'
+  /** GitHub could not count the whole history in time: repo.totalCommits is null. */
+  | 'total_unknown';
 
 export interface ScanLimits {
   /** The caps in force for this scan (copied from SCAN_CAPS so old cached scans stay readable). */
@@ -263,17 +327,20 @@ export interface ScanLimits {
     prs: number;
     commitsPerPr: number;
     githubCalls: number;
+    maxBytes: number;
   };
   /** Which caps were hit. "Hit" = there was more data than we fetched. */
   hit: {
-    /** repo.totalCommits > commits.length */
+    /** More default-branch commits exist than sampled (last page's pageInfo.hasNextPage). */
     commits: boolean;
-    /** repo.totalMergedPrs > prs.length */
+    /** More merged PRs exist than sampled (PR list pageInfo.hasNextPage). */
     prs: boolean;
     /** PR numbers whose commits.totalCount > commits fetched. */
     commitsPerPr: number[];
     /** The call budget ran out before everything planned was fetched. */
     budget: boolean;
+    /** Pages were left out to stay under caps.maxBytes. */
+    size: boolean;
   };
   /** GitHub API calls this scan used (<= caps.githubCalls). */
   githubCalls: number;
@@ -290,22 +357,27 @@ export const SCAN_QUERY_PARAM = 'repo';
 
 /**
  * Response headers on GET /api/scan. "Cached" lives in a header, not in ScanData, because the
- * Worker returns cached KV text as-is (no parsing), and the body must be identical for hits
+ * Worker returns cached KV bytes as-is (no parsing), and the body must be identical for hits
  * and misses.
  */
 export const API_HEADERS = {
-  /** "hit" | "miss" */
+  /** A CacheStatus value. */
   cache: 'X-Byline-Cache',
 } as const;
 
-export type CacheStatus = 'hit' | 'miss';
+/**
+ * hit = served from KV; miss = freshly fetched and stored; bypass = freshly fetched but NOT
+ * stored (body above the Worker's cache size limit, or KV failed). The UI may say "this large
+ * repo is scanned fresh each time".
+ */
+export type CacheStatus = 'hit' | 'miss' | 'bypass';
 
 export type ApiErrorCode =
   /** 400: the repo input is not "owner/name" or a github.com repo URL. */
   | 'invalid_input'
   /**
    * 404: GitHub says the repo does not exist. GitHub returns the SAME answer for private repos
-   * we cannot see, so the message must say "not found or private" — never just "not found".
+   * we cannot see, so the message must say "not found or private", never just "not found".
    * The Worker must also answer this for a repo GitHub reports as private (if the server
    * token can see it): Byline only reports on public repos.
    */
@@ -322,7 +394,7 @@ export type ApiErrorCode =
   | 'upstream_timeout'
   /** 503: the server has no GITHUB_TOKEN set (owner setup not finished; see docs/OWNER-SETUP.md). */
   | 'server_not_configured'
-  /** 404: unknown /api or /badge path. */
+  /** 404: unknown /api or /badge path. (Other unknown paths get the site's index.html.) */
   | 'unknown_route'
   /** 405: wrong HTTP method. */
   | 'method_not_allowed'
@@ -358,7 +430,18 @@ export interface ApiError {
   };
 }
 
-/** shields.io "endpoint" badge JSON (https://shields.io/badges/endpoint-badge), served by /badge/*. */
+/**
+ * shields.io "endpoint" badge JSON (https://shields.io/badges/endpoint-badge).
+ *
+ * DECISION (badge numbers): the Worker can never compute a headline: that needs analyze() on
+ * the whole ScanData (far over 10 ms CPU), and a number posted back by a browser could be faked.
+ *  - The number badge ("byline · at least 40% AI-declared") is produced by the planned Byline
+ *    GitHub Action: it runs the same engine in Node on the repo and publishes this JSON file in
+ *    the maintainer's repo; shields.io reads it from there. The badge links to the live Byline
+ *    report, which is the proof.
+ *  - The Worker's /badge/:owner/:repo serves only a number-free badge ("byline · view report")
+ *    with no engine run and no GitHub call. It never accepts a headline from a client.
+ */
 export interface ShieldsEndpointBadge {
   schemaVersion: 1;
   label: string;
@@ -374,8 +457,8 @@ export interface ShieldsEndpointBadge {
 
 /**
  * Core rule: never blend proof and suspicion into one number.
- *  - headline counts only tier A/B evidence on commits / merged PRs.
- *  - Repo-level config files (CLAUDE.md, ...) are evidence but NEVER change a percentage.
+ *  - Headlines count only tier A/B items in `evidence`, through each item's `counts` field.
+ *  - Repo-level config files (CLAUDE.md, ...) live in `repoEvidence` and NEVER change a %.
  *  - Tier C (unverified agents) and patterns never change a percentage.
  *  - There is no per-person verdict field and no blended score. Do not add one.
  *  - Human emails never appear anywhere in a Report. A snippet may show only the AI identity
@@ -389,11 +472,20 @@ export interface Report {
     commits: Headline;
     prs: Headline;
   };
-  /** Tier A and B items (counted proof), newest first. Every item links to GitHub. */
+  /**
+   * Tier A and B items on commits and merged PRs, newest first. Every item links to GitHub.
+   * Only items with a non-null `counts.commit` / `counts.pr` feed the headlines (an item about
+   * a commit outside the sample is shown but does not count).
+   */
   evidence: Evidence[];
-  /** Tier C items: possible org-internal agents we cannot verify. Shown, never counted. */
+  /**
+   * Repo-level evidence: AI config files at HEAD (source 'repo-file'). Tier A, `counts` both
+   * null: shown, never counted. Kept apart so no list or number mixes them with commit/PR proof.
+   */
+  repoEvidence: Evidence[];
+  /** Tier C items: possible org-internal agents we cannot verify. `counts` both null. Never counted. */
   unverified: Evidence[];
-  /** Per-tool counts (overlapping: one commit can name two tools). */
+  /** Per-tool counts for tier A/B tools only (overlapping: one commit can name two tools). */
   tools: ToolCount[];
   /** Things that only look AI-like. Shown in a separate section; never change a %. */
   patterns: Pattern[];
@@ -431,27 +523,38 @@ export interface ReportRepo {
  * One headline number: "at least {percentFloor}% of the latest {sampleSize} commits
  * (of {total}) carry declared AI use".
  * The % is of the SAMPLE (latest commits / merged PRs we fetched), not the whole history.
+ * Every field is derivable from `Report.evidence` (see ./counting): the UI can always list
+ * exactly the items behind a number.
  */
 export interface Headline {
-  /** Sampled items with at least one tier A/B evidence item (directly or credited via its PR). */
+  /**
+   * Distinct non-null `counts.commit` (commits headline) or `counts.pr` (PRs headline) values
+   * over tier A/B items in Report.evidence.
+   */
   declared: number;
   /** Items actually examined (commits.length or prs.length). All commits count, merges and bots included. */
   sampleSize: number;
-  /** Items that exist in the whole repo (repo.totalCommits / repo.totalMergedPrs). */
-  total: number;
+  /** Items in the whole repo (repo.totalCommits / repo.totalMergedPrs); null when GitHub could not say. */
+  total: number | null;
   /**
    * floor(100 * declared / sampleSize). Rounded DOWN so "at least X%" stays true
-   * (1 of 3 = 33, never 34; 1 of 1000 = 0 — the UI should then say "under 1%", not "0%").
+   * (1 of 3 = 33, never 34; 1 of 1000 = 0: the UI should then say "under 1%", not "0%").
    * null when sampleSize is 0.
    */
   percentFloor: number | null;
-  /** sampleSize < total: the % describes only the latest items. */
+  /** More items exist than were sampled (limits.hit.commits / limits.hit.prs). */
   truncated: boolean;
+  /**
+   * Date range the sample covers, so the UI can say "latest 200 merged PRs, since <date>".
+   * Commits: committedDate. PRs: mergedAt (min/max; the sample itself is by creation date).
+   * Both null when the sample is empty.
+   */
+  span: { oldest: string | null; newest: string | null };
   /** How many `declared` items have tier A evidence (the rest are tier B only). */
   byTier: { A: number; B: number };
   /**
-   * How many `declared` items were found only thanks to PR data (SquashTrace): no tier A/B
-   * evidence in the main-branch commit itself.
+   * How many `declared` items were found only thanks to PR data (SquashTrace): every tier A/B
+   * evidence item that counts for the item has squashTrace === true.
    */
   viaSquashTrace: number;
 }
@@ -482,22 +585,37 @@ export type EvidenceKind =
   /** Tier C: org-internal agent we cannot verify. */
   | 'unverified-agent';
 
-/** Where the signal was found. */
+/**
+ * Where the signal was found. One signal in one place is ONE item: when a PR's own commit is
+ * also a sampled default-branch commit (true merge: same sha; rebase merge: same authoredDate
+ * and message), it is reported once with source 'commit' and `counts.pr` set, never again as
+ * 'pr-commit'.
+ */
 export type EvidenceSource =
-  /** A default-branch commit (message, author or committer). */
+  /** A sampled default-branch commit (message, author or committer). */
   | 'commit'
+  /**
+   * A sampled PR's mergeCommit that is NOT in the commit sample (older than the latest 500).
+   * It is on the default branch, so it is never squashTrace; it counts for the PR only.
+   */
+  | 'merge-commit'
   /** A merged PR's author account. */
   | 'pr-author'
   /** A merged PR's description (after stripping review-bot blocks and HTML comments). */
   | 'pr-description'
-  /** One of a merged PR's own branch commits (SquashTrace). */
+  /** One of a merged PR's own branch commits that is not itself a sampled default-branch commit. */
   | 'pr-commit'
-  /** A file or folder in the repo at HEAD. */
+  /** A file or folder in the repo at HEAD (Report.repoEvidence only). */
   | 'repo-file';
 
 /** What the evidence is about. */
 export type EvidenceSubject =
-  | { type: 'commit'; sha: string; /** First line, max ~100 chars, emails redacted. */ title: string }
+  | {
+      type: 'commit';
+      sha: string;
+      /** First line, max ~100 chars, emails redacted. */
+      title: string;
+    }
   | {
       type: 'pr';
       number: number;
@@ -510,6 +628,26 @@ export type EvidenceSubject =
 /** A github.com link. Every claim links to its proof. */
 export type GitHubUrl = `https://github.com/${string}`;
 
+/**
+ * Which headline items an evidence item backs. This is the ONLY thing headlines are computed
+ * from (see ./counting).
+ *  - commit: the sha of a commit IN THE COMMIT SAMPLE that this item backs, else null.
+ *      source 'commit'                -> that commit's sha.
+ *      PR data of a squash-merged PR  -> the squash commit's sha (credit), only if it is in the
+ *                                        sample. Never for merge/rebase/unknown merges.
+ *      'merge-commit'                 -> null (outside the sample by definition).
+ *  - pr: the number of a PR IN THE PR SAMPLE that this item backs, else null.
+ *      PR data (author, description, own commits) -> that PR.
+ *      source 'commit' / 'merge-commit' -> the sampled PR whose mergeCommit it is, or whose own
+ *        commit it is (true merge: same sha; rebase: same authoredDate + message). If several
+ *        sampled PRs contain it, the one merged first.
+ *  - Both null for tier C items and repo files.
+ */
+export interface EvidenceCounts {
+  commit: string | null;
+  pr: number | null;
+}
+
 export interface Evidence {
   /** Unique within the report; safe as an HTML id (letters, digits, '-'). */
   id: string;
@@ -521,40 +659,41 @@ export interface Evidence {
   subject: EvidenceSubject;
   /**
    * The matched text only, short (<= ~120 chars), e.g. "Co-authored-by: Claude <noreply@anthropic.com>"
-   * or "…Generated with [Claude Code]…". Never a human name+email.
+   * or "…Generated with [Claude Code]…". For identity hits (author, committer, co-author, PR
+   * author) ONLY the matched AI identity substring (e.g. "noreply@anthropic.com",
+   * "devin-ai-integration[bot]"), never a reconstructed "Name <email>", so a human co-author
+   * or a human name never leaks in.
    */
   snippet: string;
   /** Required github.com link to the proof (commit, PR, PR commit, or file at headSha). */
   url: GitHubUrl;
+  counts: EvidenceCounts;
   /**
-   * SquashTrace: true when this evidence comes from PR data (description, author, own commits)
-   * and is NOT visible on the default branch: the PR's mergeCommit carries no tier A/B
-   * evidence of its own. Exception: after a true merge (mergeCommit has 2+ parents) the PR's
-   * own commits are on the branch themselves, so evidence from them is never squashTrace
-   * (description/author evidence of that PR still can be).
+   * SquashTrace: true only when the item comes from PR data (source 'pr-author',
+   * 'pr-description' or 'pr-commit') AND the PR's work on the default branch carries no tier
+   * A/B evidence of its own. With MergeStyle from classifyMerge():
+   *  - 'squash': true iff the mergeCommit (the squash commit) has no tier A/B evidence.
+   *  - 'merge' / 'rebase': 'pr-commit' items are never true (those commits are on the branch).
+   *    Description/author items are true iff the mergeCommit and ALL the PR's own commits were
+   *    seen (none capped or missing) and none has tier A/B evidence.
+   *  - 'unknown' (incl. null mergeCommit): always false. Conservative.
+   * Always false for sources 'commit', 'merge-commit' and 'repo-file'. Consequence: among the
+   * items with the same counts.pr, either all are squashTrace or none are.
    */
   squashTrace: boolean;
-  /**
-   * For PR evidence: the main-branch commit this evidence credits in the COMMITS headline,
-   * else null. Only a squash commit is credited: mergeCommit with exactly 1 parent whose
-   * message ends its first line with "(#<number>)" (GitHub's squash marker) or is otherwise
-   * clearly the squash of this PR. Never a true merge commit (2+ parents): the PR's own
-   * commits are already on the branch and count for themselves. Rebase merges (1 parent,
-   * no marker, PR had several commits) are NOT credited — be conservative.
-   */
-  creditsCommit: string | null;
   /** ISO date of the commit (committedDate) or PR (mergedAt); null for files. */
   date: string | null;
 }
 
 export interface ToolCount {
   tool: string;
-  tier: Tier;
-  /** Sampled default-branch commits with this tool's evidence (incl. credited squash commits). */
+  /** Proof only. Tier C agents are listed in the 'unverified-agents' Pattern, never here. */
+  tier: 'A' | 'B';
+  /** Sampled default-branch commits with this tool's evidence (distinct counts.commit). */
   commits: number;
-  /** Sampled merged PRs with this tool's evidence. */
+  /** Sampled merged PRs with this tool's evidence (distinct counts.pr). */
   prs: number;
-  /** Repo-level config files for this tool. */
+  /** Repo-level config files for this tool (Report.repoEvidence). */
   files: number;
 }
 
@@ -567,13 +706,16 @@ export type PatternKind =
   | 'commit-burst'
   /** PR branches named like agent branches (claude/…, copilot/…, codex/…, cursor/…, devin/…). */
   | 'agent-branch-names'
-  /** Tier C agents seen (summary of report.unverified). */
+  /** Tier C agents seen (summary of report.unverified, with per-agent counts in data). */
   | 'unverified-agents'
   /** Very short history. */
   | 'short-history'
   | (string & {});
 
-/** A neutral observation. Describes data, never people; never changes a %. */
+/**
+ * A neutral observation. Describes commits, PRs and time windows, never people: title,
+ * description and data never name a person or login. Never changes a %.
+ */
 export interface Pattern {
   id: string;
   kind: PatternKind;
@@ -582,8 +724,8 @@ export interface Pattern {
   description: string;
   /** Small label/value table backing the description. */
   data: Array<{ label: string; value: string | number }>;
-  /** GitHub links that show the pattern (commits, compare views, PRs). */
-  links: Link[];
+  /** GitHub links that show the pattern (commits, compare views, PRs). At least one: no claim without a link. */
+  links: [Link, ...Link[]];
 }
 
 export interface Link {
@@ -591,11 +733,21 @@ export interface Link {
   url: GitHubUrl;
 }
 
+/**
+ * Which part of the commit timeline had PR data available for SquashTrace credit.
+ *  - all:   every merged PR was sampled (or the repo has none).
+ *  - since: only PRs created on/after `createdFrom` were sampled; squash commits before that
+ *           date cannot be credited, so the chart shades the earlier part as "no PR data".
+ *  - none:  the PR list could not be fetched.
+ */
+export type PrCoverage = { kind: 'all' } | { kind: 'since'; createdFrom: string } | { kind: 'none' };
+
 export interface CommitSeries {
   /** Bucket size, chosen by the engine from the sample's time span. */
   interval: 'day' | 'week' | 'month';
   /** Dates use committedDate, bucketed in UTC. */
   basis: 'committedDate';
+  prCoverage: PrCoverage;
   buckets: SeriesBucket[];
 }
 
@@ -604,11 +756,18 @@ export interface SeriesBucket {
   start: string;
   /** Sampled commits in the bucket. */
   total: number;
-  /** Of those, commits with tier A/B evidence. The rest is "no declaration found", NOT "human". */
+  /**
+   * Of those, commits that are a `counts.commit` of some tier A/B item (so credited squash
+   * commits are included, exactly as in headline.commits). The rest is "no declaration found",
+   * NOT "human".
+   */
   declared: number;
 }
 
-/** A prompt for a reviewer/interviewer. Never an accusation or verdict. */
+/**
+ * A prompt for a reviewer/interviewer. Never an accusation or verdict, never names a person.
+ * `basis` names at least one pattern or evidence id (patternIds.length + evidenceIds.length >= 1).
+ */
 export interface Question {
   id: string;
   text: string;

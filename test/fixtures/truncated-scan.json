@@ -1,0 +1,251 @@
+{
+  "requested": "Example-Org/BigRepo",
+  "schemaVersion": 1,
+  "fetchedAt": "2026-12-01T12:00:00Z",
+  "repo": {
+    "owner": "example-org",
+    "name": "bigrepo",
+    "nameWithOwner": "example-org/bigrepo",
+    "defaultBranch": "trunk",
+    "headSha": "f000000000000000000000000000000000000003",
+    "totalCommits": 12000,
+    "totalMergedPrs": 250,
+    "isEmpty": false,
+    "isFork": false,
+    "isArchived": false,
+    "createdAt": "2019-03-01T09:00:00Z",
+    "pushedAt": "2026-11-20T10:00:00Z"
+  },
+  "rootFiles": [
+    {
+      "name": "README.md",
+      "type": "blob"
+    },
+    {
+      "name": "src",
+      "type": "tree"
+    }
+  ],
+  "githubDir": [],
+  "commits": [
+    {
+      "sha": "f000000000000000000000000000000000000003",
+      "message": "Rewrite engine (#21)",
+      "authoredDate": "2026-11-20T10:00:00Z",
+      "committedDate": "2026-11-20T10:00:00Z",
+      "author": {
+        "name": "Kai Example",
+        "email": "kai@example.com",
+        "user": {
+          "login": "kai-example"
+        }
+      },
+      "committer": {
+        "name": "GitHub",
+        "email": "noreply@github.com",
+        "user": null
+      },
+      "parents": {
+        "totalCount": 1
+      }
+    },
+    {
+      "sha": "f000000000000000000000000000000000000002",
+      "message": "Add docs (#20)",
+      "authoredDate": "2026-11-18T10:00:00Z",
+      "committedDate": "2026-11-18T10:00:00Z",
+      "author": {
+        "name": "Kai Example",
+        "email": "kai@example.com",
+        "user": {
+          "login": "kai-example"
+        }
+      },
+      "committer": {
+        "name": "GitHub",
+        "email": "noreply@github.com",
+        "user": null
+      },
+      "parents": {
+        "totalCount": 1
+      }
+    },
+    {
+      "sha": "f000000000000000000000000000000000000001",
+      "message": "Update deps",
+      "authoredDate": "2026-11-15T10:00:00Z",
+      "committedDate": "2026-11-15T10:00:00Z",
+      "author": {
+        "name": "Kai Example",
+        "email": "kai@example.com",
+        "user": {
+          "login": "kai-example"
+        }
+      },
+      "committer": {
+        "name": "Kai Example",
+        "email": "kai@example.com",
+        "user": {
+          "login": "kai-example"
+        }
+      },
+      "parents": {
+        "totalCount": 1
+      }
+    }
+  ],
+  "rootCommit": {
+    "sha": "f000000000000000000000000000000000000999",
+    "message": "Initial import",
+    "authoredDate": "2019-03-01T10:00:00Z",
+    "committedDate": "2019-03-01T10:00:00Z",
+    "author": {
+      "name": "Kai Example",
+      "email": "kai@example.com",
+      "user": {
+        "login": "kai-example"
+      }
+    },
+    "committer": {
+      "name": "Kai Example",
+      "email": "kai@example.com",
+      "user": {
+        "login": "kai-example"
+      }
+    },
+    "parents": {
+      "totalCount": 0
+    },
+    "additions": 50000,
+    "deletions": 0,
+    "changedFiles": null
+  },
+  "prs": [
+    {
+      "prId": "PR_big000021",
+      "number": 21,
+      "title": "Rewrite engine",
+      "body": "Rewrites the engine.",
+      "createdAt": "2026-11-10T09:00:00Z",
+      "mergedAt": "2026-11-20T10:00:00Z",
+      "headRefName": "rewrite",
+      "author": {
+        "__typename": "User",
+        "login": "kai-example"
+      },
+      "mergeCommit": {
+        "sha": "f000000000000000000000000000000000000003",
+        "message": "Rewrite engine (#21)",
+        "authoredDate": "2026-11-20T10:00:00Z",
+        "committedDate": "2026-11-20T10:00:00Z",
+        "author": {
+          "name": "Kai Example",
+          "email": "kai@example.com",
+          "user": {
+            "login": "kai-example"
+          }
+        },
+        "committer": {
+          "name": "GitHub",
+          "email": "noreply@github.com",
+          "user": null
+        },
+        "parents": {
+          "totalCount": 1
+        }
+      }
+    },
+    {
+      "prId": "PR_big000020",
+      "number": 20,
+      "title": "Add docs",
+      "body": "Adds docs.",
+      "createdAt": "2026-11-05T09:00:00Z",
+      "mergedAt": "2026-11-18T10:00:00Z",
+      "headRefName": "docs",
+      "author": {
+        "__typename": "User",
+        "login": "kai-example"
+      },
+      "mergeCommit": {
+        "sha": "f000000000000000000000000000000000000002",
+        "message": "Add docs (#20)",
+        "authoredDate": "2026-11-18T10:00:00Z",
+        "committedDate": "2026-11-18T10:00:00Z",
+        "author": {
+          "name": "Kai Example",
+          "email": "kai@example.com",
+          "user": {
+            "login": "kai-example"
+          }
+        },
+        "committer": {
+          "name": "GitHub",
+          "email": "noreply@github.com",
+          "user": null
+        },
+        "parents": {
+          "totalCount": 1
+        }
+      }
+    }
+  ],
+  "prCommits": [
+    {
+      "number": 21,
+      "commits": {
+        "totalCount": 80,
+        "nodes": [
+          {
+            "commit": {
+              "sha": "e000000000000000000000000000000000000021",
+              "message": "Start engine rewrite\n\nCo-authored-by: Claude <noreply@anthropic.com>",
+              "authoredDate": "2026-11-10T10:00:00Z",
+              "committedDate": "2026-11-10T10:00:00Z",
+              "author": {
+                "name": "Kai Example",
+                "email": "kai@example.com",
+                "user": {
+                  "login": "kai-example"
+                }
+              },
+              "committer": {
+                "name": "Kai Example",
+                "email": "kai@example.com",
+                "user": {
+                  "login": "kai-example"
+                }
+              },
+              "parents": {
+                "totalCount": 1
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "limits": {
+    "caps": {
+      "commits": 3,
+      "prs": 2,
+      "commitsPerPr": 50,
+      "githubCalls": 40,
+      "maxBytes": 8000000
+    },
+    "hit": {
+      "commits": true,
+      "prs": true,
+      "commitsPerPr": [
+        21
+      ],
+      "budget": false,
+      "size": true
+    },
+    "githubCalls": 7,
+    "warnings": [
+      "pr_commits_partial",
+      "size_capped"
+    ]
+  }
+}

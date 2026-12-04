@@ -1,0 +1,634 @@
+{
+  "requested": "example-org/styles",
+  "schemaVersion": 1,
+  "fetchedAt": "2026-12-01T12:00:00Z",
+  "repo": {
+    "owner": "example-org",
+    "name": "styles",
+    "nameWithOwner": "example-org/styles",
+    "defaultBranch": "main",
+    "headSha": "c000000000000000000000000000000000000006",
+    "totalCommits": 10,
+    "totalMergedPrs": 6,
+    "isEmpty": false,
+    "isFork": false,
+    "isArchived": false,
+    "createdAt": "2026-11-01T09:00:00Z",
+    "pushedAt": "2026-11-28T10:00:00Z",
+    "aiNotesRef": null
+  },
+  "rootFiles": [
+    {
+      "name": ".cursor",
+      "type": "tree"
+    },
+    {
+      "name": "README.md",
+      "type": "blob"
+    }
+  ],
+  "githubDir": [],
+  "commits": [
+    {
+      "sha": "c000000000000000000000000000000000000006",
+      "message": "Tidy docs",
+      "authoredDate": "2026-11-28T10:00:00Z",
+      "committedDate": "2026-11-28T10:00:00Z",
+      "author": {
+        "name": "Pat Example",
+        "email": "pat@anthropic.com",
+        "user": {
+          "login": "pat-example"
+        }
+      },
+      "committer": {
+        "name": "Pat Example",
+        "email": "pat@anthropic.com",
+        "user": {
+          "login": "pat-example"
+        }
+      },
+      "parents": {
+        "totalCount": 1
+      },
+      "additions": 10,
+      "deletions": 2,
+      "changedFiles": 1
+    },
+    {
+      "sha": "c000000000000000000000000000000000000005",
+      "message": "Add cache layer",
+      "authoredDate": "2026-11-25T10:00:00Z",
+      "committedDate": "2026-11-27T09:00:00Z",
+      "author": {
+        "name": "Lee Example",
+        "email": "lee@example.com",
+        "user": {
+          "login": "lee-example"
+        }
+      },
+      "committer": {
+        "name": "GitHub",
+        "email": "noreply@github.com",
+        "user": null
+      },
+      "parents": {
+        "totalCount": 1
+      },
+      "additions": 40,
+      "deletions": 3,
+      "changedFiles": 2
+    },
+    {
+      "sha": "c000000000000000000000000000000000000004",
+      "message": "Add cache interface\n\nCo-authored-by: Claude <noreply@anthropic.com>",
+      "authoredDate": "2026-11-24T10:00:00Z",
+      "committedDate": "2026-11-27T09:00:00Z",
+      "author": {
+        "name": "Lee Example",
+        "email": "lee@example.com",
+        "user": {
+          "login": "lee-example"
+        }
+      },
+      "committer": {
+        "name": "GitHub",
+        "email": "noreply@github.com",
+        "user": null
+      },
+      "parents": {
+        "totalCount": 1
+      },
+      "additions": 25,
+      "deletions": 0,
+      "changedFiles": 1
+    },
+    {
+      "sha": "c000000000000000000000000000000000000003",
+      "message": "Bump parser (#13)\n\nCo-authored-by: Claude <noreply@anthropic.com>",
+      "authoredDate": "2026-11-22T10:00:00Z",
+      "committedDate": "2026-11-22T10:00:00Z",
+      "author": {
+        "name": "Sam Sample",
+        "email": "sam@example.org",
+        "user": {
+          "login": "sam-sample"
+        }
+      },
+      "committer": {
+        "name": "GitHub",
+        "email": "noreply@github.com",
+        "user": null
+      },
+      "parents": {
+        "totalCount": 1
+      },
+      "additions": 5,
+      "deletions": 5,
+      "changedFiles": 1
+    },
+    {
+      "sha": "c000000000000000000000000000000000000002",
+      "message": "Refactor loader",
+      "authoredDate": "2026-11-20T10:00:00Z",
+      "committedDate": "2026-11-20T10:00:00Z",
+      "author": {
+        "name": "Isaac",
+        "email": "no-reply@databricks.com",
+        "user": null
+      },
+      "committer": {
+        "name": "Isaac",
+        "email": "no-reply@databricks.com",
+        "user": null
+      },
+      "parents": {
+        "totalCount": 1
+      },
+      "additions": 30,
+      "deletions": 30,
+      "changedFiles": 2
+    },
+    {
+      "sha": "c000000000000000000000000000000000000001",
+      "message": "Fix typo\n\nCo-authored-by: Kim Lee <kim@kiro.dev>",
+      "authoredDate": "2026-11-18T10:00:00Z",
+      "committedDate": "2026-11-18T10:00:00Z",
+      "author": {
+        "name": "Windy Walker",
+        "email": "windy@windsurf.com",
+        "user": {
+          "login": "windy-example"
+        }
+      },
+      "committer": {
+        "name": "Windy Walker",
+        "email": "windy@windsurf.com",
+        "user": {
+          "login": "windy-example"
+        }
+      },
+      "parents": {
+        "totalCount": 1
+      },
+      "additions": 1,
+      "deletions": 1,
+      "changedFiles": 1
+    }
+  ],
+  "rootCommit": {
+    "sha": "d000000000000000000000000000000000000001",
+    "message": "Initial commit",
+    "authoredDate": "2026-11-01T10:00:00Z",
+    "committedDate": "2026-11-01T10:00:00Z",
+    "author": {
+      "name": "Sam Sample",
+      "email": "sam@example.org",
+      "user": {
+        "login": "sam-sample"
+      }
+    },
+    "committer": {
+      "name": "Sam Sample",
+      "email": "sam@example.org",
+      "user": {
+        "login": "sam-sample"
+      }
+    },
+    "parents": {
+      "totalCount": 0
+    },
+    "additions": 300,
+    "deletions": 0,
+    "changedFiles": 12
+  },
+  "prs": [
+    {
+      "prId": "PR_styles000015",
+      "number": 15,
+      "title": "Clean up",
+      "body": "Made with AI, reviewed by me.",
+      "createdAt": "2026-11-26T08:00:00Z",
+      "mergedAt": "2026-11-26T12:00:00Z",
+      "headRefName": "lee/cleanup",
+      "author": {
+        "__typename": "User",
+        "login": "lee-example"
+      },
+      "mergeCommit": null
+    },
+    {
+      "prId": "PR_styles000014",
+      "number": 14,
+      "title": "Add cache",
+      "body": "Adds a cache layer.",
+      "createdAt": "2026-11-24T09:00:00Z",
+      "mergedAt": "2026-11-27T09:00:00Z",
+      "headRefName": "copilot/add-cache",
+      "author": {
+        "__typename": "Bot",
+        "login": "Copilot"
+      },
+      "mergeCommit": {
+        "sha": "c000000000000000000000000000000000000005",
+        "message": "Add cache layer",
+        "authoredDate": "2026-11-25T10:00:00Z",
+        "committedDate": "2026-11-27T09:00:00Z",
+        "author": {
+          "name": "Lee Example",
+          "email": "lee@example.com",
+          "user": {
+            "login": "lee-example"
+          }
+        },
+        "committer": {
+          "name": "GitHub",
+          "email": "noreply@github.com",
+          "user": null
+        },
+        "parents": {
+          "totalCount": 1
+        }
+      }
+    },
+    {
+      "prId": "PR_styles000013",
+      "number": 13,
+      "title": "Bump parser",
+      "body": "Bumps the parser.",
+      "createdAt": "2026-11-21T09:00:00Z",
+      "mergedAt": "2026-11-22T10:00:00Z",
+      "headRefName": "bump-parser",
+      "author": {
+        "__typename": "User",
+        "login": "sam-sample"
+      },
+      "mergeCommit": {
+        "sha": "c000000000000000000000000000000000000003",
+        "message": "Bump parser (#13)\n\nCo-authored-by: Claude <noreply@anthropic.com>",
+        "authoredDate": "2026-11-22T10:00:00Z",
+        "committedDate": "2026-11-22T10:00:00Z",
+        "author": {
+          "name": "Sam Sample",
+          "email": "sam@example.org",
+          "user": {
+            "login": "sam-sample"
+          }
+        },
+        "committer": {
+          "name": "GitHub",
+          "email": "noreply@github.com",
+          "user": null
+        },
+        "parents": {
+          "totalCount": 1
+        }
+      }
+    },
+    {
+      "prId": "PR_styles000012",
+      "number": 12,
+      "title": "Speed up build",
+      "body": "This pull request and its description were written by Isaac.",
+      "createdAt": "2026-11-14T09:00:00Z",
+      "mergedAt": "2026-11-15T10:00:00Z",
+      "headRefName": "speed-build",
+      "author": {
+        "__typename": "User",
+        "login": "copilot"
+      },
+      "mergeCommit": {
+        "sha": "d000000000000000000000000000000000000008",
+        "message": "Speed up build (#12)",
+        "authoredDate": "2026-11-15T10:00:00Z",
+        "committedDate": "2026-11-15T10:00:00Z",
+        "author": {
+          "name": "Sam Sample",
+          "email": "sam@example.org",
+          "user": {
+            "login": "sam-sample"
+          }
+        },
+        "committer": {
+          "name": "GitHub",
+          "email": "noreply@github.com",
+          "user": null
+        },
+        "parents": {
+          "totalCount": 1
+        }
+      }
+    },
+    {
+      "prId": "PR_styles000011",
+      "number": 11,
+      "title": "Port tests",
+      "body": "Ports the tests.",
+      "createdAt": "2026-11-09T09:00:00Z",
+      "mergedAt": "2026-11-10T10:00:00Z",
+      "headRefName": "port-tests",
+      "author": {
+        "__typename": "User",
+        "login": "ana-example"
+      },
+      "mergeCommit": {
+        "sha": "d000000000000000000000000000000000000007",
+        "message": "Port tests (#11)\n\nCo-authored-by: Codex <noreply@openai.com>",
+        "authoredDate": "2026-11-10T10:00:00Z",
+        "committedDate": "2026-11-10T10:00:00Z",
+        "author": {
+          "name": "Ana Example",
+          "email": "ana@example.org",
+          "user": {
+            "login": "ana-example"
+          }
+        },
+        "committer": {
+          "name": "GitHub",
+          "email": "noreply@github.com",
+          "user": null
+        },
+        "parents": {
+          "totalCount": 1
+        }
+      }
+    },
+    {
+      "prId": "PR_styles000010",
+      "number": 10,
+      "title": "Add retries",
+      "body": "Adds retries.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)",
+      "createdAt": "2026-11-04T09:00:00Z",
+      "mergedAt": "2026-11-05T10:00:00Z",
+      "headRefName": "add-retries",
+      "author": {
+        "__typename": "User",
+        "login": "sam-sample"
+      },
+      "mergeCommit": {
+        "sha": "d000000000000000000000000000000000000006",
+        "message": "Add retries (#10)",
+        "authoredDate": "2026-11-05T10:00:00Z",
+        "committedDate": "2026-11-05T10:00:00Z",
+        "author": {
+          "name": "Sam Sample",
+          "email": "sam@example.org",
+          "user": {
+            "login": "sam-sample"
+          }
+        },
+        "committer": {
+          "name": "GitHub",
+          "email": "noreply@github.com",
+          "user": null
+        },
+        "parents": {
+          "totalCount": 1
+        }
+      }
+    }
+  ],
+  "prCommits": [
+    {
+      "number": 15,
+      "commits": {
+        "totalCount": 1,
+        "nodes": [
+          {
+            "commit": {
+              "sha": "e000000000000000000000000000000000000003",
+              "message": "Clean up",
+              "authoredDate": "2026-11-26T09:00:00Z",
+              "committedDate": "2026-11-26T09:00:00Z",
+              "author": {
+                "name": "Lee Example",
+                "email": "lee@example.com",
+                "user": {
+                  "login": "lee-example"
+                }
+              },
+              "committer": {
+                "name": "Lee Example",
+                "email": "lee@example.com",
+                "user": {
+                  "login": "lee-example"
+                }
+              },
+              "parents": {
+                "totalCount": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "number": 14,
+      "commits": {
+        "totalCount": 2,
+        "nodes": [
+          {
+            "commit": {
+              "sha": "e000000000000000000000000000000000000001",
+              "message": "Add cache interface\n\nCo-authored-by: Claude <noreply@anthropic.com>",
+              "authoredDate": "2026-11-24T10:00:00Z",
+              "committedDate": "2026-11-24T10:00:00Z",
+              "author": {
+                "name": "Lee Example",
+                "email": "lee@example.com",
+                "user": {
+                  "login": "lee-example"
+                }
+              },
+              "committer": {
+                "name": "Lee Example",
+                "email": "lee@example.com",
+                "user": {
+                  "login": "lee-example"
+                }
+              },
+              "parents": {
+                "totalCount": 1
+              }
+            }
+          },
+          {
+            "commit": {
+              "sha": "e000000000000000000000000000000000000002",
+              "message": "Add cache layer",
+              "authoredDate": "2026-11-25T10:00:00Z",
+              "committedDate": "2026-11-25T10:00:00Z",
+              "author": {
+                "name": "Lee Example",
+                "email": "lee@example.com",
+                "user": {
+                  "login": "lee-example"
+                }
+              },
+              "committer": {
+                "name": "Lee Example",
+                "email": "lee@example.com",
+                "user": {
+                  "login": "lee-example"
+                }
+              },
+              "parents": {
+                "totalCount": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "number": 13,
+      "commits": {
+        "totalCount": 1,
+        "nodes": [
+          {
+            "commit": {
+              "sha": "e000000000000000000000000000000000000004",
+              "message": "Bump parser",
+              "authoredDate": "2026-11-21T10:00:00Z",
+              "committedDate": "2026-11-21T10:00:00Z",
+              "author": {
+                "name": "Sam Sample",
+                "email": "sam@example.org",
+                "user": {
+                  "login": "sam-sample"
+                }
+              },
+              "committer": {
+                "name": "Sam Sample",
+                "email": "sam@example.org",
+                "user": {
+                  "login": "sam-sample"
+                }
+              },
+              "parents": {
+                "totalCount": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "number": 12,
+      "commits": {
+        "totalCount": 1,
+        "nodes": [
+          {
+            "commit": {
+              "sha": "e000000000000000000000000000000000000005",
+              "message": "Speed up build",
+              "authoredDate": "2026-11-14T10:00:00Z",
+              "committedDate": "2026-11-14T10:00:00Z",
+              "author": {
+                "name": "Sam Sample",
+                "email": "sam@example.org",
+                "user": {
+                  "login": "sam-sample"
+                }
+              },
+              "committer": {
+                "name": "Sam Sample",
+                "email": "sam@example.org",
+                "user": {
+                  "login": "sam-sample"
+                }
+              },
+              "parents": {
+                "totalCount": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "number": 11,
+      "commits": {
+        "totalCount": 1,
+        "nodes": [
+          {
+            "commit": {
+              "sha": "e000000000000000000000000000000000000006",
+              "message": "Port tests\n\nCo-authored-by: Codex <noreply@openai.com>",
+              "authoredDate": "2026-11-09T10:00:00Z",
+              "committedDate": "2026-11-09T10:00:00Z",
+              "author": {
+                "name": "Ana Example",
+                "email": "ana@example.org",
+                "user": {
+                  "login": "ana-example"
+                }
+              },
+              "committer": {
+                "name": "Ana Example",
+                "email": "ana@example.org",
+                "user": {
+                  "login": "ana-example"
+                }
+              },
+              "parents": {
+                "totalCount": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "number": 10,
+      "commits": {
+        "totalCount": 1,
+        "nodes": [
+          {
+            "commit": {
+              "sha": "e000000000000000000000000000000000000007",
+              "message": "Add retries",
+              "authoredDate": "2026-11-04T10:00:00Z",
+              "committedDate": "2026-11-04T10:00:00Z",
+              "author": {
+                "name": "Sam Sample",
+                "email": "sam@example.org",
+                "user": {
+                  "login": "sam-sample"
+                }
+              },
+              "committer": {
+                "name": "Sam Sample",
+                "email": "sam@example.org",
+                "user": {
+                  "login": "sam-sample"
+                }
+              },
+              "parents": {
+                "totalCount": 1
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "limits": {
+    "caps": {
+      "commits": 6,
+      "prs": 200,
+      "commitsPerPr": 50,
+      "githubCalls": 40,
+      "maxBytes": 8000000
+    },
+    "hit": {
+      "commits": true,
+      "prs": false,
+      "commitsPerPr": [],
+      "budget": false,
+      "size": false
+    },
+    "githubCalls": 7,
+    "warnings": []
+  }
+}

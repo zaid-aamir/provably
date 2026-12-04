@@ -1,0 +1,158 @@
+{
+  "_about": "Hand-written expected analyze() results for the fixture of the same name. 'evidence' lists every tier A/B item that must appear (matched on tier, tool, source, at, prCommit, counts, squashTrace); the engine may split one location into several items by kind, all with the same counts and squashTrace, but no other tier A/B location may appear. 'at' = commit sha for sources commit/merge-commit, PR number otherwise. Caps are shrunk (commits: 6) so truncation fits in a hand-written fixture.",
+  "mergeStyles": {
+    "15": "unknown",
+    "14": "rebase",
+    "13": "squash",
+    "12": "squash",
+    "11": "squash",
+    "10": "squash"
+  },
+  "headline": {
+    "commits": {
+      "declared": 2,
+      "sampleSize": 6,
+      "total": 10,
+      "percentFloor": 33,
+      "truncated": true,
+      "span": {
+        "oldest": "2026-11-18T10:00:00Z",
+        "newest": "2026-11-28T10:00:00Z"
+      },
+      "byTier": {
+        "A": 2,
+        "B": 0
+      },
+      "viaSquashTrace": 0
+    },
+    "prs": {
+      "declared": 5,
+      "sampleSize": 6,
+      "total": 6,
+      "percentFloor": 83,
+      "truncated": false,
+      "span": {
+        "oldest": "2026-11-05T10:00:00Z",
+        "newest": "2026-11-27T09:00:00Z"
+      },
+      "byTier": {
+        "A": 4,
+        "B": 1
+      },
+      "viaSquashTrace": 1
+    }
+  },
+  "evidence": [
+    {
+      "tier": "A",
+      "tool": "Claude",
+      "source": "commit",
+      "at": "c000000000000000000000000000000000000004",
+      "counts": {
+        "commit": "c000000000000000000000000000000000000004",
+        "pr": 14
+      },
+      "squashTrace": false
+    },
+    {
+      "tier": "A",
+      "tool": "Claude",
+      "source": "commit",
+      "at": "c000000000000000000000000000000000000003",
+      "counts": {
+        "commit": "c000000000000000000000000000000000000003",
+        "pr": 13
+      },
+      "squashTrace": false
+    },
+    {
+      "tier": "B",
+      "tool": "declared",
+      "source": "pr-description",
+      "at": 15,
+      "counts": {
+        "commit": null,
+        "pr": 15
+      },
+      "squashTrace": false
+    },
+    {
+      "tier": "A",
+      "tool": "Copilot",
+      "source": "pr-author",
+      "at": 14,
+      "counts": {
+        "commit": null,
+        "pr": 14
+      },
+      "squashTrace": false
+    },
+    {
+      "tier": "A",
+      "tool": "Codex",
+      "source": "merge-commit",
+      "at": "d000000000000000000000000000000000000007",
+      "counts": {
+        "commit": null,
+        "pr": 11
+      },
+      "squashTrace": false
+    },
+    {
+      "tier": "A",
+      "tool": "Codex",
+      "source": "pr-commit",
+      "at": 11,
+      "prCommit": "e000000000000000000000000000000000000006",
+      "counts": {
+        "commit": null,
+        "pr": 11
+      },
+      "squashTrace": false
+    },
+    {
+      "tier": "A",
+      "tool": "Claude",
+      "source": "pr-description",
+      "at": 10,
+      "counts": {
+        "commit": null,
+        "pr": 10
+      },
+      "squashTrace": true
+    }
+  ],
+  "repoEvidence": [
+    {
+      "tool": "Cursor",
+      "path": ".cursor"
+    }
+  ],
+  "unverified": [
+    {
+      "tier": "C",
+      "tool": "Isaac (Databricks)",
+      "source": "commit",
+      "at": "c000000000000000000000000000000000000002",
+      "counts": {
+        "commit": null,
+        "pr": null
+      },
+      "squashTrace": false
+    },
+    {
+      "tier": "C",
+      "tool": "Isaac (Databricks)",
+      "source": "pr-description",
+      "at": 12,
+      "counts": {
+        "commit": null,
+        "pr": null
+      },
+      "squashTrace": false
+    }
+  ],
+  "prCoverage": {
+    "kind": "all"
+  }
+}

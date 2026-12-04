@@ -6,9 +6,12 @@
   "send_metrics": false,
   "observability": { "enabled": true },
 
-  // The site: built by `vite build` into dist/. Static files and the SPA fallback are served
-  // by Cloudflare directly (free, unlimited, no Worker CPU). The Worker runs FIRST only for
-  // /api/* and /badge/*; any other unknown path (e.g. /facebook/react) gets dist/index.html.
+  // The site: built by `vite build` into dist/. Existing static files are served by Cloudflare
+  // directly (free, unlimited, no Worker CPU). The Worker runs FIRST for /api/* and /badge/*.
+  // For other unknown paths (e.g. /facebook/react), only browser navigations
+  // (Sec-Fetch-Mode: navigate) get dist/index.html without the Worker; any other request
+  // (curl, crawlers, link previews) reaches the Worker, which hands it back to ASSETS so the
+  // SPA fallback still applies (src/worker/index.ts).
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
@@ -24,11 +27,14 @@
     { "binding": "REPORTS", "id": "00000000000000000000000000000000" }
   ],
 
-  // Byline's own per-visitor scan limit (approximate, per Cloudflare location).
+  // Byline's own per-visitor scan limits (approximate, per Cloudflare location).
+  // SCAN_LIMITER: every /api/scan request. SCAN_MISS_LIMITER: only cache misses (a fresh scan
+  // costs ~30-40 GitHub points and 1 KV write, so one visitor must not drain the token).
   // namespace_id is any positive integer we pick, unique within the owner's account.
   // period must be 10 or 60 seconds.
   "ratelimits": [
-    { "name": "SCAN_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }
+    { "name": "SCAN_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
+    { "name": "SCAN_MISS_LIMITER", "namespace_id": "1002", "simple": { "limit": 3, "period": 60 } }
   ]
 
   // Secrets (not in this file): GITHUB_TOKEN. Local: .dev.vars. Production: owner runs

@@ -1,0 +1,61 @@
+{
+  "_about": "Hand-written expected analyze() results for the fixture of the same name. 'evidence' lists every tier A/B item that must appear (matched on tier, tool, source, at, prCommit, counts, squashTrace); the engine may split one location into several items by kind, all with the same counts and squashTrace, but no other tier A/B location may appear. 'at' = commit sha for sources commit/merge-commit, PR number otherwise. Caps are shrunk (commits: 3, prs: 2) so truncation fits in a hand-written fixture. PR 21's own commits are capped (1 of 80 shown); PR 20's were dropped by the byte budget.",
+  "mergeStyles": {
+    "21": "squash",
+    "20": "squash"
+  },
+  "headline": {
+    "commits": {
+      "declared": 1,
+      "sampleSize": 3,
+      "total": 12000,
+      "percentFloor": 33,
+      "truncated": true,
+      "span": {
+        "oldest": "2026-11-15T10:00:00Z",
+        "newest": "2026-11-20T10:00:00Z"
+      },
+      "byTier": {
+        "A": 1,
+        "B": 0
+      },
+      "viaSquashTrace": 1
+    },
+    "prs": {
+      "declared": 1,
+      "sampleSize": 2,
+      "total": 250,
+      "percentFloor": 50,
+      "truncated": true,
+      "span": {
+        "oldest": "2026-11-18T10:00:00Z",
+        "newest": "2026-11-20T10:00:00Z"
+      },
+      "byTier": {
+        "A": 1,
+        "B": 0
+      },
+      "viaSquashTrace": 1
+    }
+  },
+  "evidence": [
+    {
+      "tier": "A",
+      "tool": "Claude",
+      "source": "pr-commit",
+      "at": 21,
+      "prCommit": "e000000000000000000000000000000000000021",
+      "counts": {
+        "commit": "f000000000000000000000000000000000000003",
+        "pr": 21
+      },
+      "squashTrace": true
+    }
+  ],
+  "repoEvidence": [],
+  "unverified": [],
+  "prCoverage": {
+    "kind": "since",
+    "createdFrom": "2026-11-05T09:00:00Z"
+  }
+}

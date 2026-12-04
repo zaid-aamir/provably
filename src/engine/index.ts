@@ -9,6 +9,8 @@ import type { Report, ScanData } from './types';
 export * from './types';
 export * from './repo';
 export * from './github-urls';
+export * from './merge-style';
+export * from './counting';
 
 /**
  * Analyse a scan. Must never throw on well-formed ScanData (tolerate empty arrays, nulls,

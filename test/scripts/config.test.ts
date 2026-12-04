@@ -17,6 +17,7 @@ interface WranglerConfig {
   account_id?: string;
   assets: { directory: string; not_found_handling: string; run_worker_first: string[] };
   kv_namespaces: Array<{ binding: string; id: string }>;
+  ratelimits: Array<{ name: string; simple: { limit: number; period: number } }>;
 }
 
 describe('build and deploy config', () => {
@@ -33,5 +34,14 @@ describe('build and deploy config', () => {
     expect(w.assets.not_found_handling).toBe('single-page-application');
     expect(w.assets.run_worker_first).toEqual(['/api/*', '/badge/*']);
     expect(w.kv_namespaces.map((k) => k.binding)).toEqual(['REPORTS']);
+  });
+
+  it('has a general scan limiter and a stricter one for cache misses', () => {
+    const w = readJsonc('wrangler.jsonc') as WranglerConfig;
+    const byName = new Map(w.ratelimits.map((r) => [r.name, r.simple]));
+    const all = byName.get('SCAN_LIMITER');
+    const miss = byName.get('SCAN_MISS_LIMITER');
+    expect(all && miss).toBeTruthy();
+    if (all && miss) expect(miss.limit).toBeLessThan(all.limit);
   });
 });

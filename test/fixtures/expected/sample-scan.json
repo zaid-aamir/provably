@@ -1,0 +1,149 @@
+{
+  "_about": "Hand-written expected analyze() results for the fixture of the same name. 'evidence' lists every tier A/B item that must appear (matched on tier, tool, source, at, prCommit, counts, squashTrace); the engine may split one location into several items by kind, all with the same counts and squashTrace, but no other tier A/B location may appear. 'at' = commit sha for sources commit/merge-commit, PR number otherwise.",
+  "mergeStyles": {
+    "3": "merge",
+    "2": "squash",
+    "1": "squash"
+  },
+  "headline": {
+    "commits": {
+      "declared": 3,
+      "sampleSize": 6,
+      "total": 6,
+      "percentFloor": 50,
+      "truncated": false,
+      "span": {
+        "oldest": "2026-10-01T09:00:00Z",
+        "newest": "2026-11-30T18:00:00Z"
+      },
+      "byTier": {
+        "A": 3,
+        "B": 0
+      },
+      "viaSquashTrace": 1
+    },
+    "prs": {
+      "declared": 2,
+      "sampleSize": 3,
+      "total": 3,
+      "percentFloor": 66,
+      "truncated": false,
+      "span": {
+        "oldest": "2026-11-10T11:00:00Z",
+        "newest": "2026-11-30T18:00:00Z"
+      },
+      "byTier": {
+        "A": 2,
+        "B": 0
+      },
+      "viaSquashTrace": 1
+    }
+  },
+  "evidence": [
+    {
+      "tier": "A",
+      "tool": "Claude",
+      "source": "commit",
+      "at": "a000000000000000000000000000000000000003",
+      "counts": {
+        "commit": "a000000000000000000000000000000000000003",
+        "pr": 1
+      },
+      "squashTrace": false
+    },
+    {
+      "tier": "A",
+      "tool": "Claude",
+      "source": "commit",
+      "at": "a000000000000000000000000000000000000002",
+      "counts": {
+        "commit": "a000000000000000000000000000000000000002",
+        "pr": null
+      },
+      "squashTrace": false
+    },
+    {
+      "tier": "A",
+      "tool": "Devin",
+      "source": "pr-author",
+      "at": 1,
+      "counts": {
+        "commit": "a000000000000000000000000000000000000003",
+        "pr": 1
+      },
+      "squashTrace": false
+    },
+    {
+      "tier": "A",
+      "tool": "Devin",
+      "source": "pr-description",
+      "at": 1,
+      "counts": {
+        "commit": "a000000000000000000000000000000000000003",
+        "pr": 1
+      },
+      "squashTrace": false
+    },
+    {
+      "tier": "A",
+      "tool": "Devin",
+      "source": "pr-commit",
+      "at": 1,
+      "prCommit": "b000000000000000000000000000000000000003",
+      "counts": {
+        "commit": "a000000000000000000000000000000000000003",
+        "pr": 1
+      },
+      "squashTrace": false
+    },
+    {
+      "tier": "A",
+      "tool": "Claude",
+      "source": "pr-commit",
+      "at": 1,
+      "prCommit": "b000000000000000000000000000000000000003",
+      "counts": {
+        "commit": "a000000000000000000000000000000000000003",
+        "pr": 1
+      },
+      "squashTrace": false
+    },
+    {
+      "tier": "B",
+      "tool": "declared",
+      "source": "pr-description",
+      "at": 2,
+      "counts": {
+        "commit": "a000000000000000000000000000000000000004",
+        "pr": 2
+      },
+      "squashTrace": true
+    },
+    {
+      "tier": "A",
+      "tool": "Cursor",
+      "source": "pr-commit",
+      "at": 2,
+      "prCommit": "b000000000000000000000000000000000000001",
+      "counts": {
+        "commit": "a000000000000000000000000000000000000004",
+        "pr": 2
+      },
+      "squashTrace": true
+    }
+  ],
+  "repoEvidence": [
+    {
+      "tool": "Claude",
+      "path": "CLAUDE.md"
+    },
+    {
+      "tool": "Copilot",
+      "path": ".github/copilot-instructions.md"
+    }
+  ],
+  "unverified": [],
+  "prCoverage": {
+    "kind": "all"
+  }
+}

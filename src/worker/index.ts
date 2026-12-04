@@ -1,16 +1,21 @@
 /**
- * Byline Worker. Runs only for /api/* and /badge/* (wrangler.jsonc `run_worker_first`);
- * every other path is a static asset or the SPA fallback (index.html), served without
- * invoking this code.
+ * Byline Worker. wrangler.jsonc `run_worker_first` sends /api/* and /badge/* here first.
+ * Cloudflare serves existing static files, and browser NAVIGATIONS to unknown paths
+ * (Sec-Fetch-Mode: navigate) get the SPA index.html, without running this code. Every other
+ * request that matches no file DOES reach the Worker: curl, search crawlers, link unfurlers
+ * (Slack, Discord, X, Bluesky) asking for /owner/repo. Those are handed back to the assets
+ * binding, which applies the SPA fallback, so a shared report link previews and indexes as a page.
  *
- * CPU budget is 10 ms per request: fetch and splice GitHub text, never parse big JSON here.
+ * CPU budget is 10 ms per request: fetch and splice GitHub bytes, never parse big JSON here.
  */
 import { API_ERROR_STATUS, type ApiError, type ApiErrorCode } from '../engine/types';
 import type { Env } from './env';
+import { API_SECURITY_HEADERS, SITE_SECURITY_HEADERS, withHeaders } from './headers';
 
 export type { Env } from './env';
 
 const JSON_HEADERS = {
+  ...API_SECURITY_HEADERS,
   'content-type': 'application/json; charset=utf-8',
   'cache-control': 'no-store',
 } as const;
@@ -26,7 +31,6 @@ export function errorResponse(code: ApiErrorCode, message: string, retryAfterSec
 }
 
 export async function handleRequest(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-  void env;
   void ctx;
   const { pathname } = new URL(request.url);
 
@@ -39,7 +43,11 @@ export async function handleRequest(request: Request, env: Env, ctx: ExecutionCo
   if (pathname.startsWith('/badge/')) {
     return errorResponse('not_implemented', 'Badges are not built yet.');
   }
-  return errorResponse('unknown_route', 'There is nothing at this address.');
+  if (pathname === '/api' || pathname.startsWith('/api/') || pathname === '/badge') {
+    return errorResponse('unknown_route', 'There is nothing at this address.');
+  }
+  // Not ours: a static file or a report page (/owner/repo). The binding applies the SPA fallback.
+  return withHeaders(await env.ASSETS.fetch(request), SITE_SECURITY_HEADERS);
 }
 
 export default {

@@ -244,8 +244,8 @@
     }
   ],
   "limits": {
-    "caps": { "commits": 500, "prs": 200, "commitsPerPr": 100, "githubCalls": 40 },
-    "hit": { "commits": false, "prs": false, "commitsPerPr": [], "budget": false },
+    "caps": { "commits": 500, "prs": 200, "commitsPerPr": 50, "githubCalls": 40, "maxBytes": 8000000 },
+    "hit": { "commits": false, "prs": false, "commitsPerPr": [], "budget": false, "size": false },
     "githubCalls": 6,
     "warnings": []
   }
