@@ -33,14 +33,27 @@ export function App() {
 
   return (
     <>
+      <a class="skip-link" href="#main">
+        Skip to content
+      </a>
       <header>
         <nav aria-label="Main">
-          <a href="/">Byline</a> · <a href="/about">About</a> · <a href="/privacy">Privacy</a>
+          <a class="brand" href="/">
+            Byline
+          </a>
+          <a href="/about">About</a>
+          <a href="/privacy">Privacy</a>
         </nav>
       </header>
-      <main id="main">
+      <main id="main" tabIndex={-1}>
         <Page route={route} />
       </main>
+      <footer class="site-footer">
+        <p>
+          Byline shows <strong>declared</strong> AI use in public GitHub repos. Undeclared AI use is invisible by
+          design. No accounts, ads or tracking.
+        </p>
+      </footer>
     </>
   );
 }
