@@ -1,0 +1,265 @@
+{
+  "schemaVersion": 1,
+  "repo": {
+    "owner": "example-org",
+    "name": "widget",
+    "nameWithOwner": "example-org/widget",
+    "url": "https://github.com/example-org/widget",
+    "defaultBranch": "main",
+    "renamedFrom": "Example-Org/widget-old",
+    "isFork": false,
+    "isArchived": false,
+    "createdAt": "2026-10-01T09:00:00Z",
+    "pushedAt": "2026-11-30T18:00:00Z"
+  },
+  "headline": {
+    "commits": {
+      "declared": 3,
+      "sampleSize": 6,
+      "total": 6,
+      "percentFloor": 50,
+      "truncated": false,
+      "span": { "oldest": "2026-10-01T09:00:00Z", "newest": "2026-11-30T18:00:00Z" },
+      "byTier": { "A": 3, "B": 0 },
+      "viaSquashTrace": 1
+    },
+    "prs": {
+      "declared": 2,
+      "sampleSize": 3,
+      "total": 3,
+      "percentFloor": 66,
+      "truncated": false,
+      "span": { "oldest": "2026-11-10T11:00:00Z", "newest": "2026-11-30T18:00:00Z" },
+      "byTier": { "A": 2, "B": 0 },
+      "viaSquashTrace": 1
+    }
+  },
+  "evidence": [
+    {
+      "id": "c-a000003-co-author",
+      "tier": "A",
+      "tool": "Claude",
+      "kind": "co-author-trailer",
+      "source": "commit",
+      "subject": { "type": "commit", "sha": "a000000000000000000000000000000000000003", "title": "Add search box (#1)" },
+      "snippet": "noreply@anthropic.com",
+      "url": "https://github.com/example-org/widget/commit/a000000000000000000000000000000000000003",
+      "counts": { "commit": "a000000000000000000000000000000000000003", "pr": 1 },
+      "squashTrace": false,
+      "date": "2026-11-10T12:00:00Z"
+    },
+    {
+      "id": "c-a000002-footer",
+      "tier": "A",
+      "tool": "Claude",
+      "kind": "generated-footer",
+      "source": "commit",
+      "subject": { "type": "commit", "sha": "a000000000000000000000000000000000000002", "title": "Set up project tooling" },
+      "snippet": "…Generated with [Claude Code]…",
+      "url": "https://github.com/example-org/widget/commit/a000000000000000000000000000000000000002",
+      "counts": { "commit": "a000000000000000000000000000000000000002", "pr": null },
+      "squashTrace": false,
+      "date": "2026-10-02T10:00:00Z"
+    },
+    {
+      "id": "p1-author",
+      "tier": "A",
+      "tool": "Devin",
+      "kind": "pr-author",
+      "source": "pr-author",
+      "subject": { "type": "pr", "number": 1, "title": "Add search box" },
+      "snippet": "devin-ai-integration[bot]",
+      "url": "https://github.com/example-org/widget/pull/1",
+      "counts": { "commit": "a000000000000000000000000000000000000003", "pr": 1 },
+      "squashTrace": false,
+      "date": "2026-11-10T11:00:00Z"
+    },
+    {
+      "id": "p2-declaration",
+      "tier": "B",
+      "tool": "declared",
+      "kind": "declaration",
+      "source": "pr-description",
+      "subject": { "type": "pr", "number": 2, "title": "Fix pagination" },
+      "snippet": "- [x] AI assistance was used",
+      "url": "https://github.com/example-org/widget/pull/2",
+      "counts": { "commit": "a000000000000000000000000000000000000004", "pr": 2 },
+      "squashTrace": true,
+      "date": "2026-11-20T15:00:00Z"
+    },
+    {
+      "id": "p2-c-b000001-author",
+      "tier": "A",
+      "tool": "Cursor",
+      "kind": "commit-author",
+      "source": "pr-commit",
+      "subject": {
+        "type": "pr",
+        "number": 2,
+        "title": "Fix pagination",
+        "commitSha": "b000000000000000000000000000000000000001"
+      },
+      "snippet": "cursoragent@cursor.com",
+      "url": "https://github.com/example-org/widget/pull/2/commits/b000000000000000000000000000000000000001",
+      "counts": { "commit": "a000000000000000000000000000000000000004", "pr": 2 },
+      "squashTrace": true,
+      "date": "2026-11-20T15:00:00Z"
+    },
+    {
+      "id": "mc-old-session",
+      "tier": "A",
+      "tool": "Codex",
+      "kind": "session-link",
+      "source": "merge-commit",
+      "subject": { "type": "commit", "sha": "c000000000000000000000000000000000000009", "title": "Old work outside the sample" },
+      "snippet": "chatgpt.com/codex/tasks/task_e_123",
+      "url": "https://github.com/example-org/widget/commit/c000000000000000000000000000000000000009",
+      "counts": { "commit": null, "pr": null },
+      "squashTrace": false,
+      "date": "2026-09-01T10:00:00Z"
+    }
+  ],
+  "repoEvidence": [
+    {
+      "id": "f-claude-md",
+      "tier": "A",
+      "tool": "Claude",
+      "kind": "config-file",
+      "source": "repo-file",
+      "subject": { "type": "file", "path": "CLAUDE.md" },
+      "snippet": "CLAUDE.md",
+      "url": "https://github.com/example-org/widget/blob/a000000000000000000000000000000000000006/CLAUDE.md",
+      "counts": { "commit": null, "pr": null },
+      "squashTrace": false,
+      "date": null
+    },
+    {
+      "id": "f-copilot-instructions",
+      "tier": "A",
+      "tool": "Copilot",
+      "kind": "config-file",
+      "source": "repo-file",
+      "subject": { "type": "file", "path": ".github/copilot-instructions.md" },
+      "snippet": ".github/copilot-instructions.md",
+      "url": "https://github.com/example-org/widget/blob/a000000000000000000000000000000000000006/.github/copilot-instructions.md",
+      "counts": { "commit": null, "pr": null },
+      "squashTrace": false,
+      "date": null
+    }
+  ],
+  "unverified": [
+    {
+      "id": "u-a000005-isaac",
+      "tier": "C",
+      "tool": "Isaac",
+      "kind": "unverified-agent",
+      "source": "commit",
+      "subject": { "type": "commit", "sha": "a000000000000000000000000000000000000005", "title": "Tidy imports" },
+      "snippet": "Co-authored-by: Isaac",
+      "url": "https://github.com/example-org/widget/commit/a000000000000000000000000000000000000005",
+      "counts": { "commit": null, "pr": null },
+      "squashTrace": false,
+      "date": "2026-11-25T09:00:00Z"
+    }
+  ],
+  "tools": [
+    { "tool": "Claude", "tier": "A", "commits": 2, "prs": 1, "files": 1 },
+    { "tool": "Devin", "tier": "A", "commits": 1, "prs": 1, "files": 0 },
+    { "tool": "Cursor", "tier": "A", "commits": 1, "prs": 1, "files": 0 },
+    { "tool": "declared", "tier": "B", "commits": 1, "prs": 1, "files": 0 },
+    { "tool": "Copilot", "tier": "A", "commits": 0, "prs": 0, "files": 1 }
+  ],
+  "patterns": [
+    {
+      "id": "pat-burst-1",
+      "kind": "commit-burst",
+      "title": "4 commits within 3 hours",
+      "description": "Several commits landed close together. Fast work can come from AI tools, but also from a planned session, a rebase, or importing older work.",
+      "data": [
+        { "label": "Commits", "value": 4 },
+        { "label": "Window", "value": "3 hours" }
+      ],
+      "links": [
+        {
+          "label": "Compare view",
+          "url": "https://github.com/example-org/widget/compare/a000000000000000000000000000000000000001...a000000000000000000000000000000000000004"
+        }
+      ]
+    },
+    {
+      "id": "pat-branches",
+      "kind": "agent-branch-names",
+      "title": "1 pull request branch named like an agent branch",
+      "description": "Branch names such as claude/... are what some AI agents create. People can choose these names too.",
+      "data": [{ "label": "Pull requests", "value": 1 }],
+      "links": [{ "label": "Pull request #1", "url": "https://github.com/example-org/widget/pull/1" }]
+    },
+    {
+      "id": "pat-unverified",
+      "kind": "unverified-agents",
+      "title": "1 possible internal agent",
+      "description": "A name that some organisations use for internal AI agents. It cannot be verified from outside.",
+      "data": [{ "label": "Isaac", "value": 1 }],
+      "links": [
+        {
+          "label": "Commit a000005",
+          "url": "https://github.com/example-org/widget/commit/a000000000000000000000000000000000000005"
+        }
+      ]
+    }
+  ],
+  "series": {
+    "interval": "week",
+    "basis": "committedDate",
+    "prCoverage": { "kind": "all" },
+    "buckets": [
+      { "start": "2026-09-28", "total": 2, "declared": 1 },
+      { "start": "2026-10-05", "total": 0, "declared": 0 },
+      { "start": "2026-11-09", "total": 1, "declared": 1 },
+      { "start": "2026-11-16", "total": 1, "declared": 1 },
+      { "start": "2026-11-23", "total": 1, "declared": 0 },
+      { "start": "2026-11-30", "total": 1, "declared": 0 }
+    ]
+  },
+  "questions": [
+    {
+      "id": "q-pr-2",
+      "text": "Pull request #2 says AI assistance was used. Which parts did the tool help with, and how did you check them?",
+      "basis": { "patternIds": [], "evidenceIds": ["p2-declaration"] }
+    },
+    {
+      "id": "q-burst",
+      "text": "Several commits landed within a few hours. Can you walk through what changed in that session?",
+      "basis": { "patternIds": ["pat-burst-1"], "evidenceIds": [] }
+    }
+  ],
+  "notes": [
+    {
+      "id": "n-cannot-detect",
+      "kind": "cannot-detect",
+      "text": "Undeclared AI use leaves no trace in commits or pull requests, so Byline cannot see it."
+    },
+    {
+      "id": "n-sample",
+      "kind": "sample",
+      "text": "Based on the latest 6 commits and 3 merged pull requests.",
+      "url": "https://github.com/example-org/widget/commits/main"
+    },
+    {
+      "id": "n-repo-renamed",
+      "kind": "repo",
+      "text": "This repo was renamed or moved; GitHub redirects the old name."
+    }
+  ],
+  "source": {
+    "scanSchemaVersion": 1,
+    "fetchedAt": "2026-12-01T12:00:00Z",
+    "headSha": "a000000000000000000000000000000000000006",
+    "limits": {
+      "caps": { "commits": 500, "prs": 200, "commitsPerPr": 50, "githubCalls": 40, "maxBytes": 8000000 },
+      "hit": { "commits": false, "prs": false, "commitsPerPr": [], "budget": false, "size": false },
+      "githubCalls": 6,
+      "warnings": []
+    }
+  }
+}
