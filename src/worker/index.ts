@@ -8,37 +8,38 @@
  *
  * CPU budget is 10 ms per request: fetch and splice GitHub bytes, never parse big JSON here.
  */
-import { API_ERROR_STATUS, type ApiError, type ApiErrorCode } from '../engine/types';
 import type { Env } from './env';
-import { API_SECURITY_HEADERS, SITE_SECURITY_HEADERS, withHeaders } from './headers';
+import { SITE_SECURITY_HEADERS, withHeaders } from './headers';
+import { errorResponse } from './respond';
+import { handleScan } from './scan-route';
 
 export type { Env } from './env';
+export { errorResponse } from './respond';
 
-const JSON_HEADERS = {
-  ...API_SECURITY_HEADERS,
-  'content-type': 'application/json; charset=utf-8',
-  'cache-control': 'no-store',
-} as const;
-
-export function errorResponse(code: ApiErrorCode, message: string, retryAfterSeconds?: number): Response {
-  const body: ApiError = { error: { code, message } };
-  const headers: Record<string, string> = { ...JSON_HEADERS };
-  if (retryAfterSeconds !== undefined) {
-    body.error.retryAfterSeconds = retryAfterSeconds;
-    headers['retry-after'] = String(retryAfterSeconds);
-  }
-  return new Response(JSON.stringify(body), { status: API_ERROR_STATUS[code], headers });
+/** Injectable dependencies (tests, local dev). Production uses the defaults. */
+export interface WorkerDeps {
+  fetch?: typeof fetch;
+  now?: () => number;
 }
 
-export async function handleRequest(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+export async function handleRequest(
+  request: Request,
+  env: Env,
+  ctx: ExecutionContext,
+  deps: WorkerDeps = {},
+): Promise<Response> {
   void ctx;
   const { pathname } = new URL(request.url);
+  const routeDeps = {
+    fetch: deps.fetch ?? ((input: RequestInfo | URL, init?: RequestInit) => fetch(input, init)),
+    now: deps.now ?? (() => Date.now()),
+  };
 
   if (pathname === '/api/scan') {
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return errorResponse('method_not_allowed', 'Use GET.');
     }
-    return errorResponse('not_implemented', 'Scanning is not built yet.');
+    return handleScan(request, env, routeDeps);
   }
   if (pathname.startsWith('/badge/')) {
     return errorResponse('not_implemented', 'Badges are not built yet.');

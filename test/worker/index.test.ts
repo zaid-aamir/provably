@@ -33,11 +33,17 @@ async function call(path: string, init?: RequestInit) {
 }
 
 describe('worker router', () => {
-  it('returns 501 JSON for /api/scan', async () => {
+  it('returns 503 server_not_configured for /api/scan when there is no GitHub token', async () => {
     const { res, body } = await call('/api/scan?repo=a/b');
-    expect(res.status).toBe(501);
+    expect(res.status).toBe(503);
     expect(res.headers.get('content-type')).toContain('application/json');
-    expect(body.error.code).toBe('not_implemented');
+    expect(body.error.code).toBe('server_not_configured');
+  });
+
+  it('returns 400 invalid_input for a bad repo', async () => {
+    const { res, body } = await call('/api/scan?repo=not-a-repo');
+    expect(res.status).toBe(400);
+    expect(body.error.code).toBe('invalid_input');
   });
 
   it('sets security headers itself on API responses (_headers does not apply to the Worker)', async () => {
