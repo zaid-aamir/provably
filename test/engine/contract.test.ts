@@ -5,6 +5,7 @@ import {
   classifyMerge,
   countDeclared,
   percentFloor,
+  REPORT_SCHEMA_VERSION,
   SCAN_CAPS,
   SCAN_SCHEMA_VERSION,
   type EvidenceCounts,
@@ -263,7 +264,7 @@ describe('scan budget', () => {
     expect(SCAN_CAPS.maxBytes).toBeLessThan(25 * 1024 * 1024);
   });
 
-  it('analyze is a stub until the engine lane lands', () => {
-    expect(() => analyze(sample)).toThrow('not implemented');
+  it('analyze returns a report of the current schema for every fixture', () => {
+    for (const [, scan] of FIXTURES) expect(analyze(scan).schemaVersion).toBe(REPORT_SCHEMA_VERSION);
   });
 });
