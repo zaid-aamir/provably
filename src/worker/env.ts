@@ -23,8 +23,8 @@ export interface Env {
    */
   GITHUB_TOKEN?: string;
   /**
-   * Optional override of https://api.github.com/graphql, ONLY for local demo/tests
-   * (e.g. `npm run dev:demo` pointing at a local fake GitHub). Never set in production.
+   * Optional override of https://api.github.com/graphql, ONLY for local tests or a local
+   * fake GitHub (set in .dev.vars for `npm run dev:node`). Never set in production.
    */
   GITHUB_GRAPHQL_URL?: string;
   /**

@@ -6,7 +6,10 @@ import { formatRepo, scanApiPath, type RepoRef } from '../../engine/repo';
 import { API_HEADERS, type CacheStatus, type Report, type ScanData } from '../../engine/types';
 import { friendlyError, isApiError, type FriendlyError } from './errors';
 
-export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
+/** Start of the error message scripts/dev-node.ts sends in demo mode for repos it has no fixture for. */
+export const DEMO_MODE_PREFIX = 'Demo mode only has these example repos';
+
+export type FetchLike =(input: string, init?: RequestInit) => Promise<Response>;
 export type AnalyzeFn = (scan: ScanData) => Report;
 
 export type ScanResult =
@@ -58,13 +61,16 @@ export async function fetchScan(repo: RepoRef, fetchImpl: FetchLike, signal?: Ab
 
   if (!res.ok) {
     if (isApiError(body)) {
-      return {
-        ok: false,
-        error: friendlyError(body.error.code, name, {
-          retryAfterSeconds: body.error.retryAfterSeconds ?? retryAfterFromHeader(res),
-          status: res.status,
-        }),
-      };
+      const error = friendlyError(body.error.code, name, {
+        retryAfterSeconds: body.error.retryAfterSeconds ?? retryAfterFromHeader(res),
+        status: res.status,
+      });
+      // The local demo server (npm run dev:demo) answers non-demo repos with its own notice;
+      // show that instead of "repo not found", which would be wrong there.
+      if (typeof body.error.message === 'string' && body.error.message.startsWith(DEMO_MODE_PREFIX)) {
+        return { ok: false, error: { ...error, title: 'Not available in demo mode', message: body.error.message } };
+      }
+      return { ok: false, error };
     }
     return {
       ok: false,
