@@ -53,10 +53,12 @@ describe('worker router', () => {
     expect(res.headers.get('content-security-policy')).toContain("default-src 'none'");
   });
 
-  it('returns 501 JSON for /badge/*', async () => {
-    const { res, body } = await call('/badge/a/b');
-    expect(res.status).toBe(501);
-    expect(body.error.code).toBe('not_implemented');
+  it('answers /badge/* with shields.io endpoint JSON (an error badge when the server is not set up)', async () => {
+    const res = await send('/badge/a/b');
+    expect(res.status).toBe(200);
+    const body = await res.json<{ schemaVersion: number; label: string; isError?: boolean }>();
+    expect(body).toMatchObject({ schemaVersion: 1, label: 'byline', isError: true });
+    expect(res.headers.get('x-content-type-options')).toBe('nosniff');
   });
 
   it('rejects other methods on /api/scan', async () => {

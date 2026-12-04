@@ -8,8 +8,12 @@
  *
  * CPU budget is 10 ms per request: fetch and splice GitHub bytes, never parse big JSON here.
  */
+import { analyze as engineAnalyze } from '../engine/index';
+import type { Report, ScanData } from '../engine/types';
+import { handleBadge } from './badge';
 import type { Env } from './env';
 import { SITE_SECURITY_HEADERS, withHeaders } from './headers';
+import { createLimiters, type Limiters } from './ratelimit';
 import { errorResponse } from './respond';
 import { handleScan } from './scan-route';
 
@@ -20,7 +24,14 @@ export { errorResponse } from './respond';
 export interface WorkerDeps {
   fetch?: typeof fetch;
   now?: () => number;
+  /** In-memory rate limits used when the Rate Limiting bindings are absent. */
+  limiters?: Limiters;
+  /** The detection engine, for /badge (tests stub it). */
+  analyze?: (scan: ScanData) => Report;
 }
+
+/** Per-isolate fallback limiters (only used when the bindings are missing). */
+const defaultLimiters = createLimiters();
 
 export async function handleRequest(
   request: Request,
@@ -28,21 +39,21 @@ export async function handleRequest(
   ctx: ExecutionContext,
   deps: WorkerDeps = {},
 ): Promise<Response> {
-  void ctx;
   const { pathname } = new URL(request.url);
   const routeDeps = {
     fetch: deps.fetch ?? ((input: RequestInfo | URL, init?: RequestInit) => fetch(input, init)),
     now: deps.now ?? (() => Date.now()),
+    limiters: deps.limiters ?? defaultLimiters,
   };
+  const isRead = request.method === 'GET' || request.method === 'HEAD';
 
   if (pathname === '/api/scan') {
-    if (request.method !== 'GET' && request.method !== 'HEAD') {
-      return errorResponse('method_not_allowed', 'Use GET.');
-    }
-    return handleScan(request, env, routeDeps);
+    if (!isRead) return errorResponse('method_not_allowed', 'Use GET.');
+    return handleScan(request, env, ctx, routeDeps);
   }
   if (pathname.startsWith('/badge/')) {
-    return errorResponse('not_implemented', 'Badges are not built yet.');
+    if (!isRead) return errorResponse('method_not_allowed', 'Use GET.');
+    return handleBadge(request, env, ctx, { ...routeDeps, analyze: deps.analyze ?? engineAnalyze });
   }
   if (pathname === '/api' || pathname.startsWith('/api/') || pathname === '/badge') {
     return errorResponse('unknown_route', 'There is nothing at this address.');

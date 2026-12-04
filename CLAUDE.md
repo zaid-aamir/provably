@@ -58,9 +58,10 @@ docs/            idea, plan, owner setup guide
   from the main branch (25% of AI-evidenced PRs in our research were only visible this way).
   Rebase and true merges keep the PR's commits on the branch: never label those as hidden. The exact rules
   (merge style, crediting, `counts`, `squashTrace`) live in `src/engine/types.ts` and `src/engine/merge-style.ts`.
-- **Badge**: the Worker never computes a headline (too much CPU, and a browser-posted number could be faked).
-  The number badge comes from the planned GitHub Action running the engine in Node; `/badge/*` only serves a
-  number-free "view report" badge.
+- **Badge**: `/badge/:owner/:repo` serves shields.io endpoint JSON, `byline · X% AI-declared` (commits headline,
+  rounded down). The Worker computes it itself from a scan it cached (never a number from a client), only when that
+  scan is small enough to analyse within the CPU limit (else "view report"), and caches the badge 24 h in KV
+  (`badge:v1:<owner/repo>`). No cached scan yet: background scan + short-lived "scanning…" badge.
 
 ### Traps (each must have a test)
 - Humans named Claude/Devin/Jules, and humans with @anthropic.com / @cursor.com / @openai.com emails → match
