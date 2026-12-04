@@ -12,6 +12,7 @@ export * from './github-urls';
 export * from './merge-style';
 export * from './counting';
 export * from './detectors';
+export * from './config-files';
 
 /**
  * Analyse a scan. Must never throw on well-formed ScanData (tolerate empty arrays, nulls,
