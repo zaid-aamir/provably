@@ -9,7 +9,8 @@
   },
   "scripts": {
     "dev": "vite build && concurrently --kill-others --names web,worker \"vite build --watch\" \"wrangler dev\"",
-    "dev:demo": "tsx scripts/dev-demo.ts",
+    "dev:node": "vite build && concurrently --kill-others --names web,server \"vite build --watch\" \"tsx scripts/dev-node.ts\"",
+    "dev:demo": "vite build && concurrently --kill-others --names web,server \"vite build --watch\" \"tsx scripts/dev-node.ts --demo\"",
     "validate": "tsx scripts/validate.ts",
     "build": "vite build",
     "test": "vitest run",
@@ -36,6 +37,7 @@
     "eslint": "^10.16.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
+    "graphql": "^17.1.0",
     "jsdom": "^31.0.1",
     "preact-render-to-string": "^6.8.3",
     "tsx": "^4.23.15",

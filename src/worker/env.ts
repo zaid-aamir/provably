@@ -43,6 +43,8 @@ export interface Env {
 /** KV metadata stored with each cached scan. */
 export interface ScanCacheMetadata {
   headSha: string;
+  /** Stored body size in bytes (lets /badge skip parsing big scans without reading them). */
+  bytes?: number;
 }
 
 export const SCAN_CACHE = {
@@ -58,4 +60,19 @@ export const SCAN_CACHE = {
 /** "scan:v<SCAN_SCHEMA_VERSION>:<canonical owner/name, lowercase>". */
 export function scanCacheKey(nameWithOwner: string): string {
   return `scan:v${String(SCAN_SCHEMA_VERSION)}:${nameWithOwner.toLowerCase()}`;
+}
+
+/**
+ * Badge cache: "badge:v1:<owner/name lowercase>" -> ShieldsEndpointBadge JSON, 24 h TTL.
+ * A miss is computed from a cached scan (analyze() in the Worker) only when that scan is small
+ * enough to parse well inside the 10 ms CPU limit; bigger scans get a "view report" badge.
+ */
+export const BADGE_CACHE = {
+  ttlSeconds: 24 * 60 * 60,
+  /** Largest cached scan the Worker will parse and analyse for a badge. */
+  maxAnalyzeBytes: 1_500_000,
+} as const;
+
+export function badgeCacheKey(ownerSlashName: string): string {
+  return `badge:v1:${ownerSlashName.toLowerCase()}`;
 }

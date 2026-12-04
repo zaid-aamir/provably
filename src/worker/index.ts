@@ -8,40 +8,52 @@
  *
  * CPU budget is 10 ms per request: fetch and splice GitHub bytes, never parse big JSON here.
  */
-import { API_ERROR_STATUS, type ApiError, type ApiErrorCode } from '../engine/types';
+import { analyze as engineAnalyze } from '../engine/index';
+import type { Report, ScanData } from '../engine/types';
+import { handleBadge } from './badge';
 import type { Env } from './env';
-import { API_SECURITY_HEADERS, SITE_SECURITY_HEADERS, withHeaders } from './headers';
+import { SITE_SECURITY_HEADERS, withHeaders } from './headers';
+import { createLimiters, type Limiters } from './ratelimit';
+import { errorResponse } from './respond';
+import { handleScan } from './scan-route';
 
 export type { Env } from './env';
+export { errorResponse } from './respond';
 
-const JSON_HEADERS = {
-  ...API_SECURITY_HEADERS,
-  'content-type': 'application/json; charset=utf-8',
-  'cache-control': 'no-store',
-} as const;
-
-export function errorResponse(code: ApiErrorCode, message: string, retryAfterSeconds?: number): Response {
-  const body: ApiError = { error: { code, message } };
-  const headers: Record<string, string> = { ...JSON_HEADERS };
-  if (retryAfterSeconds !== undefined) {
-    body.error.retryAfterSeconds = retryAfterSeconds;
-    headers['retry-after'] = String(retryAfterSeconds);
-  }
-  return new Response(JSON.stringify(body), { status: API_ERROR_STATUS[code], headers });
+/** Injectable dependencies (tests, local dev). Production uses the defaults. */
+export interface WorkerDeps {
+  fetch?: typeof fetch;
+  now?: () => number;
+  /** In-memory rate limits used when the Rate Limiting bindings are absent. */
+  limiters?: Limiters;
+  /** The detection engine, for /badge (tests stub it). */
+  analyze?: (scan: ScanData) => Report;
 }
 
-export async function handleRequest(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-  void ctx;
+/** Per-isolate fallback limiters (only used when the bindings are missing). */
+const defaultLimiters = createLimiters();
+
+export async function handleRequest(
+  request: Request,
+  env: Env,
+  ctx: ExecutionContext,
+  deps: WorkerDeps = {},
+): Promise<Response> {
   const { pathname } = new URL(request.url);
+  const routeDeps = {
+    fetch: deps.fetch ?? ((input: RequestInfo | URL, init?: RequestInit) => fetch(input, init)),
+    now: deps.now ?? (() => Date.now()),
+    limiters: deps.limiters ?? defaultLimiters,
+  };
+  const isRead = request.method === 'GET' || request.method === 'HEAD';
 
   if (pathname === '/api/scan') {
-    if (request.method !== 'GET' && request.method !== 'HEAD') {
-      return errorResponse('method_not_allowed', 'Use GET.');
-    }
-    return errorResponse('not_implemented', 'Scanning is not built yet.');
+    if (!isRead) return errorResponse('method_not_allowed', 'Use GET.');
+    return handleScan(request, env, ctx, routeDeps);
   }
   if (pathname.startsWith('/badge/')) {
-    return errorResponse('not_implemented', 'Badges are not built yet.');
+    if (!isRead) return errorResponse('method_not_allowed', 'Use GET.');
+    return handleBadge(request, env, ctx, { ...routeDeps, analyze: deps.analyze ?? engineAnalyze });
   }
   if (pathname === '/api' || pathname.startsWith('/api/') || pathname === '/badge') {
     return errorResponse('unknown_route', 'There is nothing at this address.');

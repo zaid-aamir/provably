@@ -431,16 +431,19 @@ export interface ApiError {
 }
 
 /**
- * shields.io "endpoint" badge JSON (https://shields.io/badges/endpoint-badge).
+ * shields.io "endpoint" badge JSON (https://shields.io/badges/endpoint-badge), served by
+ * GET /badge/:owner/:repo, e.g. {schemaVersion: 1, label: "byline", message: "40% AI-declared"}.
  *
- * DECISION (badge numbers): the Worker can never compute a headline: that needs analyze() on
- * the whole ScanData (far over 10 ms CPU), and a number posted back by a browser could be faked.
- *  - The number badge ("byline · at least 40% AI-declared") is produced by the planned Byline
- *    GitHub Action: it runs the same engine in Node on the repo and publishes this JSON file in
- *    the maintainer's repo; shields.io reads it from there. The badge links to the live Byline
- *    report, which is the proof.
- *  - The Worker's /badge/:owner/:repo serves only a number-free badge ("byline · view report")
- *    with no engine run and no GitHub call. It never accepts a headline from a client.
+ * DECISION (badge numbers, revised at the owner's request): the badge shows the commits headline
+ * `percentFloor` ("X% AI-declared"; "<1% AI-declared" when declared > 0 but X rounds to 0).
+ *  - The number is computed by the Worker from a scan it fetched and cached itself, never from
+ *    anything a client sends (a browser-posted number could be faked).
+ *  - CPU: analyze() runs in the Worker only on a cached scan under BADGE_CACHE.maxAnalyzeBytes
+ *    (src/worker/env.ts); bigger scans get "view report". The result is cached in KV as
+ *    "badge:v1:<owner/repo lowercase>" for 24 h, so the engine runs at most once a day per repo.
+ *  - No cached scan yet: the Worker starts a scan in the background and answers a short-lived
+ *    "scanning…" badge. Errors give an `isError` badge.
+ *  - The badge links to the live Byline report, which is the proof.
  */
 export interface ShieldsEndpointBadge {
   schemaVersion: 1;
