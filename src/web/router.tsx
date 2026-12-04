@@ -63,6 +63,8 @@ export function useLinkInterception(): void {
       if (!a || a.target || a.hasAttribute('download') || a.origin !== location.origin) return;
       // /api/* and /badge/* are served by the Worker, not the app.
       if (/^\/(api|badge)(\/|$)/.test(a.pathname)) return;
+      // In-page anchors (#main, #ev-...) keep the browser's own scroll and focus behaviour.
+      if (a.hash && a.pathname === location.pathname && a.search === location.search) return;
       e.preventDefault();
       navigate(a.pathname + a.search + a.hash);
     };
