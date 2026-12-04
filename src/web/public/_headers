@@ -1,0 +1,11 @@
+# Cloudflare static asset headers (applies to files and the SPA fallback, not to Worker responses).
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+
+# Hashed build output never changes.
+/_app/*
+  Cache-Control: public, max-age=31536000, immutable

@@ -1,0 +1,10 @@
+{
+  // Root config: only the tool config files at the repo root (vite, vitest, eslint).
+  // `npm run typecheck` checks every area's tsconfig (see scripts/typecheck.ts).
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": ["node"]
+  },
+  "include": ["*.ts", "*.js"]
+}

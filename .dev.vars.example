@@ -1,0 +1,5 @@
+# Copy this file to .dev.vars (which is gitignored) for local development.
+# Never commit .dev.vars and never paste a token into chat.
+# A fine-grained, read-only GitHub token with access to public repositories only.
+# See docs/OWNER-SETUP.md for how to create one.
+GITHUB_TOKEN=

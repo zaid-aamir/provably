@@ -1,0 +1,10 @@
+{
+  // Worker tests run in Node (Vitest) against the Worker's fetch handler with mocked
+  // GitHub responses from test/fixtures. No network.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": ["@cloudflare/workers-types", "node"]
+  },
+  "include": ["**/*.ts", "../../src/worker/**/*.ts", "../../src/engine/**/*.ts"]
+}

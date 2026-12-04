@@ -1,0 +1,9 @@
+{
+  // Node scripts (run with tsx): validation runs, demo server, typecheck runner.
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": ["node"]
+  },
+  "include": ["**/*.ts", "../src/engine/**/*.ts"]
+}

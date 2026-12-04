@@ -1,0 +1,9 @@
+{
+  // Engine tests: Node types only for reading fixtures; the engine itself stays pure.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": ["node"]
+  },
+  "include": ["**/*.ts", "../fixtures/**/*.json", "../../src/engine/**/*.ts"]
+}

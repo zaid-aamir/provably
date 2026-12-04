@@ -1,0 +1,11 @@
+{
+  // The detection engine runs in the browser, in tests and (maybe later) in the Worker.
+  // ES lib only, no DOM/Node/Workers types: using fetch, document, process, console, etc.
+  // here is a compile error on purpose. Keep it pure and deterministic.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": []
+  },
+  "include": ["**/*.ts"]
+}
