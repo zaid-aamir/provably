@@ -1,0 +1,85 @@
+# CLAUDE.md — Byline
+
+## What this is
+Byline is a website: paste a public GitHub repo link, get a report on how much of it is
+*declared* AI work, with every claim linked to its proof (commit, PR, file).
+Read `docs/idea.md` (the product one-pager) and `docs/plan.md` (the build plan) before big changes.
+
+**The core rule: never blend proof and suspicion into one number.**
+- The headline % counts only tier A/B evidence (see Detection below).
+- Patterns (commit bursts, single-drop histories, unverified agents) are shown separately and never change the %.
+
+## The owner
+The owner (Zaid) is new to web development. When you report back:
+- Explain in plain language, short sentences, no unexplained jargon.
+- Say what changed, how to see it, and what (if anything) he must do next, with exact clicks/commands.
+- Never ask him to paste secrets (tokens, keys) into chat. Give him the command to run himself.
+
+## Stack (Cloudflare free plan — keep it that way)
+- **Cloudflare Workers + Static Assets**, deployed with `wrangler`. One project: static pages + one Worker for `/api/*` and `/badge/*`.
+- **TypeScript** everywhere. Frontend: **Vite + Preact**. Tests: **Vitest**. Package manager: **npm**.
+- **Cloudflare KV** for caching reports.
+- **GitHub GraphQL API** with a read-only token stored as the Worker secret `GITHUB_TOKEN`
+  (local dev: `.dev.vars`, which is gitignored). The owner creates and sets the token himself.
+
+### Free-plan limits that shape the design (do not break these)
+- 10 ms CPU per Worker request (waiting on GitHub doesn't count). So the **Worker only fetches and slims GitHub
+  data; detection runs in the browser.** The detection engine is one shared TypeScript module (`src/engine/`)
+  with no Node- or browser-only APIs, so it can run in both and in tests.
+- 50 outgoing requests per Worker request. A full scan must use **at most 40 GitHub calls**; cap history
+  (latest 500 default-branch commits, latest 200 merged PRs) and paginate within that budget.
+- KV free tier: 100k reads/day, 1,000 writes/day. Cache key = `owner/repo@<HEAD sha>`; write only on cache miss.
+- 100k Worker requests/day total. Static pages are free and unlimited.
+
+## Layout (target)
+```
+src/engine/      detection rules, scoring, patterns (shared, pure functions)
+src/worker/      Cloudflare Worker: /api/scan, /badge, caching, GitHub client
+src/web/         Preact pages: home, report (/owner/repo), about, privacy
+test/fixtures/   saved GitHub responses + detector cases (no network in unit tests)
+scripts/         validation runs (pre-2021 repos, known-AI repos)
+reference/       research prototype (Python) and the SquashTrace report — read-only
+docs/            idea, plan, owner setup guide
+```
+
+## Detection (port of `reference/detectors.py`; its tests in `reference/test_detectors.py` must all pass)
+- **Tier A** — a known AI tool's own signature: AI co-author trailers and commit authors
+  (e.g. `noreply@anthropic.com`, `+Copilot@users.noreply.github.com`, `cursoragent@cursor.com`,
+  `devin-ai-integration`, `Codex <noreply@openai.com>`), "Generated with [Claude Code]" footers, session links
+  (claude.ai/code, chatgpt.com/codex/tasks, app.devin.ai/sessions, …), AI bot PR authors (`claude[bot]`, …),
+  AI config files in the repo root (CLAUDE.md, AGENTS.md, .cursor/, .cursorrules, .github/copilot-instructions.md).
+- **Tier B** — explicit human declaration: ticked AI boxes ("- [x] AI assistance was used"), "Made with AI",
+  "Authored by an AI agent on behalf of…", "**Agent:** Claude Code".
+- **Tier C** — unverifiable org agents (Databricks "Isaac", vllm-agent, …): shown in Patterns, never counted.
+- **SquashTrace**: also scan each merged PR's own commits and description — squash merges drop AI trailers
+  from the main branch (25% of AI-evidenced PRs in our research were only visible this way).
+
+### Traps (each must have a test)
+- Humans named Claude/Devin/Jules, and humans with @anthropic.com / @cursor.com / @openai.com emails → match
+  bot/no-reply identities only, never bare first names or whole company domains.
+- AI *review* bots (Cursor Bugbot, CodeRabbit, Greptile, Ellipsis, cubic) write summaries into PR descriptions:
+  review, not authorship. Strip their blocks.
+- Unticked template text ("- [ ] I did not use AI", "any code generated with AI assistance") and HTML comments.
+- Markdown italics break `\b` (`_Authored by an AI agent_`) — use lookarounds.
+
+## Wording rules for the UI (product-critical)
+- Say "**at least X% declared** AI use". Never "X% AI-generated", never "Y% human-written".
+- Always show what the % is a % *of* (commits or merged PRs) and the sample size.
+- Every evidence item links to GitHub. No claim without a link.
+- No verdicts about people. The hiring panel offers *questions to ask*, not accusations.
+- Keep a visible "What this can't detect" note (undeclared AI use is invisible by design).
+
+## Commands
+- `npm run dev` — local site + Worker (wrangler dev)
+- `npm test` — Vitest (must pass before every commit)
+- `npm run typecheck`, `npm run lint`
+- `npm run build`
+- `npm run deploy` — the **owner** runs this (needs `wrangler login` on his machine)
+
+## Working rules
+- Small, focused commits with clear messages; run tests + typecheck first.
+- Unit tests never hit the network: use fixtures in `test/fixtures/`. Live GitHub calls only in `scripts/`.
+- Never commit secrets. `.dev.vars`, `.env*`, `node_modules/`, `dist/`, `.wrangler/` are gitignored.
+- Don't add ads, analytics, accounts/login, or private-repo support yet (see "Not Doing" in `docs/idea.md`).
+- Anything only the owner can do (accounts, token, `wrangler login`, domain, AdSense) goes in
+  `docs/OWNER-SETUP.md` as numbered, plain-language steps — don't block on it.
