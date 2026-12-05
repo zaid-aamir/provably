@@ -13,3 +13,6 @@ coverage/
 # Local agent state
 .claude/worktrees/
 .remember/
+
+# Working screenshots from `npm run screenshots` (the kept ones live in docs/screenshots/)
+.screenshots/
