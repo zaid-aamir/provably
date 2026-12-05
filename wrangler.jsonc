@@ -20,11 +20,11 @@
     "run_worker_first": ["/api/*", "/badge/*"]
   },
 
-  // Report/scan cache. The id below is a PLACEHOLDER so local dev works with no Cloudflare
-  // login (wrangler dev simulates KV locally). Before the first deploy the owner creates the
-  // real namespace and pastes its id here: see docs/OWNER-SETUP.md.
+  // Report/scan cache. The id below is the real KV namespace the owner created (an id is not a
+  // secret; it only works with his Cloudflare login). Local dev ignores it: wrangler dev and
+  // dev:node use a local stand-in. How it was made: docs/OWNER-SETUP.md.
   "kv_namespaces": [
-    { "binding": "REPORTS", "id": "00000000000000000000000000000000" }
+    { "binding": "REPORTS", "id": "cb9b8b0276f746bc88130c9dece46d2a" }
   ],
 
   // Byline's own per-visitor scan limits (approximate, per Cloudflare location).
