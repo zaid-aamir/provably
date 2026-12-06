@@ -7,10 +7,11 @@
 import { fireEvent, render, screen, within } from '@testing-library/preact';
 import axe from 'axe-core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { Report } from '../../src/engine/types';
+import type { CacheStatus, Report } from '../../src/engine/types';
 import { App } from '../../src/web/app';
+import { ReportView } from '../../src/web/report/report-view';
 import { REPORT_TABS, tabForElementId, type ReportTabId } from '../../src/web/report/reveal';
-import { jsonResponse, openTab, renderReady, reportPanel, reportReady, sampleReport, sampleScan } from './helpers';
+import { ORIGIN, REPO, jsonResponse, openTab, renderReady, reportPanel, reportReady, sampleReport, sampleScan } from './helpers';
 
 const tabButton = (id: ReportTabId) => document.getElementById(`report-tab-${id}`)!;
 
@@ -642,6 +643,31 @@ describe('ReportPage: links to items in other tabs', () => {
     expect(location.hash).toBe('#squashtrace-help');
   });
 
+  it('goes to the same item again when its link is used a second time', async () => {
+    const scrollIntoView = stubScrollIntoView();
+    renderReady();
+    await reportReady();
+    openTab('Questions to ask');
+    vi.useFakeTimers();
+    fireEvent.click(screen.getByRole('link', { name: '4 commits within 3 hours' }));
+    const item = document.getElementById('pat-pat-burst-1')!;
+    expect(item).toHaveClass('is-revealed');
+    vi.advanceTimersByTime(2500);
+    expect(item).not.toHaveClass('is-revealed');
+
+    // The visitor reads on, comes back to the question and uses its link again.
+    openTab('Questions to ask');
+    expect(item).not.toBeVisible();
+    scrollIntoView.mockClear();
+    fireEvent.click(screen.getByRole('link', { name: '4 commits within 3 hours' }));
+    expectOpen('patterns');
+    expect(item).toHaveClass('is-revealed');
+    expect(item).toHaveFocus();
+    expect(scrollIntoView.mock.instances).toEqual([tabButton('patterns'), item]);
+    vi.advanceTimersByTime(2500);
+    expect(item).not.toHaveClass('is-revealed');
+  });
+
   it('still goes to the item when the browser refuses to change the address', async () => {
     renderReady();
     await reportReady();
@@ -692,6 +718,63 @@ describe('ReportPage: links to items in other tabs', () => {
     item.classList.add('is-revealed');
     vi.advanceTimersByTime(10_000);
     expect(item).toHaveClass('is-revealed');
+  });
+});
+
+describe('ReportView: rendering again', () => {
+  const view = (report: Report, cache: CacheStatus | null) => <ReportView report={report} requested={REPO} cache={cache} origin={ORIGIN} />;
+
+  it('keeps the open tab, and does not go to the last item again, when the report renders again', () => {
+    const scrollIntoView = stubScrollIntoView();
+    const report = sampleReport();
+    const { rerender } = render(view(report, null));
+    expectOpen('evidence');
+    openTab('Questions to ask');
+    fireEvent.click(screen.getByRole('link', { name: '4 commits within 3 hours' }));
+    expectOpen('patterns');
+    const item = document.getElementById('pat-pat-burst-1')!;
+    expect(item).toHaveFocus();
+    // The visitor moves on from the item.
+    tabButton('patterns').focus();
+    scrollIntoView.mockClear();
+
+    // Another prop changes.
+    rerender(view(report, 'hit'));
+    expectOpen('patterns');
+    // The report is worked out again: an equal report, but a new object.
+    rerender(view(sampleReport(), 'hit'));
+    expectOpen('patterns');
+    expect(document.getElementById('pat-pat-burst-1')).toBe(item);
+    expect(tabButton('patterns')).toHaveFocus();
+    expect(scrollIntoView).not.toHaveBeenCalled();
+
+    // The address is read when the report first appears and when it changes, not on every render.
+    history.replaceState(null, '', '#about-scan');
+    rerender(view(report, 'miss'));
+    expectOpen('patterns');
+    expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it('keeps a long evidence list open when the report renders again', () => {
+    const report = longReport(['e40']);
+    const { rerender } = render(view(report, null));
+    expect(evidenceItems()).toHaveLength(8);
+    fireEvent.click(screen.getByRole('button', { name: 'Show all 60 items' }));
+    expect(evidenceItems()).toHaveLength(60);
+    rerender(view(report, 'hit'));
+    expectOpen('evidence');
+    expect(evidenceItems()).toHaveLength(60);
+  });
+
+  it('still follows the address after the report has rendered again', () => {
+    const report = sampleReport();
+    const { rerender } = render(view(report, null));
+    rerender(view(sampleReport(), null));
+    goToHash('#questions');
+    expectOpen('questions');
+    goToHash('#ev-u-a000005-isaac');
+    expectOpen('patterns');
+    expect(document.getElementById('ev-u-a000005-isaac')).toHaveClass('is-revealed');
   });
 });
 
