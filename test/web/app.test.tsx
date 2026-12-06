@@ -33,7 +33,7 @@ describe('App shell', () => {
   it('renders the home page with no accessibility violations', async () => {
     const { container } = render(<App />);
     expect(screen.getByRole('heading', { level: 1, name: HOME_HEADING })).toBeInTheDocument();
-    expect(document.title).toBe('Byline');
+    expect(document.title).toBe('Provably');
     await expectNoAxeViolations(container);
   });
 
@@ -53,7 +53,7 @@ describe('App shell', () => {
     const bar = topBar();
     expect(bar).not.toBeNull();
     // The logo comes first, then the links.
-    const logo = within(bar).getByRole('link', { name: 'Byline, home' });
+    const logo = within(bar).getByRole('link', { name: 'Provably, home' });
     expect(logo).toHaveAttribute('href', '/');
     expect(logo.compareDocumentPosition(topNav()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
@@ -71,7 +71,7 @@ describe('App shell', () => {
   it('footer: the one sentence, then Privacy and About', () => {
     render(<App />);
     expect(footer()).not.toBeNull();
-    expect(within(footer()).getByText('Byline only counts AI use that is declared.')).toBeInTheDocument();
+    expect(within(footer()).getByText('Provably only counts AI use that is declared.')).toBeInTheDocument();
     const links = within(within(footer()).getByRole('navigation', { name: 'Footer' })).getAllByRole('link');
     expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
       ['Privacy', '/privacy'],
@@ -107,7 +107,7 @@ describe('App shell', () => {
     expect(within(topNav()).getByRole('link', { name: 'About' })).toHaveAttribute('aria-current', 'page');
     expect(within(footer()).getByRole('link', { name: 'About' })).toHaveAttribute('aria-current', 'page');
     expect(within(footer()).getByRole('link', { name: 'Privacy' })).not.toHaveAttribute('aria-current');
-    await waitFor(() => expect(document.title).toBe('About · Byline'));
+    await waitFor(() => expect(document.title).toBe('About · Provably'));
     about.unmount();
 
     history.replaceState(null, '', '/privacy');
@@ -136,7 +136,7 @@ describe('App: moving between pages', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Check repo' }));
     expect(location.pathname).toBe('/facebook/react');
     expect(await screen.findByRole('heading', { level: 1, name: 'facebook/react' })).toBeInTheDocument();
-    await waitFor(() => expect(document.title).toBe('facebook/react · Byline'));
+    await waitFor(() => expect(document.title).toBe('facebook/react · Provably'));
     // The top bar now offers another search.
     expect(screen.getByLabelText('Check another repo')).toBeInTheDocument();
   });
@@ -175,7 +175,7 @@ describe('App: moving between pages', () => {
     // (The router handles the click itself, so jsdom is never asked to load "/about".)
     expect(fireEvent.click(about)).toBe(false);
     expect(location.pathname).toBe('/about');
-    await waitFor(() => expect(document.title).toBe('About · Byline'));
+    await waitFor(() => expect(document.title).toBe('About · Provably'));
     expect(screen.queryByRole('heading', { level: 1, name: HOME_HEADING })).toBeNull();
     expect(within(main()).getByRole('heading', { level: 1 })).toBeInTheDocument();
     // The shell stayed; only the page inside it changed. Focus starts at the new page.
@@ -191,7 +191,7 @@ describe('App: moving between pages', () => {
   it('goes back to the home page from the logo', async () => {
     history.replaceState(null, '', '/privacy');
     render(<App />);
-    fireEvent.click(screen.getByRole('link', { name: 'Byline, home' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Provably, home' }));
     expect(location.pathname).toBe('/');
     expect(await screen.findByRole('heading', { level: 1, name: HOME_HEADING })).toBeInTheDocument();
     expect(main()).toHaveFocus();
@@ -213,6 +213,6 @@ describe('App: moving between pages', () => {
     history.replaceState(null, '', '/no-such-page');
     render(<App />);
     expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
-    await waitFor(() => expect(document.title).toBe('Not found · Byline'));
+    await waitFor(() => expect(document.title).toBe('Not found · Provably'));
   });
 });

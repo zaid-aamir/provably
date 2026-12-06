@@ -237,7 +237,7 @@
     {
       "id": "n-cannot-detect",
       "kind": "cannot-detect",
-      "text": "Undeclared AI use leaves no trace in commits or pull requests, so Byline cannot see it."
+      "text": "Undeclared AI use leaves no trace in commits or pull requests, so Provably cannot see it."
     },
     {
       "id": "n-sample",

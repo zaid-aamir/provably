@@ -10,8 +10,8 @@ let demo: DevServer;
 let plain: DevServer;
 
 beforeAll(async () => {
-  dist = mkdtempSync(join(tmpdir(), 'byline-dev-node-'));
-  writeFileSync(join(dist, 'index.html'), '<!doctype html><title>Byline</title><div id="app"></div>');
+  dist = mkdtempSync(join(tmpdir(), 'provably-dev-node-'));
+  writeFileSync(join(dist, 'index.html'), '<!doctype html><title>Provably</title><div id="app"></div>');
   writeFileSync(join(dist, '_headers'), '/*\n  X-Frame-Options: DENY\n/_app/*\n  Cache-Control: immutable\n');
   mkdirSync(join(dist, '_app'));
   writeFileSync(join(dist, '_app', 'main.js'), 'console.log(1)');

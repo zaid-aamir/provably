@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import viteConfig from '../../vite.config';
 import { ASSETS_DIR } from '../../src/engine/repo';
@@ -13,11 +13,19 @@ function readJsonc(path: string): unknown {
 
 interface WranglerConfig {
   name: string;
-  main: string;
+  pages_build_output_dir: string;
+  compatibility_date: string;
+  main?: string;
+  assets?: unknown;
   account_id?: string;
-  assets: { directory: string; not_found_handling: string; run_worker_first: string[] };
+  ratelimits?: unknown;
   kv_namespaces: Array<{ binding: string; id: string }>;
-  ratelimits: Array<{ name: string; simple: { limit: number; period: number } }>;
+}
+
+interface RoutesConfig {
+  version: number;
+  include: string[];
+  exclude: string[];
 }
 
 describe('build and deploy config', () => {
@@ -25,23 +33,34 @@ describe('build and deploy config', () => {
     expect(viteConfig.build?.assetsDir).toBe(ASSETS_DIR);
   });
 
-  it('wrangler serves dist with SPA fallback and runs the Worker first only for API and badge', () => {
+  it('is a Cloudflare Pages project called provably that serves dist with the REPORTS cache', () => {
     const w = readJsonc('wrangler.jsonc') as WranglerConfig;
-    expect(w.name).toBe('byline');
-    expect(w.main).toBe('src/worker/index.ts');
+    expect(w.name).toBe('provably');
+    expect(w.pages_build_output_dir).toBe('./dist');
+    expect(w.compatibility_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    // Worker-only keys break `wrangler pages deploy`.
+    expect(w.main).toBeUndefined();
+    expect(w.assets).toBeUndefined();
+    expect(w.ratelimits).toBeUndefined();
     expect(w.account_id).toBeUndefined();
-    expect(w.assets.directory).toBe('./dist');
-    expect(w.assets.not_found_handling).toBe('single-page-application');
-    expect(w.assets.run_worker_first).toEqual(['/api/*', '/badge/*']);
-    expect(w.kv_namespaces.map((k) => k.binding)).toEqual(['REPORTS']);
+    expect(w.kv_namespaces).toEqual([{ binding: 'REPORTS', id: 'cb9b8b0276f746bc88130c9dece46d2a' }]);
   });
 
-  it('has a general scan limiter and a stricter one for cache misses', () => {
-    const w = readJsonc('wrangler.jsonc') as WranglerConfig;
-    const byName = new Map(w.ratelimits.map((r) => [r.name, r.simple]));
-    const all = byName.get('SCAN_LIMITER');
-    const miss = byName.get('SCAN_MISS_LIMITER');
-    expect(all && miss).toBeTruthy();
-    if (all && miss) expect(miss.limit).toBeLessThan(all.limit);
+  it('runs Pages Functions only for /api and /badge (everything else is static)', () => {
+    const routes = JSON.parse(readFileSync('src/web/public/_routes.json', 'utf8')) as RoutesConfig;
+    expect(routes.version).toBe(1);
+    expect(routes.include).toEqual(['/api', '/api/*', '/badge', '/badge/*']);
+    expect(routes.exclude).toEqual([]);
+    expect(existsSync('functions/api/[[path]].ts')).toBe(true);
+    expect(existsSync('functions/badge/[[path]].ts')).toBe(true);
+    // No top-level 404.html: it would switch off Pages' single-page-app fallback for /owner/repo.
+    expect(existsSync('src/web/public/404.html')).toBe(false);
+  });
+
+  it('deploys with wrangler pages to the main (production) branch', () => {
+    const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { name: string; scripts: Record<string, string> };
+    expect(pkg.name).toBe('provably');
+    expect(pkg.scripts.deploy).toContain('wrangler pages deploy --branch main');
+    expect(pkg.scripts.deploy).toMatch(/^npm run typecheck && npm test && npm run build && /);
   });
 });

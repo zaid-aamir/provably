@@ -50,7 +50,7 @@ export function HomeHero() {
       </div>
 
       <figcaption class="visually-hidden">
-        An example of what Byline finds. On a repo&apos;s main branch, one commit carries an AI co-author line. Below
+        An example of what Provably finds. On a repo&apos;s main branch, one commit carries an AI co-author line. Below
         it, a squash merge shows no AI credit on the main branch, but a commit inside its pull request carries an AI
         co-author line. SquashTrace finds that one.
       </figcaption>

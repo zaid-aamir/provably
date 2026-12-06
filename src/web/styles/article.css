@@ -241,7 +241,7 @@
   font-weight: 600;
 }
 
-/* What Byline can't detect: the mist note, with room for a list ---------------- */
+/* What Provably can't detect: the mist note, with room for a list ---------------- */
 .article__note {
   max-width: none;
   padding: var(--s-4) var(--s-5);

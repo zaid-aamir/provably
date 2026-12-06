@@ -50,7 +50,7 @@ export function CannotDetectNote({ report }: { report: Report }) {
       <div class="cant__body">
         <p class="cant__main">
           {first && <PointText point={first} />} So the real amount of AI use may be higher than shown.{' '}
-          <a href="/about">How Byline works</a>.
+          <a href="/about">How Provably works</a>.
         </p>
         {rest.length > 0 && (
           <details class="cant__more">

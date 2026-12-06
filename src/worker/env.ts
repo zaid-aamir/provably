@@ -1,5 +1,5 @@
 /**
- * Worker bindings and secrets (see wrangler.jsonc). Keep in sync with wrangler.jsonc.
+ * Pages Functions bindings and secrets (see wrangler.jsonc). Keep in sync with wrangler.jsonc.
  */
 import { SCAN_SCHEMA_VERSION } from '../engine/types';
 
@@ -18,8 +18,8 @@ export interface Env {
    */
   REPORTS: KVNamespace;
   /**
-   * Read-only GitHub token (secret). Local dev: `.dev.vars`; production: `wrangler secret put
-   * GITHUB_TOKEN` run by the owner. Missing => ApiError "server_not_configured".
+   * Read-only GitHub token (secret). Local dev: `.dev.vars`; production: `wrangler pages secret put
+   * GITHUB_TOKEN --project-name provably` run by the owner. Missing => ApiError "server_not_configured".
    */
   GITHUB_TOKEN?: string;
   /**
@@ -28,8 +28,9 @@ export interface Env {
    */
   GITHUB_GRAPHQL_URL?: string;
   /**
-   * Byline's own per-visitor limit on ALL scan requests (Workers Rate Limiting binding).
-   * Optional so tests and older configs work without it; when absent, skip the check.
+   * Provably's own per-visitor limit on ALL scan requests (Workers Rate Limiting binding).
+   * Pages does not support that binding, so in production it is absent and the in-memory
+   * fallback in ratelimit.ts applies. Kept so the code works unchanged on Workers again.
    */
   SCAN_LIMITER?: RateLimit;
   /**
@@ -51,7 +52,7 @@ export const SCAN_CACHE = {
   /** Every put sets this TTL so storage stays bounded even for repos nobody views again. */
   ttlSeconds: 3 * 24 * 60 * 60,
   /**
-   * Bodies bigger than this are served but not stored (X-Byline-Cache: bypass). Keeps the
+   * Bodies bigger than this are served but not stored (X-Provably-Cache: bypass). Keeps the
    * worst case at ~200 entries per GB.
    */
   maxBytes: 5_000_000,

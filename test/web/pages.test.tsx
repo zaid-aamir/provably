@@ -42,13 +42,13 @@ function expectSafeOutsideLinks() {
 describe('AboutPage', () => {
   it('explains how it works, the tiers, SquashTrace, the caps and what it cannot detect', async () => {
     const { container } = render(<AboutPage />);
-    expect(screen.getByRole('heading', { level: 1, name: 'About Byline' })).toBeInTheDocument();
-    for (const name of ['How it works', "What counts, and what doesn't", 'SquashTrace', 'Limits', "What Byline can't detect"]) {
+    expect(screen.getByRole('heading', { level: 1, name: 'About Provably' })).toBeInTheDocument();
+    for (const name of ['How it works', "What counts, and what doesn't", 'SquashTrace', 'Limits', "What Provably can't detect"]) {
       expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
     }
     const text = container.textContent ?? '';
     expect(text).toContain('Your browser does the detection');
-    expect(text).toContain('Cloudflare Worker');
+    expect(text).toContain('server function on Cloudflare Pages');
     expect(text).toContain('Tier A');
     expect(text).toContain('Tier B');
     expect(text).toContain('Tier C');
@@ -73,7 +73,7 @@ describe('AboutPage', () => {
     const steps = screen.getAllByRole('heading', { level: 3 });
     expect(steps.map((h) => h.textContent)).toEqual([
       'You enter a public repo',
-      "Byline's server fetches public data from GitHub",
+      "Provably's server fetches public data from GitHub",
       'Your browser does the detection',
     ]);
     const list = steps[0]?.closest('ol');
@@ -105,10 +105,10 @@ describe('AboutPage', () => {
     const caption = figure?.querySelector('figcaption')?.textContent ?? '';
     expect(caption).toContain('The hollow commit on the main branch has no credit.');
     expect(caption).toContain('The dashed side branch is the pull request.');
-    expect(caption).toContain('is the credit Byline recovered.');
+    expect(caption).toContain('is the credit Provably recovered.');
   });
 
-  it('keeps "What Byline can\'t detect" in a note and links out safely', () => {
+  it('keeps "What Provably can\'t detect" in a note and links out safely', () => {
     const { container } = render(<AboutPage />);
     expect(container.querySelector('.note')).toHaveTextContent('Undeclared AI use.');
     expectSafeOutsideLinks();
@@ -122,7 +122,7 @@ describe('PrivacyPage', () => {
     const { container } = render(<PrivacyPage />);
     expect(screen.getByRole('heading', { level: 1, name: 'Privacy' })).toBeInTheDocument();
     const text = container.textContent ?? '';
-    expect(text).toContain('What Byline fetches from GitHub');
+    expect(text).toContain('What Provably fetches from GitHub');
     expect(text).toContain('up to 3 days');
     expect(text).toContain('No accounts or logins');
     expect(text).toMatch(/no ads, no analytics/i);
@@ -143,7 +143,7 @@ describe('PrivacyPage', () => {
     const words = promises.map((li) => li.textContent ?? '');
     expect(words).toContain('No accounts or logins.');
     expect(words).toContain('No ads, no analytics, no tracking scripts, and no cookies.');
-    // Still true: the fonts are served from Byline's own site.
+    // Still true: the fonts are served from Provably's own site.
     expect(words).toContain('No third-party fonts or scripts: the site loads only its own files.');
     for (const li of promises) {
       expect(li.tagName).toBe('LI');
@@ -151,7 +151,7 @@ describe('PrivacyPage', () => {
     }
   });
 
-  it('describes the badge as it is: a number worked out by Byline, no personal data', () => {
+  it('describes the badge as it is: a number worked out by Provably, no personal data', () => {
     const { container } = render(<PrivacyPage />);
     const text = container.textContent ?? '';
     expect(text).toContain('12% AI-declared');
@@ -163,7 +163,7 @@ describe('PrivacyPage', () => {
   it('links out safely and back to the About page', () => {
     render(<PrivacyPage />);
     expectSafeOutsideLinks();
-    expect(screen.getByRole('link', { name: "Byline's GitHub page" })).toHaveAttribute('href', SOURCE_REPO_URL);
-    expect(screen.getByRole('link', { name: 'how Byline works' })).toHaveAttribute('href', '/about');
+    expect(screen.getByRole('link', { name: "Provably's GitHub page" })).toHaveAttribute('href', SOURCE_REPO_URL);
+    expect(screen.getByRole('link', { name: 'how Provably works' })).toHaveAttribute('href', '/about');
   });
 });

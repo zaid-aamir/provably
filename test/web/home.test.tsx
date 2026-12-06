@@ -51,12 +51,12 @@ describe('HomePage', () => {
     });
   });
 
-  it('says what Byline cannot see and that look-alikes never change the number', () => {
+  it('says what Provably cannot see and that look-alikes never change the number', () => {
     render(<HomePage />);
     const text = document.body.textContent ?? '';
-    expect(text).toContain("Byline can't see AI use that nobody declared, so the real amount may be higher");
+    expect(text).toContain("Provably can't see AI use that nobody declared, so the real amount may be higher");
     expect(text).toContain('shown separately and never change the number');
-    expect(screen.getByRole('link', { name: 'More about how Byline works' })).toHaveAttribute('href', '/about');
+    expect(screen.getByRole('link', { name: 'More about how Provably works' })).toHaveAttribute('href', '/about');
   });
 
   it('describes the branch drawing in words and hides the drawn parts from screen readers', () => {

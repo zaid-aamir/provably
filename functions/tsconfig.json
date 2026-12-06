@@ -1,0 +1,9 @@
+{
+  // Pages Functions: thin entry points that call src/worker. Same types as the Worker code.
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": ["@cloudflare/workers-types"]
+  },
+  "include": ["**/*.ts", "../src/worker/**/*.ts", "../src/engine/**/*.ts"]
+}

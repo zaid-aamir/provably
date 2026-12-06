@@ -17,7 +17,7 @@ export interface ReportHeaderProps {
   report: Report;
   /** The repo as the visitor asked for it (route). */
   requested: RepoRef;
-  /** Site origin for the share link and the badge, e.g. "https://byline.example". */
+  /** Site origin for the share link and the badge, e.g. "https://provably.example". */
   origin: string;
 }
 

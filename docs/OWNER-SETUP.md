@@ -1,4 +1,4 @@
-# Owner setup: from zero to a live Byline site
+# Owner setup: from zero to a live Provably site
 
 This guide is for you, the site owner. It walks you through every step that only you can do:
 making accounts, making a GitHub token, and putting the site online.
@@ -10,10 +10,16 @@ opened in the project folder:
 C:\Users\zaida\Desktop\College\Byline\byline
 ```
 
+(The folder keeps its old name. That is fine: renaming it is optional and changes nothing online.)
+
+> **Already live on the old Worker address?** Go straight to [Moving to Pages](#moving-to-pages) below.
+> Steps 0 to 9 are for setting the site up from zero.
+
 ## What costs money: nothing on this path
 
 - The Cloudflare **Free** plan needs no credit card. Do not add one.
-- Free limits are 100,000 Worker requests a day and 1,000 cache (KV) writes a day.
+- Free limits are 100,000 server-function requests a day (scans and badges; ordinary page visits are free
+  and unlimited) and 1,000 cache (KV) writes a day.
   If the site ever goes over, requests start failing for the rest of the day. You are not billed.
 - The GitHub token is free.
 - Nothing in this guide asks you to buy anything. If a screen asks for payment, stop: you took a wrong turn.
@@ -22,7 +28,7 @@ C:\Users\zaida\Desktop\College\Byline\byline
 
 - The token is like a password. Treat it like one.
 - Never commit it to git. Never paste it into a chat (including with Claude). Never put it in a screenshot.
-- It only ever goes in two places: the `.dev.vars` file on your laptop, and Cloudflare (step 6).
+- It only ever goes in two places: the `.dev.vars` file on your laptop, and Cloudflare (step 7).
 - `.dev.vars` is already in `.gitignore`, so git will not pick it up.
 
 ---
@@ -54,7 +60,7 @@ C:\Users\zaida\Desktop\College\Byline\byline
 
 ## Step 2. Create a read-only GitHub token
 
-This token lets Byline read public repos on GitHub. It cannot change anything.
+This token lets Provably read public repos on GitHub. It cannot change anything.
 
 1. Sign in at https://github.com
 2. Click your **profile picture** (top right), then **Settings**.
@@ -62,15 +68,15 @@ This token lets Byline read public repos on GitHub. It cannot change anything.
 4. Click **Personal access tokens**, then **Fine-grained tokens**.
 5. Click **Generate new token**. GitHub may ask for your password or a 2FA code.
 6. Fill in the form:
-   - **Token name**: `byline-read-only`
-   - **Description**: `Byline: read public repos`
+   - **Token name**: `provably-read-only`
+   - **Description**: `Provably: read public repos`
    - **Resource owner**: your own account.
    - **Expiration**: pick **30 days** or **60 days**. Short is safer. (Step "Renewing the token" below shows how to swap in a new one.)
    - **Repository access**: choose **Public repositories**. This gives read-only access to public repos.
    - **Permissions**: do not add any. Leave everything as it is.
 7. Click **Generate token** at the bottom.
 8. Copy the token now (it starts with `github_pat_`). GitHub only shows it once.
-   Keep this page open until you have finished step 3 and step 6.
+   Keep this page open until you have finished step 3 and step 7.
 
 ## Step 3. Put the token on your laptop and try a real scan
 
@@ -103,9 +109,9 @@ This token lets Byline read public repos on GitHub. It cannot change anything.
 6. Open http://127.0.0.1:8787/facebook/react in your browser. After a few seconds you should see a real report.
 7. Press `Ctrl+C` in the terminal to stop the server.
 
-> Why not `npm run dev`? That command uses `wrangler dev`, which needs a program called `workerd.exe`.
+> Why not `npm run dev`? That command uses `wrangler pages dev`, which needs a program called `workerd.exe`.
 > Windows Smart App Control blocks it on this PC. Use `npm run dev:node` (real GitHub, needs the token)
-> or `npm run dev:demo` (example data, no token). They run the same Worker code.
+> or `npm run dev:demo` (example data, no token). They run the same server code.
 
 ## Step 4. Log Wrangler in to Cloudflare
 
@@ -124,7 +130,7 @@ Wrangler is Cloudflare's command-line tool. It is already installed in the proje
 
 ## Step 5. Create the cache (KV namespace)
 
-Byline stores finished scans in a small Cloudflare database called KV, so the same repo is not scanned twice.
+Provably stores finished scans in a small Cloudflare database called KV, so the same repo is not scanned twice.
 
 1. Run:
 
@@ -150,22 +156,10 @@ Byline stores finished scans in a small Cloudflare database called KV, so the sa
 
 7. Save the file. This id is not a secret, so it is fine to commit it.
 
-## Step 6. Give the token to Cloudflare
+## Step 6. Put the site online (first deploy)
 
-1. Run:
-
-   ```
-   npx wrangler secret put GITHUB_TOKEN
-   ```
-
-2. If it asks whether to create a new Worker called `byline`, answer **Yes** (`y`).
-3. When it says **Enter a secret value**, paste the token and press Enter.
-   The token may not show on screen while you paste. That is normal.
-4. It should say the secret was uploaded.
-
-Now you can close the GitHub token page. The token lives in `.dev.vars` and in Cloudflare only.
-
-## Step 7. Put the site online
+The site runs on **Cloudflare Pages** in a project called `provably`. Its free address is
+https://provably.pages.dev
 
 1. Run:
 
@@ -173,47 +167,49 @@ Now you can close the GitHub token page. The token lives in `.dev.vars` and in C
    npm run deploy
    ```
 
-   This checks the code (typecheck and tests), builds the site, and then uploads it. It takes a minute or two.
-2. If Wrangler asks you to pick a **workers.dev subdomain**, type a name you like (for example your
-   username) and press Enter. You only do this once per account.
-3. At the end it prints your site address, like:
+   This checks the code (typecheck and tests), builds the site, and uploads it. It takes a minute or two.
+2. The first time, Wrangler says the project `provably` does not exist yet. Choose **Create a new project**
+   (press Enter).
+3. If it asks for the **production branch**, type `main` and press Enter.
+4. At the end it prints an address with a random code in front, like `https://a1b2c3d4.provably.pages.dev`.
+   That is this exact upload. The main address is https://provably.pages.dev (it can take a minute or two
+   to start working the very first time).
+
+Scans will not work yet: the site has no GitHub token. That is the next step.
+
+## Step 7. Give the token to Cloudflare
+
+1. Run:
 
    ```
-   https://byline.<your-subdomain>.workers.dev
+   npx wrangler pages secret put GITHUB_TOKEN --project-name provably
    ```
 
-4. Open that address. Paste a public repo (for example `facebook/react`) into the box and press Enter.
+2. When it says **Enter a secret value**, paste the token and press Enter.
+   The token may not show on screen while you paste. That is normal.
+3. It should say the secret was uploaded.
+
+Now you can close the GitHub token page. The token lives in `.dev.vars` and in Cloudflare only.
+
+## Step 8. Deploy again and try it
+
+1. Run `npm run deploy` again (a new upload picks up the token).
+2. Open https://provably.pages.dev, paste `facebook/react` into the box and press Enter.
+   After a few seconds you should see a real report.
 
 To update the live site later, run `npm run deploy` again.
 
-## Step 8. If deploy complains about "ratelimits"
+**About the per-visitor scan limits.** Cloudflare Pages does not support the "Rate Limiting" feature
+that the old Worker setup used, so it is no longer in `wrangler.jsonc`. You do not need to do anything:
+the site uses its built-in fallback with the same numbers (10 scans a minute per visitor, 3 of them fresh).
+It is a bit less exact, because each Cloudflare server counts on its own. The worst case: one busy visitor
+uses up the GitHub token's hourly allowance faster, and Provably then shows a "try again in a few minutes"
+message.
 
-`wrangler.jsonc` has two per-visitor limits (`SCAN_LIMITER` and `SCAN_MISS_LIMITER`). They should work on
-the Free plan. If `npm run deploy` fails with an error that mentions `ratelimits`, `rate limiting`, or
-`namespace_id`:
+## Step 9. Reminder: `wrangler pages dev` does not run on this PC
 
-1. First try changing the two numbers `"1001"` and `"1002"` to other numbers, for example `"4801"` and `"4802"`.
-   (They only need to be unique within your Cloudflare account.) Run `npm run deploy` again.
-2. If it still fails, remove the limits. In `wrangler.jsonc`, delete this whole block,
-   including the comment lines just above it:
-
-   ```
-   "ratelimits": [
-     { "name": "SCAN_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
-     { "name": "SCAN_MISS_LIMITER", "namespace_id": "1002", "simple": { "limit": 3, "period": 60 } }
-   ]
-   ```
-
-3. Then remove the comma at the end of the `kv_namespaces` line just above (the `],` becomes `]`).
-4. Run `npm run deploy` again.
-
-The site still works without these limits. The only difference: one busy visitor could use up the
-GitHub token's hourly allowance faster. Byline then shows a "try again in a few minutes" message.
-
-## Step 9. Reminder: `wrangler dev` does not run on this PC
-
-Windows Smart App Control blocks `workerd.exe`, which `npm run dev` needs. Do not try to turn
-Smart App Control off for this. Use these instead:
+Windows Smart App Control blocks `workerd.exe`, which `npm run dev` (`wrangler pages dev`) needs.
+Do not try to turn Smart App Control off for this. Use these instead:
 
 - `npm run dev:node`: the real site with real GitHub scans (needs `.dev.vars` from step 3).
 - `npm run dev:demo`: the real site with example repos only (no token needed).
@@ -224,24 +220,78 @@ Both open at http://127.0.0.1:8787. Press `Ctrl+C` to stop.
 
 ---
 
+## Moving to Pages
+
+Until now the site ran as a Cloudflare **Worker** called `byline`. It now runs on **Cloudflare Pages**
+under the new name, at https://provably.pages.dev. The cache (KV) is the same one, so nothing is lost.
+Do these steps in order. You only do them once.
+
+1. **Deploy.** In the project folder, run:
+
+   ```
+   npm run deploy
+   ```
+
+   The first deploy creates the `provably` Pages project. If Wrangler asks, choose **Create a new project**
+   and type `main` as the production branch (see step 6 above).
+   **If it says the name `provably` is taken, or the address it prints does not end in
+   `provably.pages.dev`, stop and tell Claude** (copy the message; it contains no secrets).
+2. **Give the token to the new project.** Run this, then paste the token yourself when asked:
+
+   ```
+   npx wrangler pages secret put GITHUB_TOKEN --project-name provably
+   ```
+
+   Never paste the token into a chat. If you no longer have it, make a new one (step 2) and put it in
+   `.dev.vars` too (step 3).
+3. **Deploy again and test.** Run `npm run deploy` once more. Then open https://provably.pages.dev,
+   paste `facebook/react` into the box and press Enter. You should see a real report.
+   Also open https://provably.pages.dev/badge/facebook/react: it should show a short line of text starting
+   with `{"schemaVersion":1,"label":"provably"`.
+4. **Only after the new site works: delete the old Worker.**
+   1. Go to https://dash.cloudflare.com and open **Workers & Pages** (left sidebar, under Compute).
+   2. Click the Worker called **byline** (not `provably`).
+   3. Open **Settings**, scroll to the bottom and click **Delete**. Type the name to confirm.
+
+   This removes the old addresses (`byline.byline-check.workers.dev` and `byline.zaid-aamir1122.workers.dev`).
+   Do **not** delete the KV namespace: the new site uses the same one.
+
+### Optional: rename the GitHub repo to "provably"
+
+Only if you want the repo name to match. GitHub redirects the old address, so nothing breaks.
+
+1. Open https://github.com/zaid-aamir/byline
+2. Click **Settings** (top bar of the repo).
+3. Under **General**, in **Repository name**, type `provably` and click **Rename**.
+4. Point your local copy at the new address. In the project folder, run:
+
+   ```
+   git remote set-url origin https://github.com/zaid-aamir/provably.git
+   ```
+
+5. Tell Claude, so the site's "GitHub" links and "view the code" links can be updated to the new address.
+   (Until then they keep working through GitHub's redirect.)
+
+---
+
 ## Renewing the token
 
-When the token expires, scans show "This Byline server isn't set up yet". To fix it:
+When the token expires, scans show "This Provably server isn't set up yet". To fix it:
 
 1. Make a new token (step 2). You can also click **Regenerate token** on the old one at
    GitHub > Settings > Developer settings > Personal access tokens > Fine-grained tokens.
 2. Put the new token in `.dev.vars` (step 3, points 2 to 4).
-3. Run `npx wrangler secret put GITHUB_TOKEN` and paste the new token (step 6).
-   No redeploy is needed.
+3. Run `npx wrangler pages secret put GITHUB_TOKEN --project-name provably` and paste the new token (step 7).
+4. Run `npm run deploy` again: Pages only uses a new secret after a new deploy.
 
 If you ever think the token leaked, delete it on that same GitHub page right away, then make a new one.
 
 ## Troubleshooting
 
-**"This Byline server isn't set up yet: it has no working GitHub token."**
+**"This Provably server isn't set up yet: it has no working GitHub token."**
 - Locally: `.dev.vars` is missing, the line is not exactly `GITHUB_TOKEN=...`, or the token is wrong or expired.
   Check the file, then stop and restart `npm run dev:node`.
-- Online: the secret was not set, or the token expired. Redo step 6.
+- Online: the secret was not set, or the token expired. Redo step 7, then run `npm run deploy` again.
 
 **"Not available in demo mode" when you open a real repo**
 - You started `npm run dev:demo`. Stop it and run `npm run dev:node` instead.
@@ -250,15 +300,15 @@ If you ever think the token leaked, delete it on that same GitHub page right awa
 - Another server is still running. Close the other terminal window, or press `Ctrl+C` in it.
   Then start again.
 
-**"Byline has used up its GitHub allowance for now."**
+**"Provably has used up its GitHub allowance for now."**
 - The token can make about 5,000 GitHub "points" an hour, and a fresh scan uses about 30 to 40.
   Wait the number of minutes shown. Cached repos still load.
 
 **"You're scanning a lot of repos quickly."**
-- This is Byline's own per-visitor limit. Wait about a minute.
+- This is Provably's own per-visitor limit. Wait about a minute.
 
 **"We couldn't find a public repo called ..."**
-- The repo does not exist, is private, or is misspelled. Byline only reads public repos.
+- The repo does not exist, is private, or is misspelled. Provably only reads public repos.
 
 **`npm run deploy` stops before uploading**
 - The deploy runs the typecheck and the tests first. If either fails, nothing is uploaded.
@@ -274,5 +324,9 @@ If you ever think the token leaked, delete it on that same GitHub page right awa
 **`npx wrangler login` opens no browser**
 - Copy the long link it prints in the terminal and paste it into your browser by hand.
 
-**Deploy asks to register a workers.dev subdomain and the name is taken**
-- Try another name. It only has to be unique on Cloudflare.
+**Deploy says the project name `provably` is taken, or prints an address that does not end in `provably.pages.dev`**
+- Stop and tell Claude (copy the message; it contains no secrets). The name in `wrangler.jsonc` and the
+  site address in the docs need to change together.
+
+**The site loads but every scan says the server is not set up**
+- The token was given to the project after the last deploy. Run `npm run deploy` once more.

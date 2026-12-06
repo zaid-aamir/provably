@@ -3,7 +3,7 @@ import { Icon } from '../ui/icons';
 import { Article, SOURCE_REPO_URL, type ArticleSection } from './about';
 
 const SECTIONS: readonly ArticleSection[] = [
-  { id: 'fetched', title: 'What Byline fetches from GitHub' },
+  { id: 'fetched', title: 'What Provably fetches from GitHub' },
   { id: 'kept', title: 'What is kept, and for how long' },
   { id: 'shown', title: 'What reports show' },
   { id: 'visitors', title: 'About you, the visitor' },
@@ -30,14 +30,14 @@ export function PrivacyPage() {
       title="Privacy"
       lead={
         <>
-          Byline has no accounts, no ads, no analytics and no cookies. It only looks at public GitHub data about the
+          Provably has no accounts, no ads, no analytics and no cookies. It only looks at public GitHub data about the
           repo you ask for.
         </>
       }
       sections={SECTIONS}
     >
-      <h2 id="fetched">What Byline fetches from GitHub</h2>
-      <p>When you open a report, Byline&apos;s server asks GitHub&apos;s public API for:</p>
+      <h2 id="fetched">What Provably fetches from GitHub</h2>
+      <p>When you open a report, Provably&apos;s server asks GitHub&apos;s public API for:</p>
       <ul>
         <li>basic repo details (name, default branch, when it was created and last updated);</li>
         <li>
@@ -51,26 +51,26 @@ export function PrivacyPage() {
         <li>the names of the files and folders in the repo&apos;s top folder (not their contents).</li>
       </ul>
       <p>
-        All of this is already public on GitHub. Byline never reads private repos: if a repo is private, the report
+        All of this is already public on GitHub. Provably never reads private repos: if a repo is private, the report
         simply says it can&apos;t be found.
       </p>
 
       <h2 id="kept">What is kept, and for how long</h2>
       <p>
         The fetched data is saved in a cache (Cloudflare KV) for <strong>up to 3 days</strong>, so repeat visits are
-        quick and Byline stays within GitHub&apos;s limits.
+        quick and Provably stays within GitHub&apos;s limits.
       </p>
       <p>
         When the repo gets a new commit, the saved copy is replaced. After 3 days it is deleted automatically. The
         only other thing saved is the short text of a README badge, for up to 24 hours (see{' '}
         <a href="#badge">README badges</a>). Nothing else is stored.
       </p>
-      <p>The report itself is worked out in your browser and is not sent back to Byline.</p>
+      <p>The report itself is worked out in your browser and is not sent back to Provably.</p>
 
       <h2 id="shown">What reports show</h2>
       <ul class="article__checks">
         <Check>
-          <strong>Human email addresses are never shown.</strong> Byline checks emails only to spot AI tools&apos; own
+          <strong>Human email addresses are never shown.</strong> Provably checks emails only to spot AI tools&apos; own
           addresses (like <code>noreply@anthropic.com</code>), and shows only the AI identity that matched.
         </Check>
         <Check>
@@ -87,18 +87,18 @@ export function PrivacyPage() {
       </ul>
       <p>
         The site runs on Cloudflare, which handles each request (including your IP address) to deliver the page and
-        protect against abuse. Byline may use your IP address briefly to limit how many scans one visitor can start at
+        protect against abuse. Provably may use your IP address briefly to limit how many scans one visitor can start at
         once. It is never saved in a report or in the cache.
       </p>
 
       <h2 id="badge">README badges</h2>
       <p>
-        The optional badge is drawn by shields.io, which fetches a small file from Byline. The badge shows the
+        The optional badge is drawn by shields.io, which fetches a small file from Provably. The badge shows the
         repo&apos;s commits number, rounded down (for example &quot;12% AI-declared&quot;), or &quot;view report&quot;
         when the repo is too big to work out on the server.
       </p>
       <p>
-        Byline works that number out itself, from the public data it saved, and keeps the badge&apos;s text for up to
+        Provably works that number out itself, from the public data it saved, and keeps the badge&apos;s text for up to
         24 hours. The badge contains no personal data.
       </p>
 
@@ -107,9 +107,9 @@ export function PrivacyPage() {
         Saved data expires on its own within 3 days. For questions, corrections or removal requests, please open an
         issue on{' '}
         <a href={SOURCE_REPO_URL} rel="noopener noreferrer">
-          Byline&apos;s GitHub page
+          Provably&apos;s GitHub page
         </a>
-        . See <a href="/about">how Byline works</a>.
+        . See <a href="/about">how Provably works</a>.
       </p>
     </Article>
   );

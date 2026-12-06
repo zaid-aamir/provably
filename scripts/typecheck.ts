@@ -10,6 +10,7 @@ export const PROJECTS = [
   'tsconfig.json',
   'src/engine/tsconfig.json',
   'src/worker/tsconfig.json',
+  'functions/tsconfig.json',
   'src/web/tsconfig.json',
   'scripts/tsconfig.json',
   'test/engine/tsconfig.json',

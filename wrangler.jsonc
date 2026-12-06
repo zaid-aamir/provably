@@ -1,42 +1,31 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "byline",
-  "main": "src/worker/index.ts",
+  // Cloudflare PAGES project (deployed with `wrangler pages deploy`, see `npm run deploy`).
+  // Live address: https://provably.pages.dev
+  "name": "provably",
+  "pages_build_output_dir": "./dist",
   "compatibility_date": "2026-11-30",
   "send_metrics": false,
-  "observability": { "enabled": true },
 
-  // The site: built by `vite build` into dist/. Existing static files are served by Cloudflare
-  // directly (free, unlimited, no Worker CPU). The Worker runs FIRST for /api/* and /badge/*.
-  // For other unknown paths (e.g. /facebook/react), only browser navigations
-  // (Sec-Fetch-Mode: navigate) get dist/index.html without the Worker; any other request
-  // (curl, crawlers, link previews) reaches the Worker, which hands it back to ASSETS so the
-  // SPA fallback still applies (src/worker/index.ts).
-  "assets": {
-    "directory": "./dist",
-    "binding": "ASSETS",
-    "not_found_handling": "single-page-application",
-    "html_handling": "auto-trailing-slash",
-    "run_worker_first": ["/api/*", "/badge/*"]
-  },
+  // How requests are split:
+  // - dist/ (built by `vite build`) is served by Pages directly: free, unlimited, no Function CPU.
+  //   dist/_headers adds the security headers. Unknown paths such as /facebook/react get
+  //   dist/index.html (Pages' single-page-app fallback, because there is no top-level 404.html).
+  //   That includes crawlers and link previews, so a shared report link previews as a page.
+  // - /api/* and /badge/* run the Pages Functions in functions/ (dist/_routes.json limits them to
+  //   those paths). Both call the same code as before: handleRequest in src/worker/index.ts.
 
   // Report/scan cache. The id below is the real KV namespace the owner created (an id is not a
-  // secret; it only works with his Cloudflare login). Local dev ignores it: wrangler dev and
-  // dev:node use a local stand-in. How it was made: docs/OWNER-SETUP.md.
+  // secret; it only works with his Cloudflare login). Local dev ignores it: dev:node and dev:demo
+  // use an in-memory stand-in. How it was made: docs/OWNER-SETUP.md.
   "kv_namespaces": [
     { "binding": "REPORTS", "id": "cb9b8b0276f746bc88130c9dece46d2a" }
-  ],
-
-  // Byline's own per-visitor scan limits (approximate, per Cloudflare location).
-  // SCAN_LIMITER: every /api/scan request. SCAN_MISS_LIMITER: only cache misses (a fresh scan
-  // costs ~30-40 GitHub points and 1 KV write, so one visitor must not drain the token).
-  // namespace_id is any positive integer we pick, unique within the owner's account.
-  // period must be 10 or 60 seconds.
-  "ratelimits": [
-    { "name": "SCAN_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
-    { "name": "SCAN_MISS_LIMITER", "namespace_id": "1002", "simple": { "limit": 3, "period": 60 } }
   ]
 
-  // Secrets (not in this file): GITHUB_TOKEN. Local: .dev.vars. Production: owner runs
-  // `npx wrangler secret put GITHUB_TOKEN` (docs/OWNER-SETUP.md).
+  // No "ratelimits" here: Pages does not support the Rate Limiting binding. The per-visitor limits
+  // (10 scans a minute, 3 fresh scans a minute) then come from the in-memory fallback in
+  // src/worker/ratelimit.ts, which is approximate (per Cloudflare server).
+
+  // Secrets (not in this file): GITHUB_TOKEN. Local: .dev.vars. Production: the owner runs
+  // `npx wrangler pages secret put GITHUB_TOKEN --project-name provably` (docs/OWNER-SETUP.md).
 }

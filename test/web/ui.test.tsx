@@ -162,7 +162,7 @@ describe('CopyButton', () => {
     vi.useFakeTimers();
     const writeText = vi.fn(async (_text: string) => {});
     stubClipboard(writeText);
-    render(<CopyButton value="https://byline.example/example-org/widget" label="Share report" class="btn--blush" />);
+    render(<CopyButton value="https://provably.example/example-org/widget" label="Share report" class="btn--blush" />);
     const button = screen.getByRole('button', { name: 'Share report' });
     const status = screen.getByRole('status');
     expect(button).toHaveClass('btn', 'copy', 'btn--blush');
@@ -177,7 +177,7 @@ describe('CopyButton', () => {
 
     fireEvent.click(button);
     await settle();
-    expect(writeText).toHaveBeenCalledWith('https://byline.example/example-org/widget');
+    expect(writeText).toHaveBeenCalledWith('https://provably.example/example-org/widget');
     expect(button).toHaveAttribute('data-state', 'copied');
     expect(status).toHaveTextContent('Copied!');
     expect(screen.getByRole('button', { name: 'Share report' })).toBe(button);
@@ -311,13 +311,13 @@ describe('CountUp', () => {
 describe('Logo', () => {
   it('is a link to the home page with the mark and the wordmark', () => {
     render(<Logo />);
-    const logo = screen.getByRole('link', { name: 'Byline, home' });
+    const logo = screen.getByRole('link', { name: 'Provably, home' });
     expect(logo).toHaveAttribute('href', '/');
     expect(logo).toHaveClass('logo');
-    expect(logo.querySelector('.logo__word')).toHaveTextContent('byline');
+    expect(logo.querySelector('.logo__word')).toHaveTextContent('provably');
     const mark = logo.querySelector('svg.logo__mark');
     expect(mark).toHaveAttribute('aria-hidden', 'true');
-    for (const part of ['.logo__tile', '.logo__b', '.logo__dash']) expect(mark?.querySelector(part)).not.toBeNull();
+    for (const part of ['.logo__tile', '.logo__letter', '.logo__dash']) expect(mark?.querySelector(part)).not.toBeNull();
   });
 });
 

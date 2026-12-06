@@ -1,5 +1,5 @@
 /*
- * Byline styles, in this order (docs/design.md, "How the UI code is organised").
+ * Provably styles, in this order (docs/design.md, "How the UI code is organised").
  * tokens.css is the only file with colour values. There are no inline styles anywhere: the
  * Content-Security-Policy is style-src 'self'.
  */

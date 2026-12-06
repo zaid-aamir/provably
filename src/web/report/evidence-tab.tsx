@@ -76,7 +76,7 @@ function EvidenceSection({ evidence }: { evidence: Evidence[] }) {
           {squash && (
             <p id={SQUASHTRACE_HELP_ID} class="note evidence__help" tabIndex={-1}>
               <strong>SquashTrace</strong> items were found only in pull requests. When a pull request is squash-merged,
-              GitHub can drop the AI co-author lines from the commit that lands on the main branch. Byline also reads
+              GitHub can drop the AI co-author lines from the commit that lands on the main branch. Provably also reads
               each merged pull request&apos;s own commits and description to recover them.
             </p>
           )}

@@ -419,7 +419,7 @@ export function buildNotes(scan: ScanData, coverage: PrCoverage): Note[] {
       id: 'note-undeclared',
       kind: 'cannot-detect',
       text:
-        'Undeclared AI use is invisible to Byline. A low or zero number means no declaration was found, ' +
+        'Undeclared AI use is invisible to Provably. A low or zero number means no declaration was found, ' +
         'not that no AI was used.',
     },
     {
@@ -430,7 +430,7 @@ export function buildNotes(scan: ScanData, coverage: PrCoverage): Note[] {
     {
       id: 'note-editable',
       kind: 'cannot-detect',
-      text: 'Commit authors, dates and messages can be edited before they are pushed. Byline reports what the public history says.',
+      text: 'Commit authors, dates and messages can be edited before they are pushed. Provably reports what the public history says.',
     },
   ];
 
@@ -513,7 +513,7 @@ export function buildNotes(scan: ScanData, coverage: PrCoverage): Note[] {
     notes.push({
       id: 'note-ai-notes',
       kind: 'repo',
-      text: 'This repository has Git AI notes (refs/notes/ai). Byline does not read them yet.',
+      text: 'This repository has Git AI notes (refs/notes/ai). Provably does not read them yet.',
     });
   }
   return notes;

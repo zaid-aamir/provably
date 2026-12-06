@@ -24,7 +24,7 @@ export interface BadgeDeps extends RouteDeps {
   analyze: (scan: ScanData) => Report;
 }
 
-const LABEL = 'byline';
+const LABEL = 'provably';
 
 export function viewReportBadge(cacheSeconds = 3600): ShieldsEndpointBadge {
   return { schemaVersion: 1, label: LABEL, message: 'view report', color: 'lightgrey', cacheSeconds };

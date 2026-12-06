@@ -173,7 +173,7 @@ describe('ReportPage: loading', () => {
     render(<ReportPage repo={REPO} fetchImpl={neverAnswers()} />);
     const card = document.querySelector<HTMLElement>('.loading')!;
     expect(card).toHaveTextContent(
-      "Byline only reads what GitHub already shows to everyone. Nothing in the repo is changed, and you don't need an account.",
+      "Provably only reads what GitHub already shows to everyone. Nothing in the repo is changed, and you don't need an account.",
     );
     expect(card).toHaveTextContent('You can leave this tab open. The report appears here when it is ready.');
     expect(card).toHaveTextContent(
@@ -321,7 +321,7 @@ describe('ReportPage: errors', () => {
     }
   });
 
-  it('offers the example repos, and says that Byline reads public repos only', async () => {
+  it('offers the example repos, and says that Provably reads public repos only', async () => {
     renderError('not_found_or_private', 404);
     const alert = await screen.findByRole('alert');
     expect(within(alert).getByText('Or try one of these')).toBeInTheDocument();
@@ -331,7 +331,7 @@ describe('ReportPage: errors', () => {
       expect(chip).toHaveAttribute('href', `/${repo}`);
       expect(chip).toHaveClass('chip');
     }
-    expect(alert).toHaveTextContent('Byline reads public repos only. It never asks you to log in.');
+    expect(alert).toHaveTextContent('Provably reads public repos only. It never asks you to log in.');
   });
 
   it('draws the branch line running out as decoration, and a sign that fits the error', async () => {
@@ -438,7 +438,7 @@ describe('ReportPage: errors', () => {
     });
     render(<ReportPage repo={REPO} fetchImpl={fetchImpl} analyze={() => sampleReport()} origin={ORIGIN} />);
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('Could not reach Byline');
+    expect(alert).toHaveTextContent('Could not reach Provably');
     expect(page()).toHaveAttribute('data-state', 'error');
     fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
     expect(page()).toHaveAttribute('data-state', 'loading');
@@ -457,7 +457,7 @@ describe('ReportPage: errors', () => {
     render(<ReportPage repo={REPO} fetchImpl={fetchImpl} analyze={analyze} />);
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveAttribute('data-code', 'analysis_failed');
-    expect(alert).toHaveTextContent('Byline could not build the report');
+    expect(alert).toHaveTextContent('Provably could not build the report');
     expect(alert).toHaveTextContent('not implemented');
     expect(within(alert).getByText('Technical details')).toBeInTheDocument();
     expect(within(alert).getByText('Technical details').closest('details')).toHaveTextContent('not implemented');

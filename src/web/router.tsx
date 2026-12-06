@@ -37,7 +37,7 @@ export function matchRoute(pathname: string): Route {
   return repo ? { page: 'report', repo } : { page: 'not-found' };
 }
 
-const NAVIGATE_EVENT = 'byline:navigate';
+const NAVIGATE_EVENT = 'provably:navigate';
 
 /** The scroll offset the old page had, for its fade-out (read by styles/motion.css). */
 const SCROLL_PROPERTY = '--vt-scroll';

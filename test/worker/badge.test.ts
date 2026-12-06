@@ -23,14 +23,14 @@ describe('/badge/:owner/:repo', () => {
   it('no cached scan: starts a background scan, answers a short-lived "scanning" badge, then the number', async () => {
     const { get, kv, analyze } = setup();
     const first = await badge(await get('/badge/example-org/widget'));
-    expect(first).toMatchObject({ schemaVersion: 1, label: 'byline' });
+    expect(first).toMatchObject({ schemaVersion: 1, label: 'provably' });
     expect(first.message).toMatch(/scanning/);
     expect(first.cacheSeconds).toBe(300);
     expect(kv.keys()).toContain(scanCacheKey('example-org/widget')); // the scan was cached
     expect(kv.keys()).not.toContain(badgeCacheKey('example-org/widget')); // "scanning" is not stored
 
     const second = await badge(await get('/badge/example-org/widget'));
-    expect(second).toEqual({ schemaVersion: 1, label: 'byline', message: '33% AI-declared', color: 'blue', cacheSeconds: 3600 });
+    expect(second).toEqual({ schemaVersion: 1, label: 'provably', message: '33% AI-declared', color: 'blue', cacheSeconds: 3600 });
     expect(analyze).toHaveBeenCalledTimes(1);
     const scanArg = analyze.mock.calls[0]?.[0];
     expect(scanArg?.repo.nameWithOwner).toBe('example-org/widget');

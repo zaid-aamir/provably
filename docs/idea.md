@@ -1,4 +1,4 @@
-# Byline
+# Provably
 
 > Paste a public GitHub repo link and see how much of it is *declared* AI work,
 > with every claim linked to its proof.
@@ -30,7 +30,7 @@ toward the percentage.
 
 For hiring reviewers, a "Questions to ask" panel turns patterns into interview
 prompts rather than verdicts. In week 3, a maintainer badge
-(`byline · 40% AI-declared`) served as a shields.io endpoint doubles as
+(`provably · 40% AI-declared`) served as a shields.io endpoint doubles as
 distribution.
 
 **Core rule:** never blend proof and suspicion into one number.
@@ -90,4 +90,4 @@ GraphQL API with a server token, and a KV cache. Reuse slopscore's detector list
 - Should owners be able to "claim" a repo and add a disclosure note to the report?
 - How to handle repos that disclose AI use only in the README ("built with
   Cursor"): count it, or show it as a repo-level note?
-- Is `byline.dev` (or similar) free, and is there any trademark conflict?
+- Is `provably.dev` (or similar) free, and is there any trademark conflict?

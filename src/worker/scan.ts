@@ -61,7 +61,7 @@ const COMMIT_STATS =
   'additions @include(if: $withStats) deletions @include(if: $withStats) changedFiles: changedFilesIfAvailable @include(if: $withStats)';
 
 export const QUERIES = {
-  meta: `query BylineMeta($owner: String!, $name: String!, $withTotal: Boolean!, $notesRef: String!, $githubDir: String!) {
+  meta: `query ProvablyMeta($owner: String!, $name: String!, $withTotal: Boolean!, $notesRef: String!, $githubDir: String!) {
   repository(owner: $owner, name: $name) {
     nameWithOwner name owner { login } isPrivate isEmpty isFork isArchived createdAt pushedAt
     defaultBranchRef {
@@ -78,7 +78,7 @@ export const QUERIES = {
     aiNotes: ref(qualifiedName: $notesRef) { target { oid } }
   }
 }`,
-  commits: `query BylineCommits($owner: String!, $name: String!, $head: GitObjectID!, $first: Int!, $after: String, $withStats: Boolean!) {
+  commits: `query ProvablyCommits($owner: String!, $name: String!, $head: GitObjectID!, $first: Int!, $after: String, $withStats: Boolean!) {
   repository(owner: $owner, name: $name) {
     object(oid: $head) {
       ... on Commit {
@@ -90,7 +90,7 @@ export const QUERIES = {
     }
   }
 }`,
-  prs: `query BylinePrs($owner: String!, $name: String!, $branch: String!, $first: Int!, $after: String) {
+  prs: `query ProvablyPrs($owner: String!, $name: String!, $branch: String!, $first: Int!, $after: String) {
   repository(owner: $owner, name: $name) {
     pullRequests(states: MERGED, baseRefName: $branch, orderBy: {field: CREATED_AT, direction: DESC}, first: $first, after: $after) {
       totalCount
@@ -103,7 +103,7 @@ export const QUERIES = {
     }
   }
 }`,
-  prCommits: `query BylinePrCommits($ids: [ID!]!, $perPr: Int!) {
+  prCommits: `query ProvablyPrCommits($ids: [ID!]!, $perPr: Int!) {
   nodes(ids: $ids) {
     ... on PullRequest {
       number
@@ -136,14 +136,14 @@ export interface ScanError {
 export const MESSAGES = {
   invalid: "That doesn't look like a GitHub repo. Paste owner/name or a github.com link.",
   notFound: (repo: string) =>
-    `We couldn't find a public repo called ${repo}. It may not exist, or it may be private: GitHub gives the same answer for both, and Byline only reads public repos.`,
+    `We couldn't find a public repo called ${repo}. It may not exist, or it may be private: GitHub gives the same answer for both, and Provably only reads public repos.`,
   empty: (repo: string) => `${repo} has no commits yet, so there is nothing to report.`,
   ghRateLimited: (s: number) =>
-    `Byline has used up its GitHub allowance for now. Please try again in about ${String(Math.max(1, Math.ceil(s / 60)))} minute(s).`,
+    `Provably has used up its GitHub allowance for now. Please try again in about ${String(Math.max(1, Math.ceil(s / 60)))} minute(s).`,
   upstream: "GitHub sent an answer we couldn't use. Please try again in a minute.",
   timeout: 'GitHub took too long to answer. Please try again: big repos sometimes need a second try.',
   notConfigured:
-    "This Byline server isn't set up yet: it has no working GitHub token. (Site owner: see docs/OWNER-SETUP.md.)",
+    "This Provably server isn't set up yet: it has no working GitHub token. (Site owner: see docs/OWNER-SETUP.md.)",
 } as const;
 
 export function apiError(e: ScanError): ApiError {
@@ -210,7 +210,7 @@ class Client {
           authorization: `bearer ${this.deps.token}`,
           'content-type': 'application/json',
           accept: 'application/json',
-          'user-agent': 'byline-scanner',
+          'user-agent': 'provably-scanner',
           // Ask for new-style node ids. Old repos' PRs otherwise come with legacy ids, and GitHub
           // adds an "extensions" deprecation block to every response that uses them.
           'x-github-next-global-id': '1',

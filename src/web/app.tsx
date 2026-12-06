@@ -17,15 +17,15 @@ import { RepoSearch } from './ui/repo-search';
 function titleFor(route: Route): string {
   switch (route.page) {
     case 'home':
-      return 'Byline';
+      return 'Provably';
     case 'about':
-      return 'About · Byline';
+      return 'About · Provably';
     case 'privacy':
-      return 'Privacy · Byline';
+      return 'Privacy · Provably';
     case 'report':
-      return `${formatRepo(route.repo)} · Byline`;
+      return `${formatRepo(route.repo)} · Provably`;
     case 'not-found':
-      return 'Not found · Byline';
+      return 'Not found · Provably';
   }
 }
 
@@ -75,7 +75,7 @@ export function App() {
       </main>
       <footer class="footer">
         <div class="footer__inner wrap">
-          <p class="footer__line">Byline only counts AI use that is declared.</p>
+          <p class="footer__line">Provably only counts AI use that is declared.</p>
           <nav class="footer__nav" aria-label="Footer">
             <a class="link" href="/privacy" aria-current={current(route, 'privacy')}>
               Privacy

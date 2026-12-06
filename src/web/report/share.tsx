@@ -12,10 +12,10 @@ import { CopyButton } from '../ui/copy-button';
 /** Markdown for the README badge (served by /badge, rendered by shields.io), linking to the report. */
 export function badgeMarkdown(repo: RepoRef, origin: string): string {
   const endpoint = `${origin}${badgePath(repo)}`;
-  return `[![Byline report](https://img.shields.io/endpoint?url=${encodeURIComponent(endpoint)})](${origin}${reportPath(repo)})`;
+  return `[![Provably report](https://img.shields.io/endpoint?url=${encodeURIComponent(endpoint)})](${origin}${reportPath(repo)})`;
 }
 
-/** The address of a repo's report on this site, e.g. "https://byline.example/owner/name". */
+/** The address of a repo's report on this site, e.g. "https://provably.example/owner/name". */
 export function reportUrl(repo: RepoRef, origin: string): string {
   return `${origin}${reportPath(repo)}`;
 }
@@ -73,7 +73,7 @@ export interface BadgePanelProps {
   /** Element id: the "Get badge" button points at it with aria-controls. */
   id: string;
   repo: RepoRef;
-  /** Site origin for the links, e.g. "https://byline.example". */
+  /** Site origin for the links, e.g. "https://provably.example". */
   origin: string;
   open: boolean;
 }

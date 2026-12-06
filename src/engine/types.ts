@@ -1,5 +1,5 @@
 /**
- * Byline's shared contracts. Every lane (Worker, engine, web, scripts) imports these.
+ * Provably's shared contracts. Every lane (Worker, engine, web, scripts) imports these.
  *
  *   GitHub GraphQL --(Worker: fetch + splice bytes, no parsing)--> ScanData --(engine in browser)--> Report
  *
@@ -362,7 +362,7 @@ export const SCAN_QUERY_PARAM = 'repo';
  */
 export const API_HEADERS = {
   /** A CacheStatus value. */
-  cache: 'X-Byline-Cache',
+  cache: 'X-Provably-Cache',
 } as const;
 
 /**
@@ -379,14 +379,14 @@ export type ApiErrorCode =
    * 404: GitHub says the repo does not exist. GitHub returns the SAME answer for private repos
    * we cannot see, so the message must say "not found or private", never just "not found".
    * The Worker must also answer this for a repo GitHub reports as private (if the server
-   * token can see it): Byline only reports on public repos.
+   * token can see it): Provably only reports on public repos.
    */
   | 'not_found_or_private'
   /** 422: the repo exists but has no commits. */
   | 'empty_repo'
   /** 503: our GitHub token's rate limit is used up; retryAfterSeconds = until GitHub's reset. */
   | 'github_rate_limited'
-  /** 429: this visitor is scanning too often (Byline's own abuse limit). */
+  /** 429: this visitor is scanning too often (Provably's own abuse limit). */
   | 'rate_limited'
   /** 502: GitHub answered with an error we could not use. */
   | 'upstream_error'
@@ -432,7 +432,7 @@ export interface ApiError {
 
 /**
  * shields.io "endpoint" badge JSON (https://shields.io/badges/endpoint-badge), served by
- * GET /badge/:owner/:repo, e.g. {schemaVersion: 1, label: "byline", message: "40% AI-declared"}.
+ * GET /badge/:owner/:repo, e.g. {schemaVersion: 1, label: "provably", message: "40% AI-declared"}.
  *
  * DECISION (badge numbers, revised at the owner's request): the badge shows the commits headline
  * `percentFloor` ("X% AI-declared"; "<1% AI-declared" when declared > 0 but X rounds to 0).
@@ -443,7 +443,7 @@ export interface ApiError {
  *    "badge:v1:<owner/repo lowercase>" for 24 h, so the engine runs at most once a day per repo.
  *  - No cached scan yet: the Worker starts a scan in the background and answers a short-lived
  *    "scanning…" badge. Errors give an `isError` badge.
- *  - The badge links to the live Byline report, which is the proof.
+ *  - The badge links to the live Provably report, which is the proof.
  */
 export interface ShieldsEndpointBadge {
   schemaVersion: 1;

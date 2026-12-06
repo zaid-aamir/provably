@@ -1,5 +1,5 @@
-# Cloudflare static asset headers. Applies only to responses served without the Worker;
-# src/worker/headers.ts sets the same /* headers on what the Worker returns (a test keeps them in sync).
+# Cloudflare Pages static file headers. Applies only to responses served without a Pages Function;
+# src/worker/headers.ts sets the same /* headers on what the Functions return (a test keeps them in sync).
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin

@@ -1,10 +1,9 @@
 /**
- * Byline Worker. wrangler.jsonc `run_worker_first` sends /api/* and /badge/* here first.
- * Cloudflare serves existing static files, and browser NAVIGATIONS to unknown paths
- * (Sec-Fetch-Mode: navigate) get the SPA index.html, without running this code. Every other
- * request that matches no file DOES reach the Worker: curl, search crawlers, link unfurlers
- * (Slack, Discord, X, Bluesky) asking for /owner/repo. Those are handed back to the assets
- * binding, which applies the SPA fallback, so a shared report link previews and indexes as a page.
+ * Provably's server code for /api/* and /badge/*. On Cloudflare Pages it runs as Pages Functions
+ * (functions/ calls handleRequest through src/worker/pages.ts); dist/_routes.json limits them to
+ * those paths, so static files and report pages (/owner/repo, the single-page-app fallback) are
+ * served by Pages without running this code. `npm run dev:node` calls handleRequest directly.
+ * Any other path that still reaches it is handed to the ASSETS binding (SPA fallback).
  *
  * CPU budget is 10 ms per request: fetch and splice GitHub bytes, never parse big JSON here.
  */

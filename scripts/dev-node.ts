@@ -1,5 +1,5 @@
 /**
- * Local dev server in plain Node, for machines where `wrangler dev` cannot run (e.g. Windows
+ * Local dev server in plain Node, for machines where `wrangler pages dev` cannot run (e.g. Windows
  * Smart App Control blocks workerd.exe).
  *
  *   npm run dev:node   site + the REAL Worker code for /api/* and /badge/*, scanning GitHub with
@@ -262,7 +262,7 @@ export async function startDevServer(opts: DevServerOptions): Promise<DevServer>
       const scan = demo.byName.get(formatRepo(ref).toLowerCase());
       if (!scan) return jsonResponse(404, demoError(demo.names));
       const { requested: _old, ...rest } = scan;
-      return jsonResponse(200, { requested: formatRepo(ref), ...rest }, { 'x-byline-cache': 'hit' });
+      return jsonResponse(200, { requested: formatRepo(ref), ...rest }, { 'x-provably-cache': 'hit' });
     }
     if (url.pathname.startsWith('/badge/')) {
       const [owner = '', name = ''] = url.pathname.slice('/badge/'.length).split('/');
@@ -316,7 +316,7 @@ export async function startDevServer(opts: DevServerOptions): Promise<DevServer>
   const url = `http://${opts.host ?? '127.0.0.1'}:${String(port)}`;
 
   log('');
-  log(`  Byline is running at ${url}`);
+  log(`  Provably is running at ${url}`);
   if (demo) {
     log(`  Demo mode: example repos only (${demo.names.join(', ')}). No GitHub token used.`);
     log(`  Try ${url}/${demo.names[0] ?? 'example-org/widget'}`);

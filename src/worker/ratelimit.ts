@@ -1,8 +1,8 @@
 /**
- * Byline's own per-visitor limits. Production uses the Workers Rate Limiting bindings
- * (SCAN_LIMITER, SCAN_MISS_LIMITER in wrangler.jsonc). When a binding is missing (local Node dev,
- * tests, older configs) an in-memory sliding window with the same numbers stands in. It is
- * per isolate, so only approximate, which is fine for an abuse brake.
+ * Provably's own per-visitor limits. The Workers Rate Limiting bindings (SCAN_LIMITER,
+ * SCAN_MISS_LIMITER) are used when present, but Cloudflare Pages does not support them, so on
+ * Pages (and in local Node dev and tests) an in-memory sliding window with the same numbers
+ * stands in. It is per isolate, so only approximate, which is fine for an abuse brake.
  */
 
 export class MemoryLimiter {

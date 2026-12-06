@@ -60,19 +60,19 @@ const SECTIONS: readonly ArticleSection[] = [
   { id: 'numbers', title: 'Reading the numbers' },
   { id: 'squashtrace', title: 'SquashTrace' },
   { id: 'limits', title: 'Limits' },
-  { id: 'cannot-detect', title: "What Byline can't detect" },
+  { id: 'cannot-detect', title: "What Provably can't detect" },
   { id: 'not-a-verdict', title: 'Not a verdict' },
   { id: 'source', title: 'Open source' },
 ];
 
-/** About: how Byline works, what counts, and what it cannot see. */
+/** About: how Provably works, what counts, and what it cannot see. */
 export function AboutPage() {
   return (
     <Article
-      title="About Byline"
+      title="About Provably"
       lead={
         <>
-          Byline shows how much of a public GitHub repo is <strong>declared</strong> AI work, and links every claim to
+          Provably shows how much of a public GitHub repo is <strong>declared</strong> AI work, and links every claim to
           its proof.
         </>
       }
@@ -101,8 +101,8 @@ export function AboutPage() {
             2
           </span>
           <div class="article__step-body">
-            <h3>Byline&apos;s server fetches public data from GitHub</h3>
-            <p>A small Cloudflare Worker asks GitHub&apos;s API for:</p>
+            <h3>Provably&apos;s server fetches public data from GitHub</h3>
+            <p>A small server function on Cloudflare Pages asks GitHub&apos;s API for:</p>
             <ul>
               <li>the repo&apos;s latest commits on the default branch;</li>
               <li>its latest merged pull requests (with their descriptions and their own commits);</li>
@@ -151,7 +151,7 @@ export function AboutPage() {
               <li>a pull request opened by an AI bot account.</li>
             </ul>
             <p>
-              Byline matches the tools&apos; bot and no-reply identities only, never a person&apos;s first name or a
+              Provably matches the tools&apos; bot and no-reply identities only, never a person&apos;s first name or a
               whole company&apos;s email domain, so a developer called Claude, or someone who works at an AI company, is
               not counted.
             </p>
@@ -235,12 +235,12 @@ export function AboutPage() {
           <ul>
             <li>The hollow commit on the main branch has no credit.</li>
             <li>The dashed side branch is the pull request.</li>
-            <li>The pink dot on it is the credit Byline recovered.</li>
+            <li>The pink dot on it is the credit Provably recovered.</li>
           </ul>
         </figcaption>
       </figure>
       <p>
-        Byline also reads each merged pull request&apos;s own commits and description to recover that evidence, and
+        Provably also reads each merged pull request&apos;s own commits and description to recover that evidence, and
         labels it &quot;SquashTrace&quot; in the report. In our research, about a quarter of the pull requests with AI
         evidence showed it only this way.
       </p>
@@ -257,7 +257,7 @@ export function AboutPage() {
       <h2 id="limits">Limits</h2>
       <ul>
         <li>
-          Byline checks the latest {SCAN_CAPS.commits} commits on the default branch and the latest {SCAN_CAPS.prs}{' '}
+          Provably checks the latest {SCAN_CAPS.commits} commits on the default branch and the latest {SCAN_CAPS.prs}{' '}
           merged pull requests (by creation date). Older history is not checked, and the report says so.
         </li>
         <li>For each pull request, up to {SCAN_CAPS.commitsPerPr} of its own commits are read.</li>
@@ -268,12 +268,12 @@ export function AboutPage() {
         </li>
       </ul>
 
-      <h2 id="cannot-detect">What Byline can&apos;t detect</h2>
+      <h2 id="cannot-detect">What Provably can&apos;t detect</h2>
       <div class="note article__note">
         <ul>
           <li>
             <strong>Undeclared AI use.</strong> If someone used an AI tool and left no trace (no co-author line,
-            footer, bot account or declaration), nothing in GitHub shows it. This is invisible by design, and Byline
+            footer, bot account or declaration), nothing in GitHub shows it. This is invisible by design, and Provably
             says so on every report.
           </li>
           <li>Which lines a tool wrote, or how much a person changed afterwards.</li>
@@ -284,14 +284,14 @@ export function AboutPage() {
 
       <h2 id="not-a-verdict">Not a verdict</h2>
       <p>
-        Byline describes commits and pull requests, never people. Using AI tools is not wrong. For reviewers,
+        Provably describes commits and pull requests, never people. Using AI tools is not wrong. For reviewers,
         teachers and interviewers, each report offers <strong>questions to ask</strong>: prompts for a conversation,
         not accusations.
       </p>
 
       <h2 id="source">Open source</h2>
       <p>
-        Byline&apos;s code, including every detection rule, is on{' '}
+        Provably&apos;s code, including every detection rule, is on{' '}
         <a href={SOURCE_REPO_URL} rel="noopener noreferrer">
           GitHub
         </a>

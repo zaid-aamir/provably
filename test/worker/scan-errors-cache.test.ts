@@ -38,7 +38,7 @@ describe('/api/scan errors', () => {
     expect(body.error.message).toMatch(/same answer/);
   });
 
-  it('private repo the token can see -> the same 404 (Byline only reports on public repos)', async () => {
+  it('private repo the token can see -> the same 404 (Provably only reports on public repos)', async () => {
     const { get } = setup({ ...sample(), isPrivate: true });
     const res = await get(`${SCAN}example-org/widget`);
     expect(res.status).toBe(404);
@@ -84,7 +84,7 @@ describe('/api/scan errors', () => {
   it('GraphQL RATE_LIMITED error in a 200, mid-scan -> 503 github_rate_limited, nothing cached', async () => {
     const { get, kv } = setup(sample(), {
       override: (call) =>
-        call.op === 'BylinePrs'
+        call.op === 'ProvablyPrs'
           ? new Response('{"errors":[{"type":"RATE_LIMITED","message":"API rate limit exceeded"}]}', {
               status: 200,
               headers: { 'x-ratelimit-reset': String(NOW / 1000 + 120) },
@@ -142,7 +142,7 @@ describe('/api/scan KV cache', () => {
   it('miss stores once (TTL, HEAD sha in metadata); a hit streams the same bytes with only 1 GitHub call', async () => {
     const { get, kv, gh } = setup();
     const r1 = await get(`${SCAN}example-org/widget`);
-    expect(r1.headers.get('x-byline-cache')).toBe('miss');
+    expect(r1.headers.get('x-provably-cache')).toBe('miss');
     const t1 = await r1.text();
     expect(kv.puts).toBe(1);
     const stored = kv.peek(scanCacheKey('example-org/widget'));
@@ -152,7 +152,7 @@ describe('/api/scan KV cache', () => {
 
     const before = gh.calls.length;
     const r2 = await get(`${SCAN}Example-Org/Widget`);
-    expect(r2.headers.get('x-byline-cache')).toBe('hit');
+    expect(r2.headers.get('x-provably-cache')).toBe('hit');
     expect(gh.calls.length - before).toBe(1);
     const t2 = await r2.text();
     const s2 = JSON.parse(t2) as ScanData;
@@ -167,7 +167,7 @@ describe('/api/scan KV cache', () => {
     await get(`${SCAN}example-org/widget`);
     repo.headSha = 'f'.repeat(40);
     const r = await get(`${SCAN}example-org/widget`);
-    expect(r.headers.get('x-byline-cache')).toBe('miss');
+    expect(r.headers.get('x-provably-cache')).toBe('miss');
     expect(kv.puts).toBe(2);
     expect((kv.peek(scanCacheKey('example-org/widget'))?.metadata as ScanCacheMetadata).headSha).toBe('f'.repeat(40));
   });
@@ -177,16 +177,16 @@ describe('/api/scan KV cache', () => {
     const { get, kv } = setup(repo);
     const r = await get(`${SCAN}big-org/big`);
     expect(r.status).toBe(200);
-    expect(r.headers.get('x-byline-cache')).toBe('bypass');
+    expect(r.headers.get('x-provably-cache')).toBe('bypass');
     expect((await r.arrayBuffer()).byteLength).toBeGreaterThan(SCAN_CACHE.maxBytes);
     expect(kv.puts).toBe(0);
   });
 
   it('partial scans (a call failed) are served but not cached', async () => {
-    const { get, kv } = setup(sample(), { override: (c) => (c.op === 'BylinePrs' ? new Response('', { status: 500 }) : null) });
+    const { get, kv } = setup(sample(), { override: (c) => (c.op === 'ProvablyPrs' ? new Response('', { status: 500 }) : null) });
     const r = await get(`${SCAN}example-org/widget`);
     expect(r.status).toBe(200);
-    expect(r.headers.get('x-byline-cache')).toBe('bypass');
+    expect(r.headers.get('x-provably-cache')).toBe('bypass');
     expect(kv.puts).toBe(0);
   });
 
@@ -199,7 +199,7 @@ describe('/api/scan KV cache', () => {
     const a = setup(sample(), {}, { env: { REPORTS: broken } });
     const ra = await a.get(`${SCAN}example-org/widget`);
     expect(ra.status).toBe(200);
-    expect(ra.headers.get('x-byline-cache')).toBe('bypass');
+    expect(ra.headers.get('x-provably-cache')).toBe('bypass');
 
     // Reads work, writes fail: still 200.
     const writeFails = { ...a.kv, getWithMetadata: () => Promise.resolve({ value: null, metadata: null }), put: () => Promise.reject(new Error('quota')) } as unknown as KVNamespace;

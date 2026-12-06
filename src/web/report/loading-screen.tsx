@@ -102,7 +102,7 @@ export function LoadingScreen({ repo, phase }: LoadingScreenProps) {
           <div class="loading__note">
             <Icon name="lock" size={18} />
             <p>
-              Byline only reads what GitHub already shows to everyone. Nothing in the repo is changed, and you don't
+              Provably only reads what GitHub already shows to everyone. Nothing in the repo is changed, and you don't
               need an account.
             </p>
           </div>

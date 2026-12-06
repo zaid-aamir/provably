@@ -6,7 +6,7 @@
  * No network: it starts the local demo server (scripts/dev-node.ts) on a free port and answers
  * /api/scan itself for the error, loading and "real data" scenes.
  * Browser: the Edge or Chrome already installed on this PC (playwright-core downloads nothing).
- * Set BYLINE_BROWSER to a browser .exe path to use another one.
+ * Set PROVABLY_BROWSER to a browser .exe path to use another one.
  *
  *   npm run screenshots                               every scene -> .screenshots/
  *   npm run screenshots -- --out docs/screenshots     choose the folder
@@ -209,7 +209,7 @@ export interface SceneResult {
 /* ---------- browser ---------- */
 
 async function launch(): Promise<Browser> {
-  const custom = process.env.BYLINE_BROWSER;
+  const custom = process.env.PROVABLY_BROWSER;
   const attempts: Array<() => Promise<Browser>> = [];
   if (custom) attempts.push(() => chromium.launch({ executablePath: custom, headless: true }));
   attempts.push(() => chromium.launch({ channel: 'msedge', headless: true }));
@@ -224,7 +224,7 @@ async function launch(): Promise<Browser> {
     }
   }
   throw new Error(
-    `No browser could be started. Install Microsoft Edge or Google Chrome, or set BYLINE_BROWSER to a browser .exe path. (${String(last).slice(0, 200)})`,
+    `No browser could be started. Install Microsoft Edge or Google Chrome, or set PROVABLY_BROWSER to a browser .exe path. (${String(last).slice(0, 200)})`,
   );
 }
 
@@ -270,7 +270,7 @@ async function answerApi(route: Route, api: ApiAnswer): Promise<void> {
     await route.fulfill({
       status: 200,
       contentType: 'application/json; charset=utf-8',
-      headers: { 'x-byline-cache': 'miss' },
+      headers: { 'x-provably-cache': 'miss' },
       body: readFileSync(api.path, 'utf8'),
     });
     return;

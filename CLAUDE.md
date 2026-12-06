@@ -1,7 +1,7 @@
-# CLAUDE.md — Byline
+# CLAUDE.md — Provably
 
 ## What this is
-Byline is a website: paste a public GitHub repo link, get a report on how much of it is
+Provably is a website: paste a public GitHub repo link, get a report on how much of it is
 *declared* AI work, with every claim linked to its proof (commit, PR, file).
 Read `docs/idea.md` (the product one-pager) and `docs/plan.md` (the build plan) before big changes.
 
@@ -16,12 +16,17 @@ The owner (Zaid) is new to web development. When you report back:
 - Never ask him to paste secrets (tokens, keys) into chat. Give him the command to run himself.
 
 ## Stack (Cloudflare free plan — keep it that way)
-- **Cloudflare Workers + Static Assets**, deployed with `wrangler`. One project: static pages + one Worker for `/api/*` and `/badge/*`.
+- **Cloudflare Pages** project `provably`, live at https://provably.pages.dev, deployed with `wrangler pages deploy`
+  (`npm run deploy`). Static pages from `dist/` + **Pages Functions** for `/api/*` and `/badge/*` only
+  (`functions/` → `src/worker/pages.ts` → `handleRequest`; `src/web/public/_routes.json` limits them).
+  `wrangler.jsonc` is a Pages config (`pages_build_output_dir`): no `main`, `assets` or `ratelimits` keys.
+  Pages has no Rate Limiting binding, so the in-memory fallback in `src/worker/ratelimit.ts` is what runs.
+  The old Worker (`byline.*.workers.dev`) is retired; don't add Worker-only config back.
 - **TypeScript** everywhere. Frontend: **Vite + Preact**. Tests: **Vitest**. Package manager: **npm**.
 - Fonts (Inter, Space Grotesk) are served from our own site via `@fontsource-variable/*`: never load anything from
   another origin (the privacy page promises it and the CSP is `'self'`).
 - **Cloudflare KV** for caching reports.
-- **GitHub GraphQL API** with a read-only token stored as the Worker secret `GITHUB_TOKEN`
+- **GitHub GraphQL API** with a read-only token stored as the Pages secret `GITHUB_TOKEN`
   (local dev: `.dev.vars`, which is gitignored). The owner creates and sets the token himself.
 
 ### Free-plan limits that shape the design (do not break these)
@@ -39,7 +44,8 @@ The owner (Zaid) is new to web development. When you report back:
 ## Layout (target)
 ```
 src/engine/      detection rules, scoring, patterns (shared, pure functions)
-src/worker/      Cloudflare Worker: /api/scan, /badge, caching, GitHub client
+functions/       Pages Functions entry points for /api/* and /badge/* (one line each)
+src/worker/      server code: /api/scan, /badge, caching, GitHub client (runs as Pages Functions)
 src/web/         Preact pages: home, report (/owner/repo), about, privacy
                  styles/ (tokens.css is the only file with colour values), ui/ (shared pieces), report/
 test/fixtures/   saved GitHub responses + detector cases (no network in unit tests)
@@ -61,7 +67,7 @@ docs/            idea, plan, owner setup guide, design.md (the look: read before
   from the main branch (25% of AI-evidenced PRs in our research were only visible this way).
   Rebase and true merges keep the PR's commits on the branch: never label those as hidden. The exact rules
   (merge style, crediting, `counts`, `squashTrace`) live in `src/engine/types.ts` and `src/engine/merge-style.ts`.
-- **Badge**: `/badge/:owner/:repo` serves shields.io endpoint JSON, `byline · X% AI-declared` (commits headline,
+- **Badge**: `/badge/:owner/:repo` serves shields.io endpoint JSON, `provably · X% AI-declared` (commits headline,
   rounded down). The Worker computes it itself from a scan it cached (never a number from a client), only when that
   scan is small enough to analyse within the CPU limit (else "view report"), and caches the badge 24 h in KV
   (`badge:v1:<owner/repo>`). No cached scan yet: background scan + short-lived "scanning…" badge.
@@ -97,8 +103,8 @@ docs/            idea, plan, owner setup guide, design.md (the look: read before
   and look at the pictures at 1280px and 390px.
 
 ## Commands
-- `npm run dev` — local site + Worker (wrangler dev)
-- `npm run dev:node` — same in plain Node (for PCs where wrangler dev / workerd cannot run): real Worker code,
+- `npm run dev` — local site + Pages Functions (`wrangler pages dev`)
+- `npm run dev:node` — same in plain Node (for PCs where wrangler pages dev / workerd cannot run): real Worker code,
   in-memory KV, token from `.dev.vars`. Prints the URL (default http://127.0.0.1:8787).
 - `npm run dev:demo` — like dev:node but demo repos are served from `test/fixtures` (no token, no network)
 - `npm run screenshots` — photographs every page and state in headless Edge/Chrome at 1280px and 390px into
@@ -107,7 +113,7 @@ docs/            idea, plan, owner setup guide, design.md (the look: read before
 - `npm test` — Vitest (must pass before every commit)
 - `npm run typecheck`, `npm run lint`
 - `npm run build`
-- `npm run deploy` — the **owner** runs this (needs `wrangler login` on his machine)
+- `npm run deploy` — the **owner** runs this (needs `wrangler login` on his machine): checks, builds, `wrangler pages deploy --branch main`
 
 ## Working rules
 - Small, focused commits with clear messages; run tests + typecheck first.

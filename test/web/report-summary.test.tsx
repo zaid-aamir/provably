@@ -26,9 +26,9 @@ import {
   summaryCard,
 } from './helpers';
 
-const REPORT_URL = 'https://byline.example/example-org/widget';
+const REPORT_URL = 'https://provably.example/example-org/widget';
 const BADGE_MARKDOWN =
-  '[![Byline report](https://img.shields.io/endpoint?url=https%3A%2F%2Fbyline.example%2Fbadge%2Fexample-org%2Fwidget)](https://byline.example/example-org/widget)';
+  '[![Provably report](https://img.shields.io/endpoint?url=https%3A%2F%2Fprovably.example%2Fbadge%2Fexample-org%2Fwidget)](https://provably.example/example-org/widget)';
 
 /** Give the page a clipboard: one that works, or one that refuses like a browser without permission. */
 function stubClipboard(writeText: (text: string) => Promise<void>): void {
@@ -410,7 +410,7 @@ describe("ReportPage: what this can't detect", () => {
     expect(note).toHaveTextContent('AI use that nobody declared');
     for (const text of CANNOT_DETECT_TEXT) expect(note).toHaveTextContent(text);
     expect(note).toHaveTextContent('So the real amount of AI use may be higher than shown.');
-    expect(within(note).getByRole('link', { name: 'How Byline works' })).toHaveAttribute('href', '/about');
+    expect(within(note).getByRole('link', { name: 'How Provably works' })).toHaveAttribute('href', '/about');
     // The first point is the sentence everyone sees; the other two are in the list.
     expect(note.querySelector('.cant__main')).toHaveTextContent(CANNOT_DETECT_TEXT[0]!);
     expect(Array.from(note.querySelectorAll('li')).map((li) => li.textContent?.trim())).toEqual(CANNOT_DETECT_TEXT.slice(1));

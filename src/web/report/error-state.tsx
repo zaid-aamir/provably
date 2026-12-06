@@ -69,7 +69,7 @@ export function ExampleRepos() {
           );
         })}
       </ul>
-      <p class="state__hint">Byline reads public repos only. It never asks you to log in.</p>
+      <p class="state__hint">Provably reads public repos only. It never asks you to log in.</p>
     </div>
   );
 }

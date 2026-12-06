@@ -73,7 +73,7 @@
   fill: var(--c-slate);
 }
 
-.logo__b {
+.logo__letter {
   fill: none;
   stroke: var(--c-on-slate);
   stroke-width: 2.5;

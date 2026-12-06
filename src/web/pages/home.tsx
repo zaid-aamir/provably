@@ -15,7 +15,7 @@ const STEPS = [
   },
   {
     title: 'We read the history',
-    text: 'Byline reads the latest 500 commits and 200 merged pull requests, including AI credits that squash merges dropped.',
+    text: 'Provably reads the latest 500 commits and 200 merged pull requests, including AI credits that squash merges dropped.',
   },
   {
     title: 'Every claim has proof',
@@ -36,7 +36,7 @@ export function HomePage() {
             How much of a repo is declared AI work?
           </h1>
           <p class="hero__lead lead rise" style={stagger(1)}>
-            Paste a public GitHub repo. Byline reads its history and shows at least how much AI use was declared, with
+            Paste a public GitHub repo. Provably reads its history and shows at least how much AI use was declared, with
             a link to the proof for every claim.
           </p>
 
@@ -44,7 +44,7 @@ export function HomePage() {
             <RepoSearch variant="hero" />
           </div>
 
-          {/* Plain links: Byline makes no claim about these repos until they are scanned. */}
+          {/* Plain links: Provably makes no claim about these repos until they are scanned. */}
           <p class="examples rise" style={stagger(3)}>
             <span class="examples__label">Or try one</span>
             {EXAMPLE_REPOS.map((repo) => {
@@ -80,9 +80,9 @@ export function HomePage() {
           ))}
         </ol>
         <p class="steps__limit rise" style={stagger(5 + STEPS.length)}>
-          Byline can&apos;t see AI use that nobody declared, so the real amount may be higher than a report shows.
+          Provably can&apos;t see AI use that nobody declared, so the real amount may be higher than a report shows.
           Things that only look AI-like are shown separately and never change the number.{' '}
-          <a href="/about">More about how Byline works</a>
+          <a href="/about">More about how Provably works</a>
         </p>
       </div>
     </section>
