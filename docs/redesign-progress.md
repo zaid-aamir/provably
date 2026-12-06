@@ -11,7 +11,7 @@ The owner's rules: build everything first and test once at the very end; commit 
 | 1 | Screenshot tool (`npm run screenshots`), design plan, report page split into tabs | Done, tested, pushed |
 | 2 | Colours, fonts, layout shell and shared pieces (top bar, footer, logo, search box, page changes, animation system) | Being written now (files may be half-written) |
 | 3 | Home page (headline, search, example repos, branch-line drawing, how it works) | Written, committed locally (f535aaf), NOT tested yet |
-| 4 | Report page, top: page head, Get badge / Share report, summary card, "can't detect" note, evidence list | Being written now (files may be half-written) |
+| 4 | Report page, top: page head, Get badge / Share report, summary card, "can't detect" note, evidence list | Written, committed locally (pending), NOT tested yet |
 | 5 | Report page, other tabs: Patterns (with chart), Questions to ask, About this scan | Written, committed locally (1fd9479), NOT tested yet |
 | 6 | Scanning screen, error pages and "not found" | Written, committed locally (ba385e0), NOT tested yet |
 | 7 | About and Privacy pages | Written, committed locally (a6bcdc5), NOT tested yet |
@@ -84,6 +84,43 @@ Done differently from the plan:
   - The hero is a two-column grid (text, then a 360px drawing column) rather than credit-line's absolutely positioned art, so the drawing can never overlap the text.
   - Each step has a short slate drop from its numbered commit to its card (from paper-trail), and the numbers have a slate edge to match the shared blush credit node.
   - The example repos are a <p> with a label span and four chip links (as in the mock), not a list.
+
+### report-top
+
+Unsure or unfinished:
+  - Nothing was run, as instructed: no tests, typecheck, lint, build or screenshots. Everything below comes from reading the code.
+  - Card height and the first screen at 1280x800: I estimate the slate card at about 365px and the can't-detect note at about 105 to 130px visible, which puts the top of the tab strip at roughly 750 to 775px. That is on the first screen but close. Check with a screenshot first; the levers are .summary padding, .credits spacing and .cant padding in report.css.
+  - test/web/report-summary.test.tsx, first page-head test: it mocks Date.now with vi.spyOn so that "Scanned 2 hours ago" is fixed, and restores it in afterEach. If that upsets a timer anywhere, loosen the assertion to /Scanned .+ ago/.
+  - Clipboard tests use Object.defineProperty(navigator, 'clipboard', ...) and delete it afterwards, as ui.test.tsx does. The failure test expects the Markdown field to be focused and fully selected (selectionStart 0, selectionEnd = length), which relies on jsdom's input.select().
+  - Meter tests read style.getPropertyValue('--v') and expect '0.5', '0.66' and '1'. Row stagger tests expect --i of '0', '7', '0', '1', '12'.
+  - The can't-detect tests read list items with querySelectorAll('li'), not role queries, because the list is inside a closed <details> and I could not confirm how jsdom and Testing Library treat that.
+  - The SquashTrace tag holds a 14px-high squash node, which may be too small to read. If so, raise --node-size in '.ev .tag .rail-node'.
+  - Row hover: the whole row, node included, lifts by --lift while the branch line stays put. Look at it in a browser; if the node shifting looks odd, move the hover transform to .ev__body and .ev__go.
+  - Evidence geometry depends on graph.tsx as it is now: 24 units tall, line at x = 12, squash 40 units wide. The line is placed at half the node height from the node column's left edge. If the foundation engineer changes the viewBox, the line and the nodes will drift apart.
+  - The word figures ("Under 1%", "None", "No data") are set at 0.62 of the figure size and bottom-aligned so both readings keep the same height; unverified visually.
+  - For "Under 1%" the meter shows a small blush mark (at least 8px wide, --v at least 0.015) so that it does not look like "None".
+  - "None" followed by "declared AI use found in commits" is what the brief asked for but reads a little stiffly; a wording pass may want to look at it.
+  - Date ranges use en-GB short months. Newer ICU versions print "Sept" for September, so my tests only use Oct, Nov and Dec.
+
+Needs from other parts:
+  - Nothing blocks me. Every import resolves to a file that exists now: ui/graph, ui/count-up, ui/copy-button, ui/motion, report/page-head.
+  - Other tabs engineer (patterns-tab.tsx): your <ol class="evidence"> around tier C rows works as it is, because .evidence in report.css brings its own white surface, border and branch line. Tier C rows are drawn with the dashed 'empty' node. EvidenceRow takes an optional index prop if you want those rows to stagger.
+  - Other tabs engineer (test/web/report-tabs.test.tsx): the SquashTrace link in the summary card is now named "What is SquashTrace?" and sits in the region "Declared AI use", not in "Of commits". Your current file already tests the About-tab link instead, so I saw nothing that needs changing; this is only so you know.
+  - Foundation (tabs.css), only if the check round finds the tabs start too low at 1280x800: .tabs { margin-top: var(--s-7) } could drop to var(--s-6). I did not override it from report.css.
+  - Foundation (tabs.css), for information: report.css replaces the shared .is-revealed ring on evidence rows with .ev.is-revealed:not(:focus-visible), which shows a pre-drawn ring that fades out. No change is needed in tabs.css.
+
+Done differently from the plan:
+  - Can't-detect note: the first point, "So the real amount of AI use may be higher than shown." and the "How Byline works" link are always visible in one paragraph; the remaining points sit in a closed <details> ("N more things this can't detect"), not an always-open list. Reason: the real engine sends three cannot-detect notes, so with the two fixed sentences there are four extra points, and an open list would push the tabs off the first screen at 1280x800. Adding the open attribute in cannot-detect.tsx shows them all.
+  - SquashTrace sentence in the card says "Squash merges can drop the AI credit from the main branch", not "dropped". Reason: per src/engine/types.ts an item can be squashTrace for a true merge or rebase whose commits carry no declaration, so "dropped" would sometimes be false. The link after it reads "What is SquashTrace?".
+  - "Tools found" lists report.tools filtered to tools that appear in report.evidence. A tool known only from a config file (Copilot in the sample) is not shown as found; its file is under "Also in the repo". Reason: a config file is shown, not counted.
+  - Tier C rows (Patterns tab) use the dashed 'empty' node instead of 'main', since dashed means "not known" in the drawing language. Tier A/B rows follow the brief (squash or main).
+  - The key above the list shows only the node kinds that are in the list (no SquashTrace key when nothing was found that way), and the lead and key are left out when there is no evidence.
+  - The Evidence section's <h2> "Evidence (N)" is kept but visually hidden, since the tab already shows the name and count; tests and the wording test still find it.
+  - Badge panel: titled "Add a badge to your README", and the "Link to this report" field also has a "Copy link" button, for symmetry with "Copy Markdown". The panel is always in the page with the hidden attribute until opened, so aria-controls always points at a real element.
+  - The tier in words sits in the row's small source line ("... Counted in both numbers. Tier A: the tool's own signature."), as the brief says, not under the date as in the mock.
+  - Tool chips in the card are the regular size, not .tool--large, to keep the card near 380px. The credits are a grid of up to three columns under the readings, not the mock's right-aligned credits axis, following the compact paper-trail layout.
+  - Small additions to stable exports, all optional: GitHubLink accepts class, EvidenceRow accepts index (rows added by "Show all" restart the stagger at 0), and share.tsx exports reportUrl.
+  - The subject line of a row is a <p> with a bold reference, not the mock's <h3>, so rows keep a sensible heading order inside the Patterns tab as well.
 
 ### report-tabs
 

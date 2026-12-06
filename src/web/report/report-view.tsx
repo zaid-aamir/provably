@@ -1,8 +1,8 @@
 /**
  * The finished report (analyze() output): the frame only. In order:
- *   header -> summary (the two numbers) -> what this can't detect
- *   -> tabs: Evidence | Patterns | Questions to ask | About this scan
- *   -> share.
+ *   page head (repo name, "Get badge", "Share report"; the badge panel opens under it)
+ *   -> summary (the two numbers) -> what this can't detect
+ *   -> tabs: Evidence | Patterns | Questions to ask | About this scan.
  * Proof (tier A/B: summary, Evidence tab) and suspicion (Patterns tab, tier C) never share a
  * section or a number. The "can't detect" note sits outside the tabs so it is always visible.
  *
@@ -30,7 +30,6 @@ import {
   type RevealApi,
 } from './reveal';
 import { ScanTab } from './scan-tab';
-import { ShareSection } from './share';
 import { SummaryCard } from './summary-card';
 
 export { CANNOT_DETECT_TEXT } from './cannot-detect';
@@ -66,7 +65,6 @@ function tabHolding(elementId: string, report: Report): ReportTabId | null {
 }
 
 export function ReportView({ report, requested, cache, origin }: ReportViewProps) {
-  const ref: RepoRef = { owner: report.repo.owner, name: report.repo.name };
   const siteOrigin = origin ?? location.origin;
 
   // First render: a deep link (#patterns, #ev-...) decides the tab and the item to go to.
@@ -138,7 +136,7 @@ export function ReportView({ report, requested, cache, origin }: ReportViewProps
   return (
     <RevealContext.Provider value={revealApi}>
       <div class="report">
-        <ReportHeader report={report} requested={requested} />
+        <ReportHeader report={report} requested={requested} origin={siteOrigin} />
         <SummaryCard report={report} />
         <CannotDetectNote report={report} />
 
@@ -155,8 +153,6 @@ export function ReportView({ report, requested, cache, origin }: ReportViewProps
         <TabPanel idBase={TABS_ID_BASE} id="about-scan" active={active}>
           <ScanTab report={report} cache={cache} />
         </TabPanel>
-
-        <ShareSection repo={ref} origin={siteOrigin} />
       </div>
     </RevealContext.Provider>
   );

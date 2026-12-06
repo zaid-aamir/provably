@@ -98,6 +98,78 @@ export function spanSentence(kind: HeadlineKind, h: Headline): string | null {
   return a === b ? `${what}: ${a}.` : `${what}: ${a} to ${b}.`;
 }
 
+/* ---------- the summary card and the page head (short forms of the sentences above) ---------- */
+
+const dayMonthFmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+/**
+ * How long ago something happened, in words: "just now", "5 minutes ago", "1 hour ago",
+ * "2 hours ago", "3 days ago". Rounded down. A time in the future (clocks differ) is "just now".
+ * Returns "" if `iso` is not a date.
+ */
+export function timeAgo(iso: string | null | undefined, nowMs: number): string {
+  if (!iso) return '';
+  const then = new Date(iso).getTime();
+  if (Number.isNaN(then)) return '';
+  const minutes = Math.floor((nowMs - then) / 60_000);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${plural(minutes, 'minute')} ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${plural(hours, 'hour')} ago`;
+  return `${plural(Math.floor(hours / 24), 'day')} ago`;
+}
+
+/**
+ * A range of dates (UTC), as short as it can be said:
+ *   "4 Nov – 3 Dec 2026"       both in the same year: the first year is dropped
+ *   "29 Dec 2025 – 3 Dec 2026"
+ *   "3 Dec 2026"               both on the same day
+ * null if either date is missing or is not a date.
+ */
+export function formatDateRange(oldest: string | null | undefined, newest: string | null | undefined): string | null {
+  if (!oldest || !newest) return null;
+  const a = new Date(oldest);
+  const b = new Date(newest);
+  if (Number.isNaN(a.getTime()) || Number.isNaN(b.getTime())) return null;
+  const to = dateFmt.format(b);
+  const fromFull = dateFmt.format(a);
+  if (fromFull === to) return to;
+  const from = a.getUTCFullYear() === b.getUTCFullYear() ? dayMonthFmt.format(a) : fromFull;
+  return `${from} – ${to}`;
+}
+
+/** The dates a headline's sample covers, e.g. "4 Nov – 3 Dec 2026"; null for an empty sample. */
+export function spanRange(h: Headline): string | null {
+  return formatDateRange(h.span.oldest, h.span.newest);
+}
+
+/**
+ * How many of the sample carry declared AI use, without the unit (the line above it names it):
+ *   "62 of the latest 200"   only the latest were checked
+ *   "3 of all 6"             everything was checked
+ *   "1 of the only one"      a sample of one
+ */
+export function sampleText(h: Headline): string {
+  const sample = h.truncated
+    ? `the latest ${formatNumber(h.sampleSize)}`
+    : h.sampleSize === 1
+      ? 'the only one'
+      : `all ${formatNumber(h.sampleSize)}`;
+  return `${formatNumber(h.declared)} of ${sample}`;
+}
+
+/**
+ * The line under the big figure, which says what the figure is a % of:
+ *   "declared AI use in merged pull requests"   under "at least 31%" and "Under 1%"
+ *   "declared AI use found in commits"          under "None"
+ *   "There were no commits to check."           under "No data"
+ */
+export function readingSentence(kind: HeadlineKind, h: Headline): string {
+  const unit = kind === 'commits' ? 'commits' : 'merged pull requests';
+  if (h.sampleSize === 0 || h.percentFloor === null) return `There were no ${unit} to check.`;
+  return h.declared === 0 ? `declared AI use found in ${unit}` : `declared AI use in ${unit}`;
+}
+
 /** "The repo has 12,345 commits in total; older ones were not checked." */
 export function totalSentence(kind: HeadlineKind, h: Headline): string {
   const unit = kind === 'commits' ? 'commits' : 'merged pull requests';

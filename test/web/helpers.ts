@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/preact';
+import { fireEvent, render, screen, within } from '@testing-library/preact';
 import { h } from 'preact';
 import { vi } from 'vitest';
 import type { Report, ScanData } from '../../src/engine/types';
@@ -74,4 +74,30 @@ export function reportPanel(id: string): HTMLElement {
   const panel = document.getElementById(`report-panel-${id}`);
   if (!panel) throw new Error(`No report panel "${id}"`);
   return panel;
+}
+
+/** The summary card: the slate region "Declared AI use", above the tabs. */
+export function summaryCard(): HTMLElement {
+  return screen.getByRole('region', { name: 'Declared AI use' });
+}
+
+/**
+ * The value (the <dd>) of one of the credits under the two numbers in the summary card:
+ * 'Tools found' | 'Found by SquashTrace' | 'Also in the repo'.
+ */
+export function creditValue(label: string): HTMLElement {
+  const value = within(summaryCard()).getByText(label).nextElementSibling;
+  if (!(value instanceof HTMLElement) || value.tagName !== 'DD') throw new Error(`No value for the credit "${label}"`);
+  return value;
+}
+
+/**
+ * Open the badge panel with "Get badge" (it starts closed, and role queries do not see inside a
+ * closed panel) and return it. It holds the fields "README badge (Markdown)" and "Link to this
+ * report", each with its copy button.
+ */
+export function openBadgePanel(): HTMLElement {
+  const button = screen.getByRole('button', { name: 'Get badge' });
+  if (button.getAttribute('aria-expanded') !== 'true') fireEvent.click(button);
+  return screen.getByRole('region', { name: 'Add a badge to your README' });
 }

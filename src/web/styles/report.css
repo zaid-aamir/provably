@@ -1,0 +1,726 @@
+/*
+ * The finished report, from the page head to the Evidence tab (docs/design.md, "Report" 1 to 5):
+ *   report/report-header.tsx, share.tsx      the rename note and the badge panel under the page head
+ *   report/summary-card.tsx                  the slate card: two readings, their meters, the credits
+ *   report/cannot-detect.tsx                 the mist note tucked under the card
+ *   report/evidence-tab.tsx, evidence-row.tsx  the key, the rows hung on the branch line, config files
+ * Class prefixes: report, summary, reading, meter, credits, cant, key, evidence, ev, badge, files.
+ * The page head itself (.repohead) is in shell.css, the tab strip in tabs.css, the other three
+ * tabs in report-tabs.css. Tier C rows in the Patterns tab are evidence rows too (.evidence, .ev).
+ *
+ * No colour values (tokens.css only). Muted text only on the page and on white; on mist only
+ * --c-text and --c-text-2; on slate only light colours.
+ * Motion: the shared keyframes only (rise, fade, pop, row-in, panel-in, meter-grow), and hover
+ * and highlight effects that change transform and opacity.
+ */
+
+.report {
+  min-width: 0;
+}
+
+/* Under the page head -------------------------------------------------------- */
+/* "You asked for ... GitHub now calls this repo ..." */
+.report__renamed {
+  margin-top: var(--s-4);
+}
+
+.report__renamed code {
+  background: var(--c-surface);
+}
+
+/* The badge panel: opened by "Get badge", right under the head (a white .panel). */
+.badge {
+  margin-top: var(--s-4);
+}
+
+.badge:not([hidden]) {
+  animation: panel-in var(--t-panel) var(--ease-out) backwards;
+}
+
+.badge__title {
+  font-size: var(--fs-h3);
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+}
+
+.badge__text {
+  max-width: var(--measure);
+  margin-top: 6px;
+  color: var(--c-text-2);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+}
+
+.badge__fields {
+  display: grid;
+  gap: var(--s-4) var(--s-5);
+  margin-top: var(--s-4);
+}
+
+.badge__field {
+  min-width: 0;
+}
+
+.badge__label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.badge__row {
+  display: flex;
+  gap: var(--s-2);
+}
+
+/* The text to copy is code, so it is set like code. A long value is cut with "…" until focused. */
+.badge__input {
+  flex: 1;
+  width: 100%;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+}
+
+/* Summary card --------------------------------------------------------------- */
+/* One slate card (.on-slate): two readings side by side, then the credits under a rule. */
+.summary {
+  position: relative;
+  z-index: 1; /* the "can't detect" note is tucked under it */
+  margin-top: var(--s-5);
+  padding: clamp(20px, 3vw, 26px) clamp(20px, 3.6vw, 36px) clamp(20px, 3vw, 24px);
+  border-radius: var(--r-xl);
+  background: var(--c-slate);
+}
+
+.summary__readings {
+  display: grid;
+  row-gap: var(--s-5);
+}
+
+.reading {
+  min-width: 0;
+}
+
+.reading + .reading {
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--c-on-slate-faint);
+}
+
+/* "at least 31%": the two words always travel with the number. */
+.reading__figure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.14em;
+  min-height: 0.92em;
+  font-family: var(--font-head);
+  font-size: var(--fs-figure);
+  line-height: 0.92;
+}
+
+.reading__atleast {
+  font-size: 0.29em;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+.reading__num {
+  color: var(--c-surface);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+}
+
+.reading__unit {
+  margin-left: 0.04em;
+  font-size: 0.62em;
+  letter-spacing: -0.02em;
+}
+
+/* "Under 1%", "None", "No data": words in place of a number, set smaller, on the same line. */
+.reading__figure--words {
+  align-items: flex-end;
+}
+
+.reading__num--words {
+  font-size: 0.62em;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  white-space: normal;
+}
+
+.reading__what {
+  margin-top: 6px;
+  color: var(--c-surface);
+  font: 500 clamp(1.0625rem, 0.96rem + 0.45vw, 1.25rem) / 1.25 var(--font-head);
+  letter-spacing: -0.015em;
+}
+
+.reading__sample {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s-2);
+  margin-top: 4px;
+  color: var(--c-mist);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+}
+
+/* The meter: blush up to the figure (--v, from 0 to 1). The rest is a dashed line with its
+   label: nothing was declared there, so nothing is known about it. */
+.meter {
+  max-width: 560px;
+  margin-top: var(--s-3);
+}
+
+.meter__track {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 8px;
+  overflow: hidden;
+}
+
+/* The blush bar slides in from the left under this clipping box, so its round end keeps its shape. */
+.meter__known {
+  flex: none;
+  width: calc(var(--v, 0) * 100%);
+  min-width: 8px;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+}
+
+.meter__fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--c-blush);
+  animation: meter-grow 1100ms var(--ease-out) 420ms backwards;
+}
+
+.reading + .reading .meter__fill {
+  animation-delay: 560ms;
+}
+
+.meter__dash {
+  flex: 1;
+  min-width: 0;
+  height: 0;
+  border-top: 2px dashed var(--c-aqua);
+}
+
+.meter__rest {
+  margin-top: 6px;
+  color: var(--c-mist);
+  font-size: var(--fs-caption);
+  line-height: 1.3;
+  text-align: right;
+}
+
+/* Credits: tools found, found by SquashTrace, also in the repo. Columns where there is room. */
+.credits {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: var(--s-4) var(--s-6);
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--c-on-slate-faint);
+}
+
+.credits__row {
+  min-width: 0;
+}
+
+.credits dt {
+  color: var(--c-mist);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+}
+
+.credits dd {
+  margin-top: 6px;
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.credits dd strong {
+  color: var(--c-surface);
+}
+
+.credits__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* What this can't detect ----------------------------------------------------- */
+/* A mist note tucked under the slate card, a little narrower than it. Its first 24px sit
+   behind the card. Always on the page, whatever tab is open. */
+.cant {
+  position: relative;
+  margin: -24px 20px 0;
+  padding: 40px 26px 14px;
+  border-radius: 0 0 var(--r-lg) var(--r-lg);
+  background: var(--c-mist);
+  animation: fade 500ms var(--ease-out) 400ms backwards;
+}
+
+.cant__title {
+  font: 600 1rem / 1.4 var(--font-head);
+  letter-spacing: -0.01em;
+}
+
+.cant__body {
+  min-width: 0;
+  margin-top: 4px;
+}
+
+.cant__main {
+  max-width: 78ch;
+  color: var(--c-text-2);
+  font-size: var(--fs-small);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.cant__more {
+  margin-top: 4px;
+  color: var(--c-text-2);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+}
+
+.cant__more summary {
+  width: fit-content;
+  padding: 4px 8px 4px 0;
+  border-radius: var(--r-xs);
+  color: var(--c-text);
+  font-weight: 500;
+}
+
+.cant__more summary:hover {
+  color: var(--c-accent);
+}
+
+.cant__list {
+  display: grid;
+  gap: 4px;
+  max-width: 78ch;
+  margin-top: 2px;
+  padding: 0 0 4px 1.3em;
+  list-style: disc;
+}
+
+/* Evidence tab --------------------------------------------------------------- */
+.evidence__lead {
+  max-width: var(--measure);
+  color: var(--c-text-2);
+  text-wrap: pretty;
+}
+
+/* The key to the two kinds of node. Each sits on a short piece of the branch line. */
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 26px;
+  margin-top: 14px;
+  color: var(--c-text-2);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+}
+
+.key__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.key__glyph {
+  --node-size: 22px;
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  padding-block: 3px;
+}
+
+.key__glyph::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--node-size) / 2 - 1px);
+  width: 2px;
+  border-radius: 1px;
+  background: var(--c-rail);
+}
+
+.key__glyph .rail-node {
+  position: relative;
+}
+
+.evidence__help {
+  margin-top: var(--s-4);
+}
+
+.evidence__empty {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  color: var(--c-text-2);
+}
+
+/* The list: rows on one white surface with hairlines between them, hung on the branch line.
+   The line is the main branch. Proof found on it sits on the line as a solid dot; proof found
+   only in pull request data hangs off it on a dashed side branch (ui/graph.tsx). */
+.evidence,
+.ev {
+  --ev-inset: 0px;     /* room left of the first column */
+  --ev-date: 116px;    /* the margin where the dates sit */
+  --ev-size: 28px;     /* height of a node drawing */
+  --ev-node: calc(var(--ev-size) * 40 / 24 + 10px); /* its column: the widest drawing and a gap */
+  --ev-pad: 18px;      /* room above and below a row */
+}
+
+.evidence {
+  position: relative;
+  z-index: 0;
+  margin-top: var(--s-4);
+  padding: 0;
+  border: 1px solid var(--c-card-border);
+  border-radius: var(--r-lg);
+  background: var(--c-surface);
+}
+
+/* The branch line: every node's own line runs through the middle of its height's width
+   (ui/graph.tsx), so the line is half a node in from the node column's left edge. */
+.evidence::before {
+  content: '';
+  position: absolute;
+  top: 14px;
+  bottom: 14px;
+  left: calc(var(--ev-inset) + var(--ev-date) + var(--ev-size) / 2 - 1px);
+  width: 2px;
+  border-radius: 1px;
+  background: var(--c-rail);
+}
+
+/* A row: date | node | what was found | link. It lifts a little on hover. */
+.ev {
+  --node-size: var(--ev-size);
+  --node-bg: var(--c-surface);
+  position: relative;
+  z-index: 0;
+  display: grid;
+  grid-template-columns: var(--ev-date) var(--ev-node) minmax(0, 1fr) auto;
+  padding-left: var(--ev-inset);
+  transition: transform var(--t-hover) var(--ease-out);
+}
+
+.ev:hover {
+  transform: translateY(var(--lift));
+}
+
+/* The shadow under a lifted row is drawn once; only its opacity changes. */
+.ev::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 5px 8px 5px calc(var(--ev-inset) + var(--ev-date) + var(--ev-node) - 14px);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  box-shadow: var(--shadow-lift);
+  opacity: 0;
+  transition: opacity var(--t-hover) var(--ease-out);
+  pointer-events: none;
+}
+
+.ev:hover::before {
+  opacity: 1;
+}
+
+/* A row a link has just taken the visitor to (report/reveal.tsx): a ring drawn once, shown at
+   once and faded out when the highlight ends. With the keyboard the row keeps the usual focus
+   ring (tabs.css, base.css). */
+.ev::after {
+  content: '';
+  position: absolute;
+  inset: 7px 10px 7px calc(var(--ev-inset) + var(--ev-date) + var(--ev-node) - 4px);
+  border-radius: var(--r-md);
+  box-shadow:
+    0 0 0 2px var(--c-slate),
+    0 0 0 6px var(--c-blush);
+  opacity: 0;
+  transition: opacity 600ms var(--ease-out);
+  pointer-events: none;
+}
+
+.ev.is-revealed:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+
+.ev.is-revealed:not(:focus-visible)::after {
+  opacity: 1;
+  transition-duration: 0ms;
+}
+
+.ev__when {
+  grid-column: 1;
+  grid-row: 1;
+  padding: calc(var(--ev-pad) + 2px) var(--s-4) 0 var(--s-3);
+  color: var(--c-text-2);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.5;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* The node sits level with the row's first line (the tool label, 26px tall). */
+.ev__node {
+  grid-column: 2;
+  grid-row: 1;
+  padding-top: calc(var(--ev-pad) + 13px - var(--ev-size) / 2);
+}
+
+.ev__body {
+  grid-column: 3;
+  grid-row: 1;
+  min-width: 0;
+  padding-block: var(--ev-pad);
+}
+
+.ev__go {
+  grid-column: 4;
+  grid-row: 1;
+  padding: calc(var(--ev-pad) + 1px) 22px var(--ev-pad) var(--s-5);
+  font-size: 0.9375rem;
+  white-space: nowrap;
+}
+
+/* Hairlines between rows start right of the branch line, so they never cross it. */
+.ev + .ev .ev__body,
+.ev + .ev .ev__go {
+  border-top: 1px solid var(--c-card-border);
+}
+
+.ev__what {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-height: 26px;
+}
+
+.ev__kind {
+  color: var(--c-text-2);
+  font-size: 0.9375rem;
+}
+
+/* The small side-branch drawing inside the SquashTrace tag. */
+.ev .tag .rail-node {
+  --node-size: 14px;
+  --node-bg: var(--c-mist);
+}
+
+.ev__title {
+  margin-top: var(--s-2);
+  font-size: 1.0625rem;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.ev__ref {
+  font-weight: 600;
+}
+
+/* The proof itself, quoted, with a warm rule in the margin. */
+.ev__proof {
+  position: relative;
+  margin-top: var(--s-2);
+  padding-left: 14px;
+  color: var(--c-text-2);
+  font-size: 0.9375rem;
+  font-style: italic;
+  line-height: 1.5;
+}
+
+.ev__proof::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 0;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--c-warm-grey);
+}
+
+.ev__source {
+  margin-top: 6px;
+  color: var(--c-text-muted);
+  font-size: 0.84375rem;
+  line-height: 1.5;
+}
+
+.ev__trace {
+  max-width: 76ch;
+  margin-top: 2px;
+  color: var(--c-text-muted);
+  font-size: var(--fs-caption);
+  line-height: 1.45;
+}
+
+/* "Show all N items", under the list. */
+.evidence__more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3) var(--s-4);
+  margin-top: 14px;
+}
+
+.evidence__count {
+  color: var(--c-text-2);
+  font-size: var(--fs-small);
+}
+
+/* AI tool config files: shown, not counted. A quiet block after the list. */
+.files {
+  margin-top: var(--s-7);
+}
+
+.files__title {
+  font-size: var(--fs-h3);
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+}
+
+.files__text {
+  max-width: var(--measure);
+  margin-top: 6px;
+  color: var(--c-text-2);
+  font-size: 0.9375rem;
+}
+
+.files__list {
+  max-width: 760px;
+  margin-top: var(--s-3);
+}
+
+.files__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--s-3);
+  margin-inline: -10px;
+  padding: 10px;
+  font-size: 0.9375rem;
+}
+
+.files__item + .files__item {
+  border-top: 1px solid var(--c-card-border);
+}
+
+/* Wide windows ---------------------------------------------------------------- */
+@media (min-width: 860px) {
+  .badge__fields {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+
+  /* the two readings sit side by side, with a rule between them */
+  .summary__readings {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .reading:first-child {
+    padding-right: clamp(24px, 3.4vw, 44px);
+  }
+
+  .reading + .reading {
+    padding-top: 0;
+    padding-left: clamp(24px, 3.4vw, 44px);
+    border-top: 0;
+    border-left: 1px solid var(--c-on-slate-faint);
+  }
+
+  /* the note's title sits beside its text */
+  .cant {
+    display: grid;
+    grid-template-columns: minmax(0, 190px) minmax(0, 1fr);
+    column-gap: var(--s-5);
+    align-items: baseline;
+  }
+
+  .cant__body {
+    margin-top: 0;
+  }
+}
+
+/* Phones ---------------------------------------------------------------------- */
+@media (max-width: 760px) {
+  .badge__row {
+    flex-direction: column;
+  }
+
+  .badge__input {
+    flex: none;
+    font-size: 1rem; /* 16px keeps phones from zooming in on focus */
+  }
+
+  .cant {
+    margin-inline: 10px;
+    padding: 38px 14px 12px;
+  }
+
+  /* evidence: the date moves into the row, under the text; the line stays at the left */
+  .evidence,
+  .ev {
+    --ev-inset: 10px;
+    --ev-date: 0px;
+    --ev-size: 22px;
+    --ev-node: calc(var(--ev-size) * 40 / 24 + 8px);
+    --ev-pad: 16px;
+  }
+
+  .ev {
+    grid-template-columns: var(--ev-node) minmax(0, 1fr) auto;
+    padding-right: 14px;
+    padding-bottom: 14px;
+  }
+
+  .ev__node {
+    grid-column: 1;
+  }
+
+  .ev__body {
+    grid-column: 2 / -1;
+    padding-bottom: 0;
+  }
+
+  .ev__when {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: center;
+    padding: 10px 0 0;
+    text-align: left;
+  }
+
+  .ev__go {
+    grid-column: 3;
+    grid-row: 2;
+    align-self: center;
+    padding: 10px 0 0 var(--s-4);
+  }
+
+  .ev + .ev .ev__go {
+    border-top: 0;
+  }
+}

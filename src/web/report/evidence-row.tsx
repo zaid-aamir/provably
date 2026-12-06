@@ -2,30 +2,55 @@
  * One evidence item (tier A/B in the Evidence tab, tier C in the Patterns tab), and the small
  * helpers other parts of the report share: a GitHub-only link, an item's subject line and what
  * it counts towards.
+ *
+ * A row hangs on the branch line by its node (docs/design.md, the drawing language):
+ *   solid dot                  found on the main branch
+ *   hollow ring + side branch  found only in pull request data (SquashTrace)
+ *   dashed ring                tier C: cannot be verified, never counted
+ * The line itself is drawn by the list (".evidence" in styles/report.css).
  */
 import { isGitHubUrl } from '../../engine/github-urls';
 import type { Evidence } from '../../engine/types';
-import { formatDate, KIND_LABEL, shortSha, SOURCE_LABEL, TIER_LABEL, TIER_SHORT, toolLabel } from './format';
+import { RailNode, type RailNodeKind } from '../ui/graph';
+import { stagger } from '../ui/motion';
+import { formatDate, KIND_LABEL, shortSha, SOURCE_LABEL, TIER_LABEL, toolLabel } from './format';
+
+export interface GitHubLinkProps {
+  url: string;
+  label: string;
+  /** Read out after the label, so that a list of "View on GitHub" links can be told apart. */
+  context: string;
+  /** Extra classes for the link, e.g. "link". */
+  class?: string;
+}
 
 /** A link that is only rendered when it really points at GitHub (report data is not trusted). */
-export function GitHubLink({ url, label, context }: { url: string; label: string; context: string }) {
+export function GitHubLink({ url, label, context, class: className }: GitHubLinkProps) {
   if (!isGitHubUrl(url)) return <span class="muted">(no valid GitHub link)</span>;
   return (
-    <a href={url} rel="noopener noreferrer">
+    <a class={className} href={url} rel="noopener noreferrer">
       {label}
       {context && <span class="visually-hidden">: {context}</span>}
     </a>
   );
 }
 
-export function subjectText(e: Evidence): string {
+/** An item's subject in two parts: what it is ("Pull request #12:") and its title. */
+function subjectParts(e: Evidence): { ref: string; title: string } {
   const s = e.subject;
-  if (s.type === 'commit') return `Commit ${shortSha(s.sha)}: ${s.title}`;
+  if (s.type === 'commit') return { ref: `Commit ${shortSha(s.sha)}:`, title: s.title };
   if (s.type === 'pr') {
-    const base = `Pull request #${s.number}: ${s.title}`;
-    return s.commitSha ? `${base} (commit ${shortSha(s.commitSha)})` : base;
+    return {
+      ref: `Pull request #${s.number}:`,
+      title: s.commitSha ? `${s.title} (commit ${shortSha(s.commitSha)})` : s.title,
+    };
   }
-  return s.path;
+  return { ref: '', title: s.path };
+}
+
+export function subjectText(e: Evidence): string {
+  const { ref, title } = subjectParts(e);
+  return ref ? `${ref} ${title}` : title;
 }
 
 export function countsText(e: Evidence): string {
@@ -38,40 +63,57 @@ export function countsText(e: Evidence): string {
   return 'Not counted: outside the commits and pull requests checked';
 }
 
+function nodeKind(e: Evidence): RailNodeKind {
+  if (e.tier === 'C') return 'empty';
+  return e.squashTrace ? 'squash' : 'main';
+}
+
+export interface EvidenceRowProps {
+  e: Evidence;
+  /** Position in a staggered entrance (rows slide in from the line, one after the other). */
+  index?: number;
+}
+
 /** tabIndex -1: links elsewhere in the report can move focus here (see reveal.tsx). */
-export function EvidenceRow({ e }: { e: Evidence }) {
-  const subject = subjectText(e);
+export function EvidenceRow({ e, index = 0 }: EvidenceRowProps) {
+  const { ref, title } = subjectParts(e);
   return (
-    <li id={`ev-${e.id}`} class={`evidence tier-${e.tier}`} tabIndex={-1}>
-      <p class="ev-head">
-        <span class={`tier-badge tier-badge-${e.tier}`} title={TIER_LABEL[e.tier]}>
-          {TIER_SHORT[e.tier]}
-        </span>{' '}
-        <strong>{toolLabel(e.tool)}</strong> · {KIND_LABEL[e.kind]}
-        {e.squashTrace && <span class="tag tag-squash">SquashTrace</span>}
-      </p>
-      <p class="ev-subject">{subject}</p>
-      <p>
-        <code class="ev-snippet">{e.snippet}</code>
-      </p>
-      <p class="ev-meta">
-        {SOURCE_LABEL[e.source]}
-        {e.date && (
-          <>
-            {' '}
-            · <time dateTime={e.date}>{formatDate(e.date)}</time>
-          </>
-        )}{' '}
-        · {countsText(e)}
-      </p>
-      {e.squashTrace && (
-        <p class="ev-squash">
-          Found only in pull request data. The commits this pull request put on the default branch carry no AI
-          declaration of their own (for example, a squash merge dropped it), so a plain history scan would miss it.
+    <li id={`ev-${e.id}`} class="ev row-in" style={stagger(index)} tabIndex={-1}>
+      <span class="ev__node">
+        <RailNode kind={nodeKind(e)} />
+      </span>
+      <div class="ev__body">
+        <p class="ev__what">
+          <span class="tool">{toolLabel(e.tool)}</span> <span class="ev__kind">{KIND_LABEL[e.kind]}</span>{' '}
+          {e.squashTrace && (
+            <span class="tag tag--mist">
+              <RailNode kind="squash" />
+              SquashTrace
+            </span>
+          )}
         </p>
-      )}
-      <p>
-        <GitHubLink url={e.url} label="View on GitHub" context={subject} />
+        <p class="ev__title">
+          {ref && (
+            <>
+              <strong class="ev__ref">{ref}</strong>{' '}
+            </>
+          )}
+          {title}
+        </p>
+        <blockquote class="ev__proof">“{e.snippet}”</blockquote>
+        <p class="ev__source">
+          {SOURCE_LABEL[e.source]}. {countsText(e)}. <span class="ev__tier">{TIER_LABEL[e.tier]}.</span>
+        </p>
+        {e.squashTrace && (
+          <p class="ev__trace">
+            Found only in pull request data. The commits this pull request put on the default branch carry no AI
+            declaration of their own (for example, a squash merge dropped it), so a plain history scan would miss it.
+          </p>
+        )}
+      </div>
+      <p class="ev__when nums">{e.date && <time dateTime={e.date}>{formatDate(e.date)}</time>}</p>
+      <p class="ev__go">
+        <GitHubLink class="link" url={e.url} label="View on GitHub" context={subjectText(e)} />
       </p>
     </li>
   );
