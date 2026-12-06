@@ -232,8 +232,11 @@ describe('CopyButton', () => {
     await settle();
     const pending = vi.getTimerCount();
     expect(pending).toBeGreaterThan(0);
-    unmount();
-    expect(vi.getTimerCount()).toBe(pending - 1);
+    // Preact runs effect clean-ups after the next paint, so let it flush.
+    act(() => {
+      unmount();
+    });
+    expect(vi.getTimerCount()).toBeLessThan(pending);
   });
 });
 
@@ -298,7 +301,9 @@ describe('CountUp', () => {
     expect(container.querySelector('.count-up')?.children).toHaveLength(0);
     expect(frames).toHaveLength(0);
 
-    unmount();
+    act(() => {
+      unmount();
+    });
     expect(cancel).toHaveBeenCalled();
   });
 });

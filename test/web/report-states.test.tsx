@@ -210,7 +210,10 @@ describe('ReportPage: loading', () => {
       const { unmount } = render(<ReportPage repo={REPO} fetchImpl={neverAnswers()} />);
       // Two step timers and the seconds counter.
       expect(vi.getTimerCount()).toBeGreaterThanOrEqual(3);
-      unmount();
+      // Preact runs effect clean-ups after the next paint, so let it flush.
+      act(() => {
+        unmount();
+      });
       expect(vi.getTimerCount()).toBe(0);
     } finally {
       vi.useRealTimers();

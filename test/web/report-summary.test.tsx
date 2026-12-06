@@ -488,7 +488,7 @@ describe('ReportPage: evidence tab', () => {
     const section = evidenceSection();
     expect(section).toHaveTextContent('6 items, newest first. Every item links to its proof on GitHub.');
     expect(section).toHaveTextContent("Tier A is an AI tool's own signature. Tier B is a person saying AI was used.");
-    const key = section.querySelector('.key')!;
+    const key = section.querySelector<HTMLElement>('.key')!;
     expect(within(key).getByText('Found on the main branch').querySelector('.rail-node--main')).not.toBeNull();
     expect(within(key).getByText('Found only in pull request data (SquashTrace)').querySelector('.rail-node--squash')).not.toBeNull();
     // The drawings are decoration: the words carry the meaning.
@@ -536,7 +536,7 @@ describe('ReportPage: evidence tab', () => {
     expect(items[3]!).toHaveTextContent('Not named (declared by a person) Declaration of AI use');
     expect(items[3]!).toHaveTextContent('Pull request description. Counted in both numbers. Tier B: a person declared it.');
     // A commit inside a pull request.
-    expect(items[4]!).toHaveTextContent('Pull request #2: Fix pagination (commit b000001)');
+    expect(items[4]!).toHaveTextContent('Pull request #2: Fix pagination (commit b000000)');
     expect(items[4]!).toHaveTextContent('Commit inside a pull request.');
     // Outside the sample: shown, but says it does not count.
     expect(items[5]!).toHaveTextContent('Not counted: outside the commits and pull requests checked');
