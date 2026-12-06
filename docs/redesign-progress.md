@@ -14,7 +14,7 @@ The owner's rules: build everything first and test once at the very end; commit 
 | 4 | Report page, top: page head, Get badge / Share report, summary card, "can't detect" note, evidence list | Being written now (files may be half-written) |
 | 5 | Report page, other tabs: Patterns (with chart), Questions to ask, About this scan | Being written now (files may be half-written) |
 | 6 | Scanning screen, error pages and "not found" | Being written now (files may be half-written) |
-| 7 | About and Privacy pages | Written, committed locally (pending), NOT tested yet |
+| 7 | About and Privacy pages | Written, committed locally (a6bcdc5), NOT tested yet |
 | 8 | Final check round (see below) | Not started |
 
 Animations are part of each page above (the shared animation system is in part 2), not a separate part.
