@@ -11,6 +11,8 @@
  *   .tab-panel[role=tabpanel]
  * --tab-x and --tab-scale are set on .tabs-list through the DOM (el.style.setProperty), which the
  * site's Content-Security-Policy allows; style="" attributes and <style> tags are not allowed.
+ * --tab-x is the selected tab's offsetLeft, so the stylesheet must keep .tabs-list positioned
+ * (position: relative) and the indicator at left: 0 inside it, or the bar lands in the wrong place.
  */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
