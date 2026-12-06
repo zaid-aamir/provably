@@ -13,7 +13,7 @@ The owner's rules: build everything first and test once at the very end; commit 
 | 3 | Home page (headline, search, example repos, branch-line drawing, how it works) | Written, committed locally (f535aaf), NOT tested yet |
 | 4 | Report page, top: page head, Get badge / Share report, summary card, "can't detect" note, evidence list | Being written now (files may be half-written) |
 | 5 | Report page, other tabs: Patterns (with chart), Questions to ask, About this scan | Written, committed locally (1fd9479), NOT tested yet |
-| 6 | Scanning screen, error pages and "not found" | Being written now (files may be half-written) |
+| 6 | Scanning screen, error pages and "not found" | Written, committed locally (pending), NOT tested yet |
 | 7 | About and Privacy pages | Written, committed locally (a6bcdc5), NOT tested yet |
 | 8 | Final check round (see below) | Not started |
 
@@ -117,6 +117,35 @@ Done differently from the plan:
   - The question mark beside each question is a dashed slate ring, not the blush disc from the instrument mock. Reason: docs/design.md reserves blush for "a credit was found" and dashed outlines for "not known".
   - The framing lines are worded as the brief gave them, with the key phrase in bold ("Patterns are context, not proof." / "prompts for a conversation, not verdicts.").
   - EvidenceRow is called with { e } only (no index), to stay on the signature the brief promised, so tier C rows enter together instead of staggered.
+
+### states
+
+Unsure or unfinished:
+  - Nothing was run (as instructed): no tests, typecheck, lint, build or screenshots. Everything below is from reading only.
+  - Test "says 'Building your report' (step 4) while the browser works out the report": it reads the page from inside the injected analyze() function. It relies on Preact having drawn the 'analysing' state (a microtask) before report.tsx's setTimeout(0) fires. I believe that holds, but it is the test most likely to need a tweak.
+  - Test "stops its clocks when it leaves the page" expects vi.getTimerCount() to be 3 or more after render and exactly 0 after unmount. If Preact or another component leaves a fake timer pending, the 0 will be wrong even though my timers are cleared.
+  - Geometry tied to ui/graph.tsx (24-unit square drawings): loading.css assumes a step's circle sits about 13% inside its drawing (--node-inset, used for where the connecting line starts and stops), and states.css ends the dashed line at 82% of the empty node's width and thins its ring with '.state__art .node__ring { stroke-width: 1.5 }'. These need a look in real screenshots at 1280 and 390; if graph.tsx changes its radii, the lines will be a few px off.
+  - Skeleton shimmer: there is no white channel token, so the band is the page colour at 0.8 alpha. It shows clearly on the mist bars but is very faint on the white panel. The band's width is var(--sweep), so with reduced motion it has no width (nothing left standing mid-row); please confirm that looks right with --reduced.
+  - aria-busy="true" stays on the page root while loading (required). Some screen readers (JAWS) hold live-region announcements inside a busy region, so the step announcements may only be heard when loading ends. The brief fixed the root attributes, so I left it; worth a decision.
+  - role="alert" is on the whole error card (required), which now includes the example chips and the public-repos line, so a screen reader reads all of that when an error appears.
+  - Layout not seen in a browser: the three reassurance notes are three columns down to 761px wide (about 200px each at the narrowest), and '.state__title' is a flex row (sign + text). Check both at tablet widths and that long repo names in 'Open owner/name on GitHub' wrap at 390px.
+  - The loading card and the error card both carry the shared 'rise' entrance class, and the skeleton 'fade-in'; the step number re-plays the shared 'panel-in' keyframe each time the step changes (the <b> is keyed by step). No keyframes of my own were added.
+
+Needs from other parts:
+  - src/web/report/report-view.tsx (report top engineer): in the ready state report.tsx now renders ONLY <ReportView/>, so ReportView must render <PageHead> itself (the "New search" back link with class "back-link" before exactly one <h1> whose text is "owner/name"). When I last looked it still imported ReportHeader. My ready-state test ("marks the page as ready...") asserts the back link and the single h1 and will fail until that is in.
+  - scripts/screenshots.ts line 158: the tap-target check still lists the old class "a.button". The new button-like links are "a.btn" and "a.chip"; whoever owns that script may want to swap the selector so the error and not-found actions are measured.
+  - Nothing is needed in base.css any more: I had a temporary workaround for the active node's colours, saw the foundation engineer add .node__core and .on-slate .node__ring--active, and removed mine.
+
+Done differently from the plan:
+  - Primary action on errors: docs/design.md says a primary "Try another repo" with "Try again" when it can help. I followed the brief: when retrying can help, "Try again" is the slate button and "Try another repo" is the quiet outlined one beside it; otherwise "Try another repo" is the slate button.
+  - Error drawing placement: the credit-line mock puts the drawing in a mist panel on the right. The right side now holds "Or try one of these" (the paper-trail idea the plan grafts in), so the drawing sits above the title: a solid line with two commits running out in dashes to the large dashed empty node.
+  - Icon by the title: drawn as a small round sign with three tones. Clock on mist for the two rate-limit codes; "i" on mist when the repo itself is the thing to change (invalid input, not found or private, empty); warning sign in accent on blush tint for everything else. The brief only said 'info or alert' for the others; this split is my choice.
+  - Reassurance: placed under a rule inside the slate card as three short notes with small icons (lock, info, clock), echoing the summary card's layout, rather than beside the stepper. The third note is the '10 to 30 seconds' fact with 'N seconds so far.' under it; that line's space is reserved from the start so the card does not jump at 10 seconds.
+  - Done steps show only "Done" (the brief), not "Done. The latest 500 commits." as in the mock, because the browser cannot know a step really finished. The steps are paced by a clock (2.5s, 6s) and never show step 4 before the data has arrived; the file's header comment says so.
+  - Step connector: the line to steps not reached yet is dashed aqua (the drawing language: dashed means not done yet) with a solid blush line that grows over it when a step is done. The mock used a faint solid line.
+  - Skeleton: rows sit on ONE white panel with hairlines (docs/design.md) instead of the mock's separate cards, and the branch line and node stubs are dashed in the muted colour rather than solid slate, because nothing is known yet and a placeholder should be quieter. Bar widths and the 140ms delays are set with :nth-child in CSS, so the skeleton needs no inline custom properties at all.
+  - Sizes: step node drawings are 38px so their circles come out at about 28px as in the mock. The error title is 26 to 32px (between the H2 and H1 sizes, since the repo name h1 is above it); on the not-found page the same title is the page's h1 and uses the H1 size.
+  - "Or try one of these" is a paragraph, not a heading, so the not-found page keeps a clean heading order (one h1, nothing skipped).
 
 ### article
 

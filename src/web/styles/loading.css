@@ -1,37 +1,372 @@
-/* TEMPORARY: old rules on new tokens. The loading designer replaces this whole file. */
+/*
+ * The scanning screen (report/loading-screen.tsx), in three parts:
+ *   .loading    the slate card: "step 2 of 4" in the big-figure voice, beside the stepper,
+ *               with the reassurance notes under a rule
+ *   .stepper    four steps as commits on a line: done steps are blush with a tick, the current
+ *               one pulses, steps not reached yet are dashed. The nodes are ui/graph.tsx: each
+ *               drawing is a square, and its circle is drawn about 13% in from the sides.
+ *   .skeleton   placeholders in the shape of the report, with one soft band of light sweeping
+ *               across each
+ * The card carries .on-slate (base.css), so text, rail nodes and focus rings are already in
+ * their on-slate colours. Every colour of text here is one of the pairs allowed on slate.
+ */
+
+/* The slate card ------------------------------------------------------------- */
 .loading {
-  max-width: 720px;
+  --loading-pad: clamp(22px, 4.2vw, 46px);
+  --node-size: 38px;                              /* the drawing; its circle is about 28px */
+  --node-inset: calc(var(--node-size) * 0.13);    /* from the drawing's edge to its circle */
+  margin-top: var(--s-6);
+  padding: var(--loading-pad);
+  border-radius: var(--r-xl);
+  background: var(--c-slate);
+}
+
+.loading__row {
+  display: grid;
+  grid-template-columns: minmax(0, 0.62fr) minmax(0, 1fr);
+  column-gap: clamp(20px, 3.4vw, 44px);
+  align-items: center;
+}
+
+/* "step 2 of 4": the figure voice, with the small words travelling with the number. */
+.loading__count {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 0.14em;
+  font: 600 var(--fs-figure) / 1 var(--font-head);
+  white-space: nowrap;
+}
+
+.loading__count-word {
+  font-size: 0.29em;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+/* A new number fades in and rises a little each time the step changes. */
+.loading__count-num {
+  color: var(--c-surface);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.015em;
+  animation: panel-in var(--t-panel) var(--ease-out) backwards;
+}
+
+/* The stepper: commits on a line ---------------------------------------------- */
+/* Pulled left by the inset, so the circles (not their drawings) line up with the card's text. */
+.stepper {
+  display: grid;
+  margin-left: calc(-1 * var(--node-inset));
+}
+
+.stepper__item {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--node-size) minmax(0, 1fr);
+  column-gap: var(--s-3);
+  align-items: center;
+  padding-bottom: 14px;
+}
+
+.stepper__item:last-child {
+  padding-bottom: 0;
+}
+
+/* The piece of line down to the next step, from 3px under this circle to 3px above the next
+   one. Drawn twice: dashed (not reached yet) underneath, and solid blush on top, which grows
+   down from the node when the step is done. */
+.stepper__item::before,
+.stepper__item::after {
+  content: '';
+  position: absolute;
+  top: calc(var(--node-size) - var(--node-inset) + 3px);
+  bottom: calc(3px - var(--node-inset));
+  left: calc(var(--node-size) / 2 - 1px);
+}
+
+.stepper__item::before {
+  border-left: 2px dashed var(--c-aqua);
+}
+
+.stepper__item::after {
+  width: 2px;
+  border-radius: 1px;
+  background: var(--c-blush);
+  opacity: 0;
+  transform: scaleY(var(--grow-from));
+  transform-origin: top;
+  transition:
+    transform 420ms var(--ease-out),
+    opacity 200ms var(--ease-out);
+}
+
+.stepper__item.is-done::after {
+  opacity: 1;
+  transform: none;
+}
+
+.stepper__item:last-child::before,
+.stepper__item:last-child::after {
+  display: none;
+}
+
+.stepper__node {
+  display: grid;
+  place-items: center;
+  align-self: start;
+  width: var(--node-size);
+  height: var(--node-size);
+}
+
+/* A finished step pops its tick. */
+.stepper__item.is-done .stepper__node {
+  animation: pop 420ms var(--ease-pop) backwards;
+}
+
+/* Steps not reached yet are quieter (aqua), finished ones mist, the current one white. */
+.stepper__label {
+  color: var(--c-aqua);
+  font: 500 var(--fs-tab) / 1.35 var(--font-head);
+  letter-spacing: -0.01em;
+}
+
+.stepper__item.is-done .stepper__label {
+  color: var(--c-mist);
+}
+
+.stepper__item.is-active .stepper__label {
+  color: var(--c-surface);
+  font-size: 1.375rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.stepper__note {
+  grid-column: 2;
+  color: var(--c-mist);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+}
+
+/* Reassurance, under a rule ---------------------------------------------------- */
+.loading__notes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-5) clamp(20px, 3.4vw, 44px);
+  margin-top: var(--loading-pad);
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--c-on-slate-faint);
+}
+
+.loading__note {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--s-3);
+  align-items: start;
+  color: var(--c-mist);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+}
+
+.loading__note .icon {
+  margin-top: 2px;
+}
+
+/* "12 seconds so far." Its line is kept free from the start, so the card never jumps. */
+.loading__elapsed {
+  grid-column: 2;
+  min-height: 1.5em;
+  margin-top: var(--s-1);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Skeleton: the report that is coming ------------------------------------------ */
+.skeleton {
+  margin-top: var(--s-7);
+}
+
+.skeleton__bar {
+  display: block;
+  height: 12px;
+  border-radius: var(--r-xs);
+  background: var(--c-mist);
+}
+
+/* The tab strip: as tall as the real one (tabs.css), with the same rule under it. */
+.skeleton__tabs {
+  position: relative;
+  display: flex;
+  gap: clamp(20px, 3vw, 36px);
+  padding-block: 18px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--c-aqua);
+}
+
+.skeleton__bar--tab {
+  flex: none;
+  width: 112px;
+  height: 16px;
+}
+
+.skeleton__bar--tab:nth-child(1) {
+  width: 118px;
+}
+
+.skeleton__bar--tab:nth-child(2) {
+  width: 72px;
+}
+
+.skeleton__bar--tab:nth-child(3) {
+  width: 128px;
+}
+
+/* Evidence rows on one white panel, with hairlines between them. */
+.skeleton__panel {
+  --skeleton-pad: clamp(16px, 2.6vw, 24px);
+  --node-size: 24px;
+  --node-bg: var(--c-surface);
+  --c-rail: var(--c-text-muted); /* a placeholder's pen: quieter than slate, still 3:1 on white */
+  position: relative;
   margin-top: var(--s-5);
-  padding: var(--s-5);
   border: 1px solid var(--c-card-border);
   border-radius: var(--r-lg);
   background: var(--c-surface);
 }
 
-.loading > * + * {
-  margin-top: var(--s-3);
+/* The branch line down the left. Dashed: nothing is known yet. */
+.skeleton__panel::before {
+  content: '';
+  position: absolute;
+  top: var(--skeleton-pad);
+  bottom: var(--skeleton-pad);
+  left: calc(var(--skeleton-pad) + var(--node-size) / 2 - 1px);
+  border-left: 2px dashed var(--c-rail);
 }
 
-.loading [role='status'] {
-  font-weight: 600;
+.skeleton__row {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--node-size) minmax(0, 1fr);
+  column-gap: var(--s-4);
+  padding: var(--skeleton-pad);
 }
 
-.loading .muted {
-  font-size: var(--fs-small);
+.skeleton__row + .skeleton__row {
+  border-top: 1px solid var(--c-card-border);
 }
 
-/* One slate bar sweeping across a mist track. Where motion is off it stands still, full. */
-.progress {
-  height: 6px;
+/* The node sits on the line. Its ring is filled with the panel's white, so the line does
+   not show through it. */
+.skeleton__node {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--node-size);
+  height: var(--node-size);
+}
+
+.skeleton__panel .node__ring {
+  fill: var(--node-bg);
+}
+
+.skeleton__body {
+  position: relative;
   overflow: hidden;
-  border-radius: var(--r-pill);
-  background: var(--c-mist);
 }
 
-.progress-bar {
-  height: 100%;
-  border-radius: inherit;
-  background: var(--c-slate);
+.skeleton__body .skeleton__bar + .skeleton__bar {
+  margin-top: 14px;
+}
+
+.skeleton__bar--label {
+  width: 132px;
+  height: 22px;
+  border-radius: var(--r-sm);
+}
+
+.skeleton__bar--line {
+  width: 72%;
+}
+
+.skeleton__bar--meta {
+  width: 38%;
+}
+
+.skeleton__row:nth-child(2) .skeleton__bar--label {
+  width: 88px;
+}
+
+.skeleton__row:nth-child(2) .skeleton__bar--line {
+  width: 58%;
+}
+
+.skeleton__row:nth-child(2) .skeleton__bar--meta {
+  width: 30%;
+}
+
+.skeleton__row:nth-child(3) .skeleton__bar--label {
+  width: 108px;
+}
+
+.skeleton__row:nth-child(3) .skeleton__bar--line {
+  width: 66%;
+}
+
+.skeleton__row:nth-child(3) .skeleton__bar--meta {
+  width: 42%;
+}
+
+/* The band of light: a see-through stripe in the page colour, moved with a transform.
+   It is as wide as it travels (--sweep), so where motion is off (--sweep is 0) it has no
+   width and nothing is left standing in the middle of a row. */
+.skeleton__tabs::after,
+.skeleton__body::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--sweep);
+  background: linear-gradient(
+    100deg,
+    rgb(var(--page-rgb) / 0) 30%,
+    rgb(var(--page-rgb) / 0.8) 50%,
+    rgb(var(--page-rgb) / 0) 70%
+  );
   transform: translateX(calc(-1 * var(--sweep)));
   animation: shimmer 1700ms var(--ease-inout) var(--loop);
+  pointer-events: none;
+}
+
+/* Rows start 140ms apart, so the light runs down the list. */
+.skeleton__row:nth-child(1) .skeleton__body::after {
+  animation-delay: 140ms;
+}
+
+.skeleton__row:nth-child(2) .skeleton__body::after {
+  animation-delay: 280ms;
+}
+
+.skeleton__row:nth-child(3) .skeleton__body::after {
+  animation-delay: 420ms;
+}
+
+/* Phones ---------------------------------------------------------------------- */
+@media (max-width: 760px) {
+  /* the count sits above the stepper, lined up with its nodes */
+  .loading__row {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--s-5);
+  }
+
+  .loading__count {
+    justify-content: flex-start;
+  }
+
+  .loading__notes {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-4);
+  }
 }

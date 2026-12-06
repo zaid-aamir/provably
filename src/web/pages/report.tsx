@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'preact/hooks';
 import { analyze as engineAnalyze } from '../../engine';
-import { formatRepo, repoKey, type RepoRef } from '../../engine/repo';
+import { repoKey, type RepoRef } from '../../engine/repo';
 import type { CacheStatus, Report } from '../../engine/types';
 import { ErrorState } from '../report/error-state';
 import type { FriendlyError } from '../report/errors';
 import { fetchScan, runAnalyze, type AnalyzeFn, type FetchLike } from '../report/load';
 import { LoadingScreen } from '../report/loading-screen';
+import { PageHead } from '../report/page-head';
 import { ReportView } from '../report/report-view';
 
 export interface ReportPageProps {
@@ -73,18 +74,23 @@ export function ReportPage({ repo, analyze = engineAnalyze, fetchImpl = defaultF
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, attempt, analyze, fetchImpl]);
 
-  const heading = state.phase === 'ready' ? state.report.repo.nameWithOwner : formatRepo(repo);
   const loading = state.phase === 'fetching' || state.phase === 'analysing';
 
+  // Every state has the page head (the way back and the one <h1>, "owner/name"): this file
+  // draws it while loading and for errors; the finished report draws its own (ReportView).
   return (
-    <section class="report-page" aria-busy={loading} data-state={loading ? 'loading' : state.phase}>
-      <a class="back-link" href="/">
-        <span aria-hidden="true">←</span> New search
-      </a>
-      <h1>{heading}</h1>
-      {(state.phase === 'fetching' || state.phase === 'analysing') && <LoadingScreen repo={repo} phase={state.phase} />}
+    <section class="report-page page-frame" aria-busy={loading} data-state={loading ? 'loading' : state.phase}>
+      {(state.phase === 'fetching' || state.phase === 'analysing') && (
+        <>
+          <PageHead owner={repo.owner} name={repo.name} sub="Scanning now. This takes 10 to 30 seconds the first time." />
+          <LoadingScreen repo={repo} phase={state.phase} />
+        </>
+      )}
       {state.phase === 'error' && (
-        <ErrorState repo={repo} error={state.error} detail={state.detail} onRetry={() => setAttempt((n) => n + 1)} />
+        <>
+          <PageHead owner={repo.owner} name={repo.name} />
+          <ErrorState repo={repo} error={state.error} detail={state.detail} onRetry={() => setAttempt((n) => n + 1)} />
+        </>
       )}
       {state.phase === 'ready' && <ReportView report={state.report} requested={repo} cache={state.cache} origin={origin} />}
     </section>

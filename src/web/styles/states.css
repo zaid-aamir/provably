@@ -1,43 +1,228 @@
-/* TEMPORARY: old rules on new tokens. The states designer replaces this whole file. */
-.error-panel {
-  max-width: 720px;
+/*
+ * The friendly card for "this did not work": a report error (report/error-state.tsx) and the
+ * not-found page (pages/not-found.tsx). One white card with a big radius:
+ *   .state__main   the drawing, the title, one or two sentences, the actions
+ *   .state__more   "Or try one of these": the example repos, and the public-repos-only line
+ *   .state__art    decoration: the branch line running out (dashed) into an empty, dashed
+ *                  commit. Dashed means "not on the record, or not known" (docs/design.md).
+ */
+.state {
+  --node-bg: var(--c-surface);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 320px);
   margin-top: var(--s-5);
-  padding: var(--s-5);
   border: 1px solid var(--c-card-border);
   border-radius: var(--r-xl);
   background: var(--c-surface);
 }
 
-.error-panel > * + * {
-  margin-top: var(--s-3);
+.state__main {
+  min-width: 0;
+  padding: clamp(24px, 4.4vw, 48px);
 }
 
-.error-panel > p {
+/* The drawing ------------------------------------------------------------------ */
+/* Left to right: a little line, two commits, then the line runs out in dashes and stops at
+   the empty commit (ui/graph.tsx, kind "empty"). The two lines are drawn behind the dots. */
+.state__art {
+  --node-size: 48px;   /* the empty commit's drawing: its ring is about two thirds of this */
+  --art-dot: 14px;     /* a commit on the line */
+  --art-lead: 22px;    /* line before the first commit */
+  --art-gap: 30px;     /* line between the commits */
+  --art-lost: 64px;    /* from the last commit to the empty commit's drawing */
+  --art-pen: 3px;
+  --art-solid: calc(var(--art-lead) + 2 * var(--art-dot) + var(--art-gap) + 10px);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--art-gap);
+  width: max-content;
+  margin-bottom: var(--s-5);
+  padding-left: var(--art-lead);
+}
+
+.state__art::before,
+.state__art::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - var(--art-pen) / 2);
+}
+
+/* on the record: solid */
+.state__art::before {
+  left: 0;
+  width: var(--art-solid);
+  height: var(--art-pen);
+  border-radius: var(--art-pen);
+  background: var(--c-rail);
+}
+
+/* not on the record: dashed, up to the edge of the empty commit's ring (the ring is drawn
+   17% in from the sides of its drawing: ui/graph.tsx, r = 7 of 24) */
+.state__art::after {
+  right: calc(var(--node-size) * 0.82);
+  left: calc(var(--art-solid) + 8px);
+  border-top: var(--art-pen) dashed var(--c-rail);
+}
+
+/* The ring is drawn large here, so its stroke is thinned to the same 3px pen as the line. */
+.state__art .node__ring {
+  stroke-width: 1.5;
+}
+
+.state__dot {
+  position: relative;
+  flex: none;
+  width: var(--art-dot);
+  height: var(--art-dot);
+  border-radius: 50%;
+  background: var(--c-rail);
+}
+
+.state__end {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--node-size);
+  height: var(--node-size);
+  margin-left: calc(var(--art-lost) - var(--art-gap));
+}
+
+/* Title, text, actions --------------------------------------------------------- */
+.state__title {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-3);
+  max-width: 20em;
+  font: 600 clamp(1.625rem, 1.25rem + 1.6vw, 2rem) / 1.15 var(--font-head);
+  letter-spacing: -0.03em;
+}
+
+/* The small round sign beside the title. Accent only when something really broke. */
+.state__sign {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--c-mist);
+  color: var(--c-text);
+}
+
+.state__sign--alert {
+  background: var(--c-blush-tint);
+  color: var(--c-accent);
+}
+
+.state__text {
+  max-width: 34em;
+  margin-top: var(--s-4);
   color: var(--c-text-2);
+  font-size: 1.0625rem;
+  text-wrap: pretty;
 }
 
-.error-actions {
+.state__actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--s-3) var(--s-4);
-  margin-top: var(--s-5);
+  margin-top: var(--s-6);
 }
 
-.error-panel details {
+/* "Open owner/name on GitHub": a text link with a comfortable height to tap. */
+.state__actions .link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  margin-left: var(--s-2);
+}
+
+.state__details {
   margin-top: var(--s-5);
   color: var(--c-text-2);
   font-size: var(--fs-small);
 }
 
-.error-panel details p {
+.state__details summary {
+  width: fit-content;
+  padding: var(--s-2) var(--s-1);
+  border-radius: var(--r-xs);
+  font-weight: 500;
+}
+
+.state__details p {
   margin-top: var(--s-2);
 }
 
-.not-found > h1 {
-  margin-top: var(--s-5);
+/* "Or try one of these" -------------------------------------------------------- */
+.state__more {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--s-3);
+  min-width: 0;
+  padding: clamp(24px, 3vw, 36px);
+  border-left: 1px solid var(--c-card-border);
 }
 
-.not-found > p {
-  margin-top: var(--s-4);
+.state__more-title {
+  font: 600 var(--fs-body) / 1.3 var(--font-head);
+  letter-spacing: -0.01em;
+}
+
+.state__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+/* Muted text, on white: one of the allowed pairs. */
+.state__hint {
+  margin-top: var(--s-2);
+  color: var(--c-text-muted);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+}
+
+/* Not found -------------------------------------------------------------------- */
+/* There is no back link or repo name above this card, so it gets a little more room, and
+   its title is the page's <h1>. */
+.notfound .state {
+  margin-top: var(--s-6);
+}
+
+.notfound .state__title {
+  font-size: var(--fs-h1);
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+}
+
+/* Phones ----------------------------------------------------------------------- */
+@media (max-width: 760px) {
+  /* one column: the examples go under the message, across a hairline */
+  .state {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .state__more {
+    border-top: 1px solid var(--c-card-border);
+    border-left: 0;
+  }
+
+  /* buttons share the row when they fit, and fill it when they do not */
+  .state__actions .btn {
+    flex: 1 1 auto;
+  }
+
+  .state__actions .link {
+    margin-left: 0;
+  }
+
+  .state__sign {
+    width: 34px;
+    height: 34px;
+  }
 }
