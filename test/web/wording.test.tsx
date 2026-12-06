@@ -2,7 +2,7 @@
  * CLAUDE.md wording rules: the UI must never say "AI-generated" or "human-written".
  * Renders every page and every report state and checks all visible text and attributes.
  */
-import { render, screen } from '@testing-library/preact';
+import { fireEvent, render, screen } from '@testing-library/preact';
 import { describe, expect, it } from 'vitest';
 import type { Report } from '../../src/engine/types';
 import { App } from '../../src/web/app';
@@ -41,7 +41,7 @@ describe('forbidden wording', () => {
     expect(allText()).not.toMatch(FORBIDDEN_WORDING);
   });
 
-  it('report: ready, including zero and partial-data variants', async () => {
+  it('report: ready, including zero and partial-data variants, with every tab open in turn', async () => {
     const variants: Report[] = [sampleReport()];
     const zero = sampleReport();
     zero.headline.commits = { ...zero.headline.commits, declared: 0, percentFloor: 0 };
@@ -53,9 +53,33 @@ describe('forbidden wording', () => {
       const fetchImpl = fetchReturning(() => jsonResponse(sampleScan()));
       const { unmount } = render(<ReportPage repo={{ owner: 'a', name: 'b' }} fetchImpl={fetchImpl} analyze={() => report} />);
       await screen.findByRole('heading', { level: 2, name: 'Declared AI use' });
-      expect(allText()).not.toMatch(FORBIDDEN_WORDING);
+      // The tabs that are not open are hidden, not removed: their text is checked from the start.
+      const text = allText();
+      for (const inATab of ['Evidence (', 'Patterns (not counted)', 'Commits over time', 'Questions to ask', 'About this scan', 'Data fetched from GitHub']) {
+        expect(text).toContain(inATab);
+      }
+      expect(text).not.toMatch(FORBIDDEN_WORDING);
+      // And again with each tab open, in case opening one changes what is on the page.
+      const tabs = screen.getAllByRole('tab');
+      expect(tabs).toHaveLength(4);
+      for (const tab of tabs) {
+        fireEvent.click(tab);
+        expect(tab).toHaveAttribute('aria-selected', 'true');
+        expect(allText()).not.toMatch(FORBIDDEN_WORDING);
+      }
       unmount();
     }
+  });
+
+  it('report: a forbidden phrase inside a tab that is not open is still caught', async () => {
+    const report = sampleReport();
+    report.patterns[0] = { ...report.patterns[0]!, description: 'This history looks AI-generated.' };
+    const fetchImpl = fetchReturning(() => jsonResponse(sampleScan()));
+    render(<ReportPage repo={{ owner: 'a', name: 'b' }} fetchImpl={fetchImpl} analyze={() => report} />);
+    await screen.findByRole('heading', { level: 2, name: 'Declared AI use' });
+    expect(screen.getByRole('tab', { name: 'Patterns' })).toHaveAttribute('aria-selected', 'false');
+    expect(screen.queryByText('This history looks AI-generated.')).not.toBeVisible();
+    expect(allText()).toMatch(FORBIDDEN_WORDING);
   });
 
   it('report: loading', () => {
