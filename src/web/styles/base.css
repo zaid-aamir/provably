@@ -1,0 +1,770 @@
+/*
+ * Base styles and the shared classes every page builds on (docs/design.md).
+ * No colour values here: colours come from tokens.css. Only transform and opacity may be
+ * transitioned or animated, and every distance is a token (see motion.css).
+ *
+ * Shared classes
+ *   .wrap             the content column: 1080px wide at most, with the page gutter
+ *   .visually-hidden  on the page for screen readers only
+ *   .flow             running text: spaced paragraphs and headings, bulleted and numbered lists
+ *   .lead .small .caption .muted .quiet .nums    text helpers (.muted only on page, white, blush tint)
+ *   .link             a link that stands by itself (bolder than a link inside a sentence)
+ *   .btn              buttons and button-like links: slate by default;
+ *                     .btn--quiet (white, outlined), .btn--blush (the one highlighted action),
+ *                     .btn--small, .btn--large
+ *   .copy             the label swap inside ui/copy-button.tsx
+ *   .chip             mist pill links (example repos); .chip__owner for the lighter "owner/" part
+ *   .tool             tool labels on blush tint ("Claude"); .tool--large
+ *   .tag              key tags: small blush pills (SquashTrace, counts); .tag--mist for plain facts
+ *   .note             mist info boxes
+ *   .panel            a white surface with the card edge
+ *   .field            text inputs (bare <input type="text"> gets the same look); .form-error under one
+ *   .search           the big search box (ui/repo-search.tsx, variant "hero"); .search__hint under it
+ *   .icon             ui/icons.tsx
+ *   .rail-node        ui/graph.tsx: the branch-line drawing language (set --node-size and --node-bg)
+ *   .count-up         ui/count-up.tsx
+ *   .on-slate         put it on any slate surface: links, focus rings, buttons, code and rail nodes
+ *                     switch to their on-slate colours
+ * The entrance classes (.rise, .fade-in, .pop-in, .row-in) are in motion.css.
+ */
+
+/* Reset --------------------------------------------------------------------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--c-page);
+  color: var(--c-text);
+  font: 400 var(--fs-body) / 1.6 var(--font-body);
+  overflow-wrap: anywhere; /* long repo names and URLs never cause sideways scrolling */
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+dl,
+dd,
+ol,
+ul,
+figure,
+blockquote {
+  margin: 0;
+}
+
+ol,
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+svg {
+  display: block;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* Anchors (/#how-it-works) and revealed items keep clear of the top edge. */
+[id] {
+  scroll-margin-top: var(--s-5);
+}
+
+/* Type ---------------------------------------------------------------------- */
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-head);
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: var(--fs-h1);
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+}
+
+h2 {
+  font-size: var(--fs-h2);
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+
+h3 {
+  font-size: var(--fs-h3);
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+}
+
+h4 {
+  font-size: var(--fs-body);
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+}
+
+strong,
+b {
+  font-weight: 600;
+}
+
+.lead {
+  color: var(--c-text-2);
+  font-size: var(--fs-lead);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.small {
+  font-size: var(--fs-small);
+  line-height: 1.5;
+}
+
+.caption {
+  font-size: var(--fs-caption);
+  line-height: 1.3;
+}
+
+/* Only on the page colour, white and blush tint (docs/design.md, allowed pairs). */
+.muted {
+  color: var(--c-text-muted);
+}
+
+.quiet {
+  color: var(--c-text-2);
+}
+
+.nums {
+  font-variant-numeric: tabular-nums;
+}
+
+code,
+kbd {
+  padding: 0.05em 0.35em;
+  border-radius: var(--r-xs);
+  background: var(--c-mist);
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+}
+
+/* Running text: paragraphs, headings and lists with room between them. */
+.flow > * + * {
+  margin-top: var(--s-4);
+}
+
+.flow > h2 {
+  margin-top: var(--s-7);
+}
+
+.flow > h3 {
+  margin-top: var(--s-6);
+}
+
+.flow > :first-child {
+  margin-top: 0;
+}
+
+.flow ul,
+.flow ol {
+  padding-left: 1.3em;
+}
+
+.flow ul {
+  list-style: disc;
+}
+
+.flow ol {
+  list-style: decimal;
+}
+
+.flow li + li {
+  margin-top: var(--s-2);
+}
+
+/* Tables */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+
+th,
+td {
+  padding: 10px var(--s-3);
+  border-bottom: 1px solid var(--c-card-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+thead th {
+  color: var(--c-text-2);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+td {
+  font-variant-numeric: tabular-nums;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+summary {
+  cursor: pointer;
+}
+
+/* Links: text colour and underlined; accent on hover (colours switch at once) */
+a:not([class]),
+.link {
+  border-radius: var(--r-xs);
+  color: var(--c-text);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.22em;
+}
+
+a:not([class]):hover,
+.link:hover {
+  color: var(--c-accent);
+}
+
+.link {
+  font-weight: 600;
+}
+
+/* Layout -------------------------------------------------------------------- */
+.wrap {
+  width: min(100% - 2 * var(--gutter), var(--wrap));
+  margin-inline: auto;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Focus: a slate ring that never sits on the control's own border, with a blush halo
+   outside it. It appears at once. On slate surfaces the ring is blush. */
+:focus-visible {
+  outline: 2px solid var(--c-slate);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px var(--c-blush);
+}
+
+/* Buttons ------------------------------------------------------------------- */
+/* Buttons lift a little on hover and press down on click.
+   The shadow is drawn once on ::after; only its opacity changes. */
+.btn {
+  --btn-bg: var(--c-slate);
+  --btn-fg: var(--c-on-slate);
+  --btn-edge: transparent;
+  position: relative;
+  z-index: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1.5px solid var(--btn-edge);
+  border-radius: var(--r-md);
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  font: 600 0.9375rem / 1 var(--font-body);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform var(--t-hover) var(--ease-out);
+}
+
+.btn::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -1.5px;
+  border-radius: inherit;
+  box-shadow: var(--shadow-lift);
+  opacity: 0;
+  transition: opacity var(--t-hover) var(--ease-out);
+  pointer-events: none;
+}
+
+.btn:hover {
+  transform: translateY(var(--lift));
+}
+
+.btn:hover::after {
+  opacity: 1;
+}
+
+.btn:active {
+  transform: translateY(var(--press)) scale(var(--press-scale));
+  transition-duration: var(--t-press);
+}
+
+.btn:active::after {
+  opacity: 0;
+}
+
+.btn--quiet {
+  --btn-bg: var(--c-surface);
+  --btn-fg: var(--c-text);
+  --btn-edge: var(--c-control-border);
+}
+
+.btn--blush {
+  --btn-bg: var(--c-blush);
+  --btn-fg: var(--c-text);
+  --btn-edge: var(--c-slate);
+}
+
+.btn--small {
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: var(--r-sm);
+  font-size: 0.875rem;
+}
+
+.btn--large {
+  min-height: 54px;
+  padding: 0 26px;
+  border-radius: 16px;
+  font-size: 1.0625rem;
+}
+
+/* Copy buttons swap their label for "Copied!" (ui/copy-button.tsx) */
+.copy__swap {
+  display: grid;
+  overflow: hidden;
+}
+
+.copy__label,
+.copy__done {
+  display: inline-flex;
+  grid-area: 1 / 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding-block: 4px;
+  transition:
+    transform var(--t-copy) var(--ease-out),
+    opacity 200ms var(--ease-out);
+}
+
+.copy__done {
+  opacity: 0;
+  transform: translateY(var(--swap));
+}
+
+.copy[data-state='copied'] .copy__label {
+  opacity: 0;
+  transform: translateY(calc(-1 * var(--swap)));
+}
+
+.copy[data-state='copied'] .copy__done {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Chips, tool labels, tags -------------------------------------------------- */
+.chip {
+  position: relative;
+  z-index: 0;
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 15px;
+  border-radius: var(--r-pill);
+  background: var(--c-mist);
+  color: var(--c-text);
+  font: 500 var(--fs-small) / 1 var(--font-body);
+  text-decoration: none;
+  transition: transform var(--t-hover) var(--ease-out);
+}
+
+.chip::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: var(--shadow-lift);
+  opacity: 0;
+  transition: opacity var(--t-hover) var(--ease-out);
+  pointer-events: none;
+}
+
+.chip:hover {
+  color: var(--c-accent);
+  transform: translateY(var(--lift));
+}
+
+.chip:hover::after {
+  opacity: 1;
+}
+
+.chip:active {
+  transform: translateY(var(--press)) scale(var(--press-scale));
+  transition-duration: var(--t-press);
+}
+
+.chip__owner {
+  color: var(--c-text-2);
+}
+
+/* Tool labels: soft blush tint, squarer than chips so they read as labels */
+.tool {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: var(--r-sm);
+  background: var(--c-blush-tint);
+  color: var(--c-text);
+  font: 600 0.84375rem / 1.25 var(--font-body);
+}
+
+.tool--large {
+  padding: 7px 13px;
+  font-size: 0.9375rem;
+}
+
+/* Key tags: blush means "a credit was found" (SquashTrace, counts). Mist for plain facts. */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: var(--r-pill);
+  background: var(--c-blush);
+  color: var(--c-text);
+  font: 600 var(--fs-caption) / 1.25 var(--font-body);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tag--mist {
+  background: var(--c-mist);
+}
+
+.tag .icon {
+  width: 14px;
+  height: 14px;
+}
+
+/* Notes and panels ---------------------------------------------------------- */
+.note {
+  max-width: 74ch;
+  padding: 14px 18px;
+  border-radius: var(--r-md);
+  background: var(--c-mist);
+  color: var(--c-text);
+  font-size: 0.9375rem;
+}
+
+.panel {
+  padding: var(--s-5);
+  border: 1px solid var(--c-card-border);
+  border-radius: var(--r-lg);
+  background: var(--c-surface);
+}
+
+/* Form fields --------------------------------------------------------------- */
+:where(input[type='text'], input[type='search'], input[type='url'], textarea),
+.field {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid var(--c-control-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  color: var(--c-text);
+}
+
+::placeholder {
+  color: var(--c-text-muted);
+  opacity: 1;
+}
+
+.field[aria-invalid='true'] {
+  border-color: var(--c-accent);
+}
+
+.form-error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-2);
+  color: var(--c-accent);
+  font-size: var(--fs-small);
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.form-error .icon {
+  margin-top: 2px;
+}
+
+/* The big search box (home). The white box is the control: its border is the input's border. */
+.search {
+  position: relative;
+  z-index: 0;
+  display: flex;
+  gap: var(--s-2);
+  padding: 8px;
+  border: 1.5px solid var(--c-control-border);
+  border-radius: 24px;
+  background: var(--c-surface);
+  box-shadow: var(--shadow-rest);
+}
+
+/* The blush halo and glow are drawn once; only their opacity changes. */
+.search::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -1.5px;
+  border-radius: inherit;
+  box-shadow:
+    0 0 0 9px var(--c-blush),
+    0 0 44px 12px var(--c-blush);
+  opacity: 0;
+  transition: opacity var(--t-focus) var(--ease-out);
+  pointer-events: none;
+}
+
+.search:has(.search__input:focus-visible)::before {
+  opacity: 1;
+}
+
+/* The slate ring appears at once, 3px clear of the box's own border, on top of the halo. */
+.search:has(.search__input:focus-visible) {
+  outline: 2px solid var(--c-slate);
+  outline-offset: 3px;
+}
+
+.search:has(.search__input[aria-invalid='true']) {
+  border-color: var(--c-accent);
+}
+
+.search__input {
+  flex: 1;
+  min-width: 0;
+  min-height: 54px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  font-size: 1.0625rem;
+}
+
+/* The ring is drawn by the box (above). Browsers without :has() keep a ring inside the field. */
+.search__input:focus-visible {
+  outline-offset: -2px;
+  box-shadow: none;
+}
+
+@supports selector(:has(*)) {
+  .search__input:focus-visible {
+    outline: none;
+  }
+}
+
+.search__hint {
+  margin: 14px 0 0 4px;
+  color: var(--c-text-muted);
+  font-size: var(--fs-small);
+}
+
+.search + .form-error,
+.search__hint + .form-error {
+  margin: var(--s-3) 0 0 4px;
+}
+
+/* Icons (ui/icons.tsx) ------------------------------------------------------ */
+.icon {
+  display: inline-block;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: -0.2em;
+}
+
+/* Rail nodes (ui/graph.tsx): the drawing language ---------------------------- */
+/* Solid slate means "on the public record". Dashed means "not on the record, or not known".
+   Blush means "a credit was found". Set --node-size (the height) where the node is used, and
+   --node-bg to the surface behind it so rings look hollow. */
+.rail-node {
+  flex: none;
+  width: auto;
+  height: var(--node-size, 24px);
+  overflow: visible;
+}
+
+.node__dot {
+  fill: var(--c-rail);
+}
+
+.node__ring {
+  fill: var(--node-bg, var(--c-page));
+  stroke: var(--c-rail);
+  stroke-width: 2;
+}
+
+.node__ring--dashed {
+  stroke-dasharray: 3.2 3;
+}
+
+.node__ring--pending {
+  fill: none;
+  stroke-width: 1.75;
+}
+
+.node__branch {
+  fill: none;
+  stroke: var(--c-rail);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-dasharray: 2.6 2.8;
+}
+
+.node__credit {
+  fill: var(--c-blush);
+  stroke: var(--c-rail);
+  stroke-width: 2;
+}
+
+.node__tick {
+  fill: none;
+  stroke: var(--c-text);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The ring that pulses outwards from the current step. Still and unseen where motion is off. */
+.node__pulse {
+  fill: none;
+  stroke: var(--c-blush);
+  stroke-width: 2;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pulse 1600ms var(--ease-out) var(--loop);
+}
+
+/* Count-up (ui/count-up.tsx) ------------------------------------------------- */
+.count-up {
+  font-variant-numeric: tabular-nums;
+}
+
+/* On slate ------------------------------------------------------------------ */
+.on-slate {
+  --node-bg: var(--c-slate);
+  --c-rail: var(--c-on-slate);
+  color: var(--c-on-slate);
+}
+
+.on-slate :focus-visible {
+  outline-color: var(--c-blush);
+  box-shadow: none;
+}
+
+.on-slate a:not([class]),
+.on-slate .link {
+  color: var(--c-on-slate);
+}
+
+.on-slate a:not([class]):hover,
+.on-slate .link:hover {
+  color: var(--c-blush);
+}
+
+.on-slate .muted,
+.on-slate .quiet {
+  color: var(--c-mist);
+}
+
+.on-slate code,
+.on-slate kbd {
+  background: var(--c-on-slate-faint);
+}
+
+/* A slate button would vanish on slate: the default becomes blush, the quiet one an outline. */
+.on-slate .btn {
+  --btn-bg: var(--c-blush);
+  --btn-fg: var(--c-text);
+}
+
+.on-slate .btn--quiet {
+  --btn-bg: transparent;
+  --btn-fg: var(--c-on-slate);
+  --btn-edge: var(--c-on-slate);
+}
+
+/* Done and current steps are blush on slate; steps not reached yet are dashed aqua. */
+.on-slate .node__credit {
+  stroke: none;
+}
+
+.on-slate .node__ring--pending {
+  stroke: var(--c-aqua);
+}
+
+/* Phones -------------------------------------------------------------------- */
+@media (max-width: 760px) {
+  /* the big search box goes full width, button under the field */
+  .search {
+    flex-direction: column;
+    border-radius: 22px;
+  }
+
+  .search__input {
+    flex: none;
+    min-height: 50px;
+    padding: 0 10px;
+    font-size: 1rem; /* 16px keeps phones from zooming in on focus */
+  }
+
+  .search__input::placeholder {
+    font-size: 0.875rem; /* the long example fits; typed text stays 16px */
+  }
+
+  .search .btn {
+    width: 100%;
+  }
+}

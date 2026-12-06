@@ -6,22 +6,31 @@ The owner's rules: build everything first and test once at the very end; commit 
 
 ## Parts
 
+Last updated: 6 Dec 2026, after the owner paused the build. **Nothing is half-written**: the six builders were paused
+a few minutes after they started, while they were still reading, and had not changed any file.
+
 | # | Part | State |
 |---|---|---|
 | 1 | Screenshot tool (`npm run screenshots`), design plan, report page split into tabs | Done, tested, pushed |
-| 2 | Colours, fonts, layout shell and shared pieces (top bar, footer, logo, search box, page changes, animation system) | Being written now (files may be half-written) |
-| 3 | Home page (headline, search, example repos, branch-line drawing, how it works) | Being written now (files may be half-written) |
-| 4 | Report page, top: page head, Get badge / Share report, summary card, "can't detect" note, evidence list | Being written now (files may be half-written) |
-| 5 | Report page, other tabs: Patterns (with chart), Questions to ask, About this scan | Being written now (files may be half-written) |
-| 6 | Scanning screen, error pages and "not found" | Being written now (files may be half-written) |
-| 7 | About and Privacy pages | Being written now (files may be half-written) |
+| 2a | Shared stylesheets: colours, fonts, base styles, animation system, top bar / footer / page head styles, tab styles (`src/web/styles/tokens.css`, `fonts.css`, `base.css`, `motion.css`, `shell.css`, `tabs.css`, `index.css`) | Written, committed locally, NOT tested. Not switched on yet: `src/web/main.tsx` still loads the old `src/web/styles.css`, so the site still looks like before |
+| 2b | Layout shell and shared pieces in code: top bar, footer, logo, search box, copy button, count-up, branch-line nodes, page head, page changes (`src/web/app.tsx`, `router.tsx`, `index.html`, `site.ts`, `src/web/ui/*`, `src/web/report/page-head.tsx`), then switch `main.tsx` to `./styles/index.css` and delete `styles.css` | **Next. Not started** |
+| 3 | Home page | Not started |
+| 4 | Report page, top: page head, Get badge / Share report, summary card, "can't detect" note, evidence list | Not started |
+| 5 | Report page, other tabs: Patterns (with chart), Questions to ask, About this scan | Not started |
+| 6 | Scanning screen, error pages and "not found" | Not started |
+| 7 | About and Privacy pages | Not started |
 | 8 | Final check round (see below) | Not started |
 
-Animations are part of each page above (the shared animation system is in part 2), not a separate part.
+Do the parts in this order, one at a time: finish and commit a part before starting the next. Part 2b must come first
+because every page uses its pieces. The page stylesheets `home.css`, `loading.css`, `states.css` and `article.css`
+hold temporary rules; `report.css` and `report-tabs.css` do not exist yet (parts 4 and 5 create them, and
+`index.css` already imports them).
+
+Animations are part of each page above (the shared animation system is in part 2a), not a separate part.
 
 ## Files of each part
 
-**Part 2** (foundation): `src/web/styles/tokens.css`, `src/web/styles/fonts.css`, `src/web/styles/base.css`, `src/web/styles/motion.css`, `src/web/styles/shell.css`, `src/web/styles/tabs.css`, `src/web/styles/index.css`, `src/web/styles.css`, `src/web/main.tsx`, `src/web/index.html`, `src/web/public/favicon.svg`, `src/web/site.ts`, `src/web/app.tsx`, `src/web/router.tsx`, `src/web/ui`, `src/web/report/page-head.tsx`, `test/web/styles.test.ts`, `test/web/ui.test.tsx`, `test/web/app.test.tsx`, `test/web/router.test.ts`, `test/web/wording.test.tsx`, `test/web/setup.ts`
+**Parts 2a and 2b** (foundation): `src/web/styles/tokens.css`, `src/web/styles/fonts.css`, `src/web/styles/base.css`, `src/web/styles/motion.css`, `src/web/styles/shell.css`, `src/web/styles/tabs.css`, `src/web/styles/index.css`, `src/web/styles.css`, `src/web/main.tsx`, `src/web/index.html`, `src/web/public/favicon.svg`, `src/web/site.ts`, `src/web/app.tsx`, `src/web/router.tsx`, `src/web/ui`, `src/web/report/page-head.tsx`, `test/web/styles.test.ts`, `test/web/ui.test.tsx`, `test/web/app.test.tsx`, `test/web/router.test.ts`, `test/web/wording.test.tsx`, `test/web/setup.ts`
 
 **Part 3** (home): `src/web/pages/home.tsx`, `src/web/pages/home-hero.tsx`, `src/web/styles/home.css`, `test/web/home.test.tsx`
 
@@ -33,12 +42,12 @@ Animations are part of each page above (the shared animation system is in part 2
 
 **Part 7** (article): `src/web/pages/about.tsx`, `src/web/pages/privacy.tsx`, `src/web/styles/article.css`, `test/web/pages.test.tsx`
 
-## If a part is still "being written"
+## How to build a part
 
-Its files may be incomplete. Check `git status` and read the files listed for that part, then finish it by
-following `docs/design.md`. On the owner's PC the full brief for every part is in
+Follow `docs/design.md`. On the owner's PC the full brief for every part is in
 `.screenshots/redesign-briefs.js` and the design mock-ups are in `.screenshots/design-mocks/credit-line/`
-(both are local only, not in git). Commit the part when it is finished, then update this file.
+(both are local only, not in git). The briefs also give the exact names and props of the shared pieces that part 2b must
+provide. Commit the part when it is finished, then update this file.
 
 ## The final check round (after every part is written)
 

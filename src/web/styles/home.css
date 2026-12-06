@@ -1,0 +1,36 @@
+/* TEMPORARY: old rules on new tokens. The home designer replaces this whole file. */
+.home {
+  width: min(100% - 2 * var(--gutter), var(--wrap));
+  margin-inline: auto;
+  padding-block: var(--s-7) var(--s-9);
+}
+
+.home > * {
+  max-width: 680px;
+}
+
+.home .lede {
+  margin-top: var(--s-4);
+  color: var(--c-text-2);
+  font-size: var(--fs-lead);
+  line-height: 1.55;
+}
+
+.home .search {
+  margin-top: var(--s-6);
+}
+
+.home .examples {
+  margin-top: var(--s-5);
+  color: var(--c-text-2);
+  font-size: var(--fs-small);
+}
+
+.home h2 {
+  margin-top: var(--s-8);
+}
+
+.home h2 + p {
+  margin-top: var(--s-3);
+  color: var(--c-text-2);
+}

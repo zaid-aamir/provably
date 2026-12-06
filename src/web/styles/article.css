@@ -1,0 +1,50 @@
+/* TEMPORARY: old rules on new tokens. The article designer replaces this whole file. */
+.prose > * {
+  max-width: var(--measure);
+}
+
+.prose > * + * {
+  margin-top: var(--s-4);
+}
+
+.prose > h1 {
+  margin-top: var(--s-5);
+}
+
+.prose > h2 {
+  margin-top: var(--s-7);
+}
+
+.prose .lede {
+  color: var(--c-text-2);
+  font-size: var(--fs-lead);
+  line-height: 1.55;
+}
+
+.prose ol,
+.prose ul {
+  padding-left: 1.3rem;
+}
+
+.prose ul {
+  list-style: disc;
+}
+
+.prose ol {
+  list-style: decimal;
+}
+
+.prose li + li {
+  margin-top: var(--s-2);
+}
+
+.tiers dt {
+  margin-top: var(--s-4);
+  font-weight: 600;
+}
+
+.tiers dd {
+  margin-top: var(--s-1);
+  padding-left: var(--s-3);
+  border-left: 3px solid var(--c-warm-grey);
+}

@@ -1,0 +1,10 @@
+/*
+ * Fonts, served from our own site: Vite copies the files from the @fontsource-variable packages
+ * into dist/_app, so no request ever goes to another origin (the privacy page says so, and the
+ * Content-Security-Policy is font-src 'self').
+ * The packages name the families 'Inter Variable' and 'Space Grotesk Variable', use
+ * font-display: swap and split the files by script, so a browser only fetches what a page uses.
+ */
+@import '@fontsource-variable/inter/wght.css';
+@import '@fontsource-variable/inter/wght-italic.css';
+@import '@fontsource-variable/space-grotesk/wght.css';

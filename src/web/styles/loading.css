@@ -1,0 +1,37 @@
+/* TEMPORARY: old rules on new tokens. The loading designer replaces this whole file. */
+.loading {
+  max-width: 720px;
+  margin-top: var(--s-5);
+  padding: var(--s-5);
+  border: 1px solid var(--c-card-border);
+  border-radius: var(--r-lg);
+  background: var(--c-surface);
+}
+
+.loading > * + * {
+  margin-top: var(--s-3);
+}
+
+.loading [role='status'] {
+  font-weight: 600;
+}
+
+.loading .muted {
+  font-size: var(--fs-small);
+}
+
+/* One slate bar sweeping across a mist track. Where motion is off it stands still, full. */
+.progress {
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: var(--c-mist);
+}
+
+.progress-bar {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--c-slate);
+  transform: translateX(calc(-1 * var(--sweep)));
+  animation: shimmer 1700ms var(--ease-inout) var(--loop);
+}

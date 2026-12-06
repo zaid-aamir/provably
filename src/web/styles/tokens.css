@@ -1,0 +1,109 @@
+/*
+ * Design tokens for "Mist & blush" (see docs/design.md).
+ * This is the only stylesheet that may contain colour values: test/web/styles.test.ts fails
+ * if a colour appears anywhere else, or if these fifteen change.
+ */
+:root {
+  /* Colour: the owner's palette, exact values, nothing else */
+  --c-page: #F2F7F7;         /* page background */
+  --c-topbar: #DCE8E8;       /* top bar */
+  --c-surface: #FFFFFF;      /* cards and surfaces */
+  --c-text: #2F3A3A;         /* main text: on every light surface */
+  --c-text-2: #4F5C5C;       /* secondary text: not on warm grey */
+  --c-text-muted: #5D6B6B;   /* muted text: only on page, white and blush tint */
+  --c-slate: #3E4A4A;        /* primary buttons, summary card, logo, every meaningful line */
+  --c-on-slate: #F2F7F7;     /* text on slate */
+  --c-blush: #F7CBCA;        /* "a credit was found": highlight button, step numbers, key tags, credit dots */
+  --c-blush-tint: #FBE3E3;   /* tool labels */
+  --c-accent: #A8434C;       /* link hover, error accents: never on blush or aqua */
+  --c-mist: #D5E5E5;         /* chips, info notes, the "can't detect" note */
+  --c-aqua: #C2DADC;         /* decorative borders only */
+  --c-card-border: #D8E6E6;  /* card edges (decoration) */
+  --c-warm-grey: #D8CCCB;    /* subtle details only (the quote rule) */
+
+  /* Slate and page again as channels, for shadows and see-through decoration:
+     rgb(var(--slate-rgb) / 0.2). Text is always a solid palette colour. */
+  --slate-rgb: 62 74 74;
+  --page-rgb: 242 247 247;
+
+  /* Roles */
+  --c-control-border: var(--c-text-muted);         /* inputs and outlined buttons: 3:1 or more on every light surface */
+  --c-rail: var(--c-slate);                        /* the branch line and its nodes: one slate pen, always solid */
+  --c-on-slate-faint: rgb(var(--page-rgb) / 0.2);  /* tracks and rules on slate (decoration) */
+
+  /* Type: Space Grotesk for headings and figures, Inter for everything else (fonts.css) */
+  --font-head: 'Space Grotesk Variable', 'Space Grotesk', 'Inter Variable', 'Inter', system-ui, sans-serif;
+  --font-body: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace; /* code only, never labels */
+  --fs-caption: 0.8125rem;   /* 13 */
+  --fs-small: 0.90625rem;    /* 14.5 */
+  --fs-body: 1rem;           /* 16 */
+  --fs-tab: 1.0625rem;       /* 17 */
+  --fs-lead: 1.1875rem;      /* 19 */
+  --fs-h3: 1.1875rem;        /* 19 */
+  --fs-h2: 1.625rem;         /* 26 */
+  --fs-h1: clamp(1.875rem, 1.35rem + 2.3vw, 2.75rem);      /* 30 to 44 */
+  --fs-display: clamp(2.5rem, 1.25rem + 5.2vw, 4.375rem);  /* 40 to 70 */
+  --fs-figure: clamp(3.5rem, 1.5rem + 6.4vw, 5.5rem);      /* 56 to 88 */
+  --measure: 68ch;           /* the longest comfortable line of text */
+
+  /* Space: a 4px grid */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --s-8: 64px;
+  --s-9: 96px;
+  --gutter: clamp(16px, 4vw, 40px);
+  --wrap: 1080px;
+
+  /* Radius grows with the size of the thing */
+  --r-xs: 6px;      /* highlights, skeleton bars */
+  --r-sm: 9px;      /* tool labels, small buttons */
+  --r-md: 14px;     /* buttons, inputs */
+  --r-lg: 20px;     /* panels, step cards */
+  --r-xl: 30px;     /* summary card, error card */
+  --r-pill: 999px;  /* chips, dots */
+
+  /* Shadows: slate at low alpha. Cards are flat at rest; these fade in on hover. */
+  --shadow-rest: 0 1px 2px rgb(var(--slate-rgb) / 0.06), 0 14px 30px -18px rgb(var(--slate-rgb) / 0.28);
+  --shadow-lift: 0 2px 4px rgb(var(--slate-rgb) / 0.06), 0 16px 28px -14px rgb(var(--slate-rgb) / 0.34);
+
+  /* Motion: easings and durations. Only transform and opacity ever animate. */
+  --ease-out: cubic-bezier(0.22, 0.8, 0.26, 1);   /* entrances, hovers */
+  --ease-pop: cubic-bezier(0.3, 1.5, 0.5, 1);     /* chips, dots, the logo */
+  --ease-inout: cubic-bezier(0.45, 0, 0.25, 1);   /* drift, shimmer */
+  --t-press: 90ms;
+  --t-hover: 180ms;
+  --t-enter: 560ms;
+  --t-page-out: 140ms;
+  --t-page-in: 320ms;
+  --t-panel: 260ms;
+  --t-tab: 360ms;
+  --t-focus: 280ms;
+  --t-copy: 260ms;
+
+  /* Motion: distances. Write every movement with these, never with a bare number:
+     prefers-reduced-motion sets each one to "no movement" (the one block in motion.css). */
+  --rise: 18px;         /* entrances rise this far */
+  --rise-page: 10px;    /* a new page */
+  --rise-panel: 8px;    /* a tab panel */
+  --slide: 14px;        /* rows slide in from the branch line */
+  --lift: -2px;         /* buttons and chips on hover */
+  --lift-card: -3px;    /* cards on hover */
+  --press: 1px;         /* the drop on press ... */
+  --press-scale: 0.98;  /* ... and the squeeze */
+  --nudge: -4px;        /* the back arrow on hover */
+  --tilt: -7deg;        /* the logo, set down like a stamp */
+  --stamp-scale: 1.06;  /* the logo on hover */
+  --pop-from: 0.6;      /* chips and ticks pop in from this size */
+  --grow-from: 0;       /* bars, meters and lines grow from this scale */
+  --swap: 110%;         /* how far a label slides when it is swapped for "Copied!" */
+  --sweep: 100%;        /* how far the skeleton shimmer travels, each way */
+  --pulse-to: 2;        /* the scanning ring grows to this scale */
+  --drift: 1;           /* multiplier for the drifting discs */
+  --loop: infinite;     /* iteration count of every looping animation (never write "infinite") */
+}

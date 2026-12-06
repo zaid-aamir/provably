@@ -1,0 +1,43 @@
+/* TEMPORARY: old rules on new tokens. The states designer replaces this whole file. */
+.error-panel {
+  max-width: 720px;
+  margin-top: var(--s-5);
+  padding: var(--s-5);
+  border: 1px solid var(--c-card-border);
+  border-radius: var(--r-xl);
+  background: var(--c-surface);
+}
+
+.error-panel > * + * {
+  margin-top: var(--s-3);
+}
+
+.error-panel > p {
+  color: var(--c-text-2);
+}
+
+.error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3) var(--s-4);
+  margin-top: var(--s-5);
+}
+
+.error-panel details {
+  margin-top: var(--s-5);
+  color: var(--c-text-2);
+  font-size: var(--fs-small);
+}
+
+.error-panel details p {
+  margin-top: var(--s-2);
+}
+
+.not-found > h1 {
+  margin-top: var(--s-5);
+}
+
+.not-found > p {
+  margin-top: var(--s-4);
+}
