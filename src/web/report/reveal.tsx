@@ -49,6 +49,20 @@ export interface RevealApi {
   target: { id: string; n: number } | null;
 }
 
+/**
+ * Put a tab or item id in the address as "#id", without a new history entry.
+ * Browsers limit how often a page may change the address (Safari: 100 times in 30 seconds, then
+ * history.replaceState throws), which an arrow key held down on the tabs can reach. The address
+ * is only a convenience, so a refusal is ignored: the tab or item is still shown.
+ */
+export function rememberInAddress(id: string): void {
+  try {
+    history.replaceState(null, '', `#${id}`);
+  } catch {
+    // The address stays as it was.
+  }
+}
+
 /** Outside a report (e.g. a part rendered by itself in a test) reveal() does nothing. */
 export const RevealContext = createContext<RevealApi>({ reveal: () => {}, target: null });
 
@@ -67,6 +81,6 @@ export function useRevealLink(): (elementId: string) => (e: MouseEvent) => void 
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     reveal(elementId);
-    history.replaceState(null, '', `#${elementId}`);
+    rememberInAddress(elementId);
   };
 }

@@ -37,6 +37,16 @@ function stubScrollIntoView() {
   return scrollIntoView;
 }
 
+/**
+ * Safari and Firefox throw when a page changes the address too often (an arrow key held down on
+ * the tabs gets there): make every history.replaceState call fail like that.
+ */
+function refuseAddressChanges() {
+  return vi.spyOn(history, 'replaceState').mockImplementation(() => {
+    throw new DOMException('Attempt to use history.replaceState() more than 100 times per 30 seconds', 'SecurityError');
+  });
+}
+
 /** A report with 60 evidence items (e0 ... e59) and questions based on some of them. */
 function longReport(basisIds: string[]): Report {
   const report = sampleReport();
@@ -173,6 +183,27 @@ describe('ReportPage: tabs', () => {
     expect(location.pathname).toBe(path);
     expect(history.length).toBe(entries);
     expect(push).not.toHaveBeenCalled();
+  });
+
+  it('still opens tabs, with focus following, when the browser refuses to change the address', async () => {
+    renderReady();
+    await reportReady();
+    const refused = refuseAddressChanges();
+    try {
+      tabButton('evidence').focus();
+      fireEvent.keyDown(tabButton('evidence'), { key: 'ArrowRight' });
+      expectOpen('patterns');
+      expect(tabButton('patterns')).toHaveFocus();
+      fireEvent.keyDown(tabButton('patterns'), { key: 'End' });
+      expectOpen('about-scan');
+      expect(tabButton('about-scan')).toHaveFocus();
+      openTab('Questions to ask');
+      expectOpen('questions');
+      expect(refused).toHaveBeenCalledTimes(3);
+      expect(location.hash).toBe('');
+    } finally {
+      refused.mockRestore();
+    }
   });
 
   it('has no accessibility violations with each tab open', async () => {
@@ -609,6 +640,24 @@ describe('ReportPage: links to items in other tabs', () => {
     expect(help).toHaveClass('is-revealed');
     expect(help).toHaveFocus();
     expect(location.hash).toBe('#squashtrace-help');
+  });
+
+  it('still goes to the item when the browser refuses to change the address', async () => {
+    renderReady();
+    await reportReady();
+    openTab('Questions to ask');
+    const refused = refuseAddressChanges();
+    try {
+      // Still handled here (default prevented), so the browser does not try to jump to a hidden item.
+      expect(fireEvent.click(screen.getByRole('link', { name: '4 commits within 3 hours' }))).toBe(false);
+      expectOpen('patterns');
+      const item = document.getElementById('pat-pat-burst-1')!;
+      expect(item).toHaveClass('is-revealed');
+      expect(item).toHaveFocus();
+      expect(refused).toHaveBeenCalledTimes(1);
+    } finally {
+      refused.mockRestore();
+    }
   });
 
   it('leaves Ctrl/Cmd/Shift-clicks to the browser (open in a new tab or window)', async () => {

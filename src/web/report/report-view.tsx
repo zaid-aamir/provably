@@ -22,6 +22,7 @@ import { QuestionsTab } from './questions-tab';
 import { ReportHeader } from './report-header';
 import {
   isReportTabId,
+  rememberInAddress,
   RevealContext,
   SQUASHTRACE_HELP_ID,
   tabForElementId,
@@ -92,7 +93,7 @@ export function ReportView({ report, requested, cache, origin }: ReportViewProps
   const pickTab = useCallback((id: string) => {
     if (!isReportTabId(id)) return;
     setActive(id);
-    history.replaceState(null, '', `#${id}`);
+    rememberInAddress(id);
   }, []);
 
   // The address hash changed (typed, pasted, back/forward): follow it.
