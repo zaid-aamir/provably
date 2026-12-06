@@ -10,7 +10,7 @@ The owner's rules: build everything first and test once at the very end; commit 
 |---|---|---|
 | 1 | Screenshot tool (`npm run screenshots`), design plan, report page split into tabs | Done, tested, pushed |
 | 2 | Colours, fonts, layout shell and shared pieces (top bar, footer, logo, search box, page changes, animation system) | Being written now (files may be half-written) |
-| 3 | Home page (headline, search, example repos, branch-line drawing, how it works) | Written, committed locally (pending), NOT tested yet |
+| 3 | Home page (headline, search, example repos, branch-line drawing, how it works) | Written, committed locally (f535aaf), NOT tested yet |
 | 4 | Report page, top: page head, Get badge / Share report, summary card, "can't detect" note, evidence list | Being written now (files may be half-written) |
 | 5 | Report page, other tabs: Patterns (with chart), Questions to ask, About this scan | Being written now (files may be half-written) |
 | 6 | Scanning screen, error pages and "not found" | Being written now (files may be half-written) |
