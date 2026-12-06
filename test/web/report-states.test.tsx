@@ -211,7 +211,7 @@ describe('ReportPage: loading', () => {
       // Two step timers and the seconds counter.
       expect(vi.getTimerCount()).toBeGreaterThanOrEqual(3);
       // Preact runs effect clean-ups after the next paint, so let it flush.
-      act(() => {
+      void act(() => {
         unmount();
       });
       expect(vi.getTimerCount()).toBe(0);

@@ -18,6 +18,8 @@ The owner (Zaid) is new to web development. When you report back:
 ## Stack (Cloudflare free plan — keep it that way)
 - **Cloudflare Workers + Static Assets**, deployed with `wrangler`. One project: static pages + one Worker for `/api/*` and `/badge/*`.
 - **TypeScript** everywhere. Frontend: **Vite + Preact**. Tests: **Vitest**. Package manager: **npm**.
+- Fonts (Inter, Space Grotesk) are served from our own site via `@fontsource-variable/*`: never load anything from
+  another origin (the privacy page promises it and the CSP is `'self'`).
 - **Cloudflare KV** for caching reports.
 - **GitHub GraphQL API** with a read-only token stored as the Worker secret `GITHUB_TOKEN`
   (local dev: `.dev.vars`, which is gitignored). The owner creates and sets the token himself.
@@ -39,10 +41,11 @@ The owner (Zaid) is new to web development. When you report back:
 src/engine/      detection rules, scoring, patterns (shared, pure functions)
 src/worker/      Cloudflare Worker: /api/scan, /badge, caching, GitHub client
 src/web/         Preact pages: home, report (/owner/repo), about, privacy
+                 styles/ (tokens.css is the only file with colour values), ui/ (shared pieces), report/
 test/fixtures/   saved GitHub responses + detector cases (no network in unit tests)
 scripts/         validation runs (pre-2021 repos, known-AI repos)
 reference/       research prototype (Python) and the SquashTrace report — read-only
-docs/            idea, plan, owner setup guide
+docs/            idea, plan, owner setup guide, design.md (the look: read before any visual change), screenshots/
 ```
 
 ## Detection (port of `reference/detectors.py`; its tests in `reference/test_detectors.py` must all pass)
@@ -82,11 +85,25 @@ docs/            idea, plan, owner setup guide
 - No verdicts about people. The hiring panel offers *questions to ask*, not accusations.
 - Keep a visible "What this can't detect" note (undeclared AI use is invisible by design).
 
+## Design ("Mist & blush": full rules in `docs/design.md`)
+- Exactly the owner's 15 colours, as tokens in `src/web/styles/tokens.css`; no colour values anywhere else.
+  Only the text/background pairs listed in `docs/design.md` (they pass WCAG AA); light theme only.
+- Animate **only `transform` and `opacity`**, with the distance tokens, so `prefers-reduced-motion` stops all movement.
+  No animation library. Keep the JS bundle under 44 kB gzipped.
+- CSP is `style-src 'self'`: no `<style>` tags or `style="..."` strings; dynamic values are CSS custom properties.
+- One drawing language: solid slate line = main branch; hollow ring + dashed side branch + blush dot = SquashTrace find;
+  dashed = not on the record / unknown; blush = "a credit was found".
+- `test/web/styles.test.ts` enforces the colour and motion rules. After visual changes run `npm run screenshots`
+  and look at the pictures at 1280px and 390px.
+
 ## Commands
 - `npm run dev` — local site + Worker (wrangler dev)
 - `npm run dev:node` — same in plain Node (for PCs where wrangler dev / workerd cannot run): real Worker code,
   in-memory KV, token from `.dev.vars`. Prints the URL (default http://127.0.0.1:8787).
 - `npm run dev:demo` — like dev:node but demo repos are served from `test/fixtures` (no token, no network)
+- `npm run screenshots` — photographs every page and state in headless Edge/Chrome at 1280px and 390px into
+  `.screenshots/` and reports console errors, outside requests, sideways scroll and accessibility problems
+  (`-- --tiles`, `-- --reduced`, `-- --frames`, `-- --real <folder>`, `-- --out docs/screenshots`)
 - `npm test` — Vitest (must pass before every commit)
 - `npm run typecheck`, `npm run lint`
 - `npm run build`

@@ -29,9 +29,9 @@ export function PageHead({ owner, name, sub, actions }: PageHeadProps) {
             <span class="repohead__owner">{owner}/</span>
             {name}
           </h1>
-          {sub != null && sub !== false && <div class="repohead__meta">{sub}</div>}
+          {sub !== undefined && sub !== null && sub !== false && <div class="repohead__meta">{sub}</div>}
         </div>
-        {actions != null && actions !== false && <div class="repohead__actions">{actions}</div>}
+        {actions !== undefined && actions !== null && actions !== false && <div class="repohead__actions">{actions}</div>}
       </header>
     </div>
   );
