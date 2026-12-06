@@ -240,6 +240,11 @@ main:focus {
 }
 
 /* Page head (report/page-head.tsx) ------------------------------------------- */
+/* The back link and the repo head travel together; in a grid or a row they may shrink. */
+.page-head {
+  min-width: 0;
+}
+
 .back-link {
   display: inline-flex;
   align-items: center;

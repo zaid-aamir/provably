@@ -1,11 +1,18 @@
+/**
+ * The site shell: skip link, top bar, the current page inside <main>, footer.
+ * Styles: styles/shell.css. Page changes (scroll, focus, the fade) are in router.tsx.
+ */
 import { useEffect } from 'preact/hooks';
-import { matchRoute, useLinkInterception, usePathname, type Route } from './router';
-import { HomePage } from './pages/home';
+import { formatRepo, repoKey } from '../engine/repo';
 import { AboutPage } from './pages/about';
+import { HomePage } from './pages/home';
+import { NotFoundPage } from './pages/not-found';
 import { PrivacyPage } from './pages/privacy';
 import { ReportPage } from './pages/report';
-import { NotFoundPage } from './pages/not-found';
-import { formatRepo } from '../engine/repo';
+import { matchRoute, useLinkInterception, usePathname, type Route } from './router';
+import { SOURCE_REPO_URL } from './site';
+import { Logo } from './ui/logo';
+import { RepoSearch } from './ui/repo-search';
 
 function titleFor(route: Route): string {
   switch (route.page) {
@@ -22,6 +29,14 @@ function titleFor(route: Route): string {
   }
 }
 
+/** One key per page: when it changes, the page is drawn afresh and plays its entrance. */
+function pageKey(route: Route): string {
+  return route.page === 'report' ? `report:${repoKey(route.repo)}` : route.page;
+}
+
+/** aria-current for a link to `page`: the stylesheet keeps the underline under the current one. */
+const current = (route: Route, page: Route['page']): 'page' | undefined => (route.page === page ? 'page' : undefined);
+
 export function App() {
   const pathname = usePathname();
   useLinkInterception();
@@ -36,23 +51,40 @@ export function App() {
       <a class="skip-link" href="#main">
         Skip to content
       </a>
-      <header>
-        <nav aria-label="Main">
-          <a class="brand" href="/">
-            Byline
-          </a>
-          <a href="/about">About</a>
-          <a href="/privacy">Privacy</a>
-        </nav>
+      <header class="topbar">
+        <div class="topbar__inner wrap">
+          <Logo />
+          {route.page === 'report' && <RepoSearch variant="bar" />}
+          <nav class="topnav" aria-label="Main">
+            <a class="topnav__link" href="/#how-it-works">
+              How it works
+            </a>
+            <a class="topnav__link" href="/about" aria-current={current(route, 'about')}>
+              About
+            </a>
+            <a class="topnav__link" href={SOURCE_REPO_URL} rel="noopener noreferrer">
+              GitHub
+            </a>
+          </nav>
+        </div>
       </header>
       <main id="main" tabIndex={-1}>
-        <Page route={route} />
+        <div class="page" key={pageKey(route)}>
+          <Page route={route} />
+        </div>
       </main>
-      <footer class="site-footer">
-        <p>
-          Byline shows <strong>declared</strong> AI use in public GitHub repos. Undeclared AI use is invisible by
-          design. No accounts, ads or tracking.
-        </p>
+      <footer class="footer">
+        <div class="footer__inner wrap">
+          <p class="footer__line">Byline only counts AI use that is declared.</p>
+          <nav class="footer__nav" aria-label="Footer">
+            <a class="link" href="/privacy" aria-current={current(route, 'privacy')}>
+              Privacy
+            </a>
+            <a class="link" href="/about" aria-current={current(route, 'about')}>
+              About
+            </a>
+          </nav>
+        </div>
       </footer>
     </>
   );

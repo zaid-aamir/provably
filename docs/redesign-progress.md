@@ -9,7 +9,7 @@ The owner's rules: build everything first and test once at the very end; commit 
 | # | Part | State |
 |---|---|---|
 | 1 | Screenshot tool (`npm run screenshots`), design plan, report page split into tabs | Done, tested, pushed |
-| 2 | Colours, fonts, layout shell and shared pieces (top bar, footer, logo, search box, page changes, animation system) | Being written now (files may be half-written) |
+| 2 | Colours, fonts, layout shell and shared pieces (top bar, footer, logo, search box, page changes, animation system) | Written, committed locally (pending), NOT tested yet |
 | 3 | Home page (headline, search, example repos, branch-line drawing, how it works) | Written, committed locally (f535aaf), NOT tested yet |
 | 4 | Report page, top: page head, Get badge / Share report, summary card, "can't detect" note, evidence list | Written, committed locally (fffcc08), NOT tested yet |
 | 5 | Report page, other tabs: Patterns (with chart), Questions to ask, About this scan | Written, committed locally (1fd9479), NOT tested yet |
@@ -55,6 +55,43 @@ Also still to do in the final round: update `CLAUDE.md` (layout section, design 
 and check that the JavaScript bundle is at most 44.2 kB gzipped (it was 29.2 kB before the redesign).
 
 ## Notes from the builders (things the check round should look at first)
+
+### foundation
+
+Unsure or unfinished:
+  - Nothing was run (per the rules): no tests, typecheck, lint or build. Everything below is from reading only.
+  - The view-transition path in router.tsx cannot run in jsdom, so no test covers it. In the browser round, check: a page change from a scrolled-down report to home (the old page should fade out where it stood, top bar steady, no jump), and two quick page changes in a row. It sets --vt-scroll on <html> and waits for the new page's render (with a 400 ms fallback) inside document.startViewTransition.
+  - test/web/ui.test.tsx, 'CountUp counts up from 0 in a real browser': it stubs matchMedia and requestAnimationFrame and fakes only setTimeout. It is the most intricate new test, so look there first if ui.test fails.
+  - test/web/ui.test.tsx CopyButton tests use vi.useFakeTimers() plus a small settle() helper (act + five microtask ticks) to let the clipboard promise resolve. If 'copied' is not reached, the tick count is the place to look.
+  - test/web/styles.test.ts may flag other engineers' CSS for reasons that are test strictness rather than real mistakes: a CSS colour name used as a plain word in a value (for example an animation or grid-area called gold, tan, snow, linen), a transition item that names no property, or color-mix()/hsl(). A grep near the end showed no hex, rgb(), 'infinite' or bad transitions in the page stylesheets, but they were still being written.
+  - test/web/app.test.tsx depends on other engineers' pages: home <h1> exactly 'How much of a repo is declared AI work?', the home button 'Check repo', exactly one textbox on home, the scanning screen <h1> being 'owner/name' (via PageHead), and About / not-found each having one <h1>. Fetch is stubbed to never answer so report routes stay on the scanning screen.
+  - Heading name 'owner/name': PageHead's <h1> is <span>owner/</span>name. Its accessible name is 'owner/name' only if jsdom reports the span as display:inline (jsdom 31 has a real style resolver, so it should). If tests see 'owner/ name', that is the cause.
+  - test/web/router.test.ts relies on history.length growing after pushState in jsdom, and installs/removes a fake Element.prototype.scrollIntoView around each test.
+  - test/web/wording.test.tsx was left unchanged. It still expects the strings 'Evidence (', 'Patterns (not counted)', 'Commits over time', 'Data fetched from GitHub' and the h2 'Declared AI use' inside the report; they were all still present in the report code when I looked, but they belong to other engineers.
+  - TypeScript details worth a look at typecheck: typeof document.startViewTransition guard (lib.dom declares it as always present), MockInstance<typeof window.scrollTo> in router.test.ts, and the pathLength prop on <circle> in graph.tsx.
+  - Bundle size was not measured. My additions are small (router about 1 KB, components about 2 KB before gzip, no libraries).
+
+Needs from other parts:
+  - Nothing blocking. I read the other engineers' files as they stood near the end and their uses of the shared pieces match the signatures (icon names, RailNode kinds, CopyButton props, PageHead, RepoSearch hero, stagger, CountUp).
+  - Home (already done by the home engineer, keep it): an element with id "how-it-works" must stay on the home page. The top bar link "/#how-it-works" scrolls to it.
+  - Everyone, for their tests: the CopyButton's <button> always contains the text "Copied!" (aria-hidden, swapped in by CSS), so queryByText('Copied!') finds it before any click. Assert on data-state="copied" or the role="status" text instead. report-summary.test.tsx already does this.
+  - Everyone, for their tests: dom-testing-library treats every <header> as role "banner" and every <footer> as "contentinfo". PageHead renders <header class="repohead"> inside main, so getByRole('banner') on a report page would find two. Query the shell by class (header.topbar, footer.footer), as app.test.tsx does.
+  - docs/redesign-progress.md is not my file: part 2 (foundation) can be marked written, not tested.
+
+Done differently from the plan:
+  - RepoSearch (hero) returns one wrapper <div class="search-block"> around the form, the hint line and the error, instead of three loose siblings, so it behaves as one item inside the home page's layout. The home engineer already wraps it in its own div, so nothing changes for them.
+  - Both search forms have role="search" with their own aria-label ("Check a repo" for the hero, "Top bar" for the bar). Reason: if an error page ever shows both, axe requires landmarks to have different names, and the labels differ from the input labels so getByLabelText('GitHub repo') / ('Check another repo') still find exactly the input.
+  - PageHead returns one wrapper <div class="page-head"> around the back link and <header class="repohead">, and the sub slot is a <div class="repohead__meta"> (not a <p>) so callers can pass any content. The <h1> text is exactly owner/name.
+  - CopyButton renders two siblings (the button and the hidden role="status" line). data-state is idle | copied | failed (base.css only styles copied). The default announcement is the copied label ("Copied!") unless announce is given. It also exports COPIED_HOLD_MS and COPY_FAILED_MESSAGE.
+  - CountUp: while counting it renders the moving number aria-hidden plus the final number visually hidden, so screen readers never read a half-way number. In tests and with reduced motion it is the plain final number, as specified.
+  - RailNode geometry, which the other engineers have already built on: every node is 24 units tall with the branch line through x = 12; all are square except 'squash', which is 40 wide. The squash side branch is dashed (docs/design.md) although the mock drew it solid.
+  - RailNode 'active' on a light surface is a slate ring with a blush centre and a blush pulse; the ring itself is blush only inside .on-slate (where the scanning card uses it). A blush ring on the light page would be about 1.4:1, below the 3:1 rule. Two classes were added for it in base.css: node__ring--active and node__core.
+  - Logo: no dashed inner edge from the mock. I kept the previous engineer's shell.css and docs/design.md, which describe tile + B + blush dash only.
+  - Top bar: only About (and Privacy/About in the footer) get aria-current="page". "How it works" is a section of the home page, not a page, so it is never marked current; otherwise its underline would be stuck on the whole time on home.
+  - Router: view transitions wrap navigate() page changes only. Back and Forward change the page plainly (the new page still plays its fade-in) because the browser restores the scroll position itself and the old-page offset cannot be known. Focus still moves to <main> on Back/Forward.
+  - Router extra, not in the brief: arriving at an address with a hash (for example /#how-it-works opened in a new tab) scrolls to that element once the page is drawn. It never scrolls to the top and never moves focus on arrival, and report hashes (#patterns, #ev-...) are untouched because no such element exists while the report is loading.
+  - navigate() to the same path now scrolls to the hash's element if there is one (before it always went to the top); with no hash it still goes to the top, as before.
+  - styles.test.ts is a little stricter than the list in the brief: it also rejects color-mix(), lab/lch/oklch and similar functions, checks components for style="..." strings and <style> tags (the CSP rule), checks that the reduced-motion block resets every distance token declared in tokens.css, and checks 3:1 for control borders, the branch line and blush/aqua on slate. The component colour check is pattern-based: a quoted hex string, rgb()/hsl() with literal numbers, or a colour name given to fill/stroke/color/background/border.
 
 ### home
 

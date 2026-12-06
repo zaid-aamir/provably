@@ -19,9 +19,11 @@
  *   .note             mist info boxes
  *   .panel            a white surface with the card edge
  *   .field            text inputs (bare <input type="text"> gets the same look); .form-error under one
- *   .search           the big search box (ui/repo-search.tsx, variant "hero"); .search__hint under it
+ *   .search           the big search box (ui/repo-search.tsx, variant "hero"); .search__hint under it;
+ *                     .search-block is the plain wrapper around the box, its hint and its error
  *   .icon             ui/icons.tsx
- *   .rail-node        ui/graph.tsx: the branch-line drawing language (set --node-size and --node-bg)
+ *   .rail-node        ui/graph.tsx: the branch-line drawing language (set --node-size and --node-bg);
+ *                     every node is 24 units tall with the line through its middle, see graph.tsx
  *   .count-up         ui/count-up.tsx
  *   .on-slate         put it on any slate surface: links, focus rings, buttons, code and rail nodes
  *                     switch to their on-slate colours
@@ -536,6 +538,12 @@ a:not([class]):hover,
   margin-top: 2px;
 }
 
+/* The big search box, its hint and its error message travel together (ui/repo-search.tsx);
+   in a grid or a row they may shrink. */
+.search-block {
+  min-width: 0;
+}
+
 /* The big search box (home). The white box is the control: its border is the input's border. */
 .search {
   position: relative;
@@ -654,6 +662,11 @@ a:not([class]):hover,
   stroke-width: 1.75;
 }
 
+/* The step running now: a ring with a blush centre. (On slate the ring is blush too.) */
+.node__core {
+  fill: var(--c-blush);
+}
+
 .node__branch {
   fill: none;
   stroke: var(--c-rail);
@@ -743,6 +756,10 @@ a:not([class]):hover,
 
 .on-slate .node__ring--pending {
   stroke: var(--c-aqua);
+}
+
+.on-slate .node__ring--active {
+  stroke: var(--c-blush);
 }
 
 /* Phones -------------------------------------------------------------------- */
