@@ -306,6 +306,16 @@ describe('ReportPage: share', () => {
     expect(await screen.findByText('Press Ctrl+C (or Cmd+C) to copy.')).toBeInTheDocument();
   });
 
+  it('says what the badge really shows: the commits number, or "view report"', async () => {
+    renderReady();
+    await reportReady();
+    const share = screen.getByRole('region', { name: 'Share' });
+    expect(share).toHaveTextContent('The badge shows the commits number, rounded down (for example "12% AI-declared")');
+    expect(share).toHaveTextContent('or "view report" when the repo is too big to work out on the server');
+    expect(share).toHaveTextContent('It always links to this report.');
+    expect(share).not.toHaveTextContent('never shows a number');
+  });
+
   it('stays outside the tabs', async () => {
     renderReady();
     await reportReady();

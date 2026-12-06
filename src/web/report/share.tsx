@@ -1,8 +1,12 @@
-/** Share: a link to this report and the Markdown for a README badge. */
+/**
+ * Share: a link to this report and the Markdown for a README badge.
+ * The badge is served by the Worker (/badge/:owner/:repo, see src/worker/badge.ts) and drawn by
+ * shields.io. The Worker works the number out itself; nothing here sends it a number.
+ */
 import { useState } from 'preact/hooks';
 import { badgePath, reportPath, type RepoRef } from '../../engine/repo';
 
-/** Markdown for the number-free README badge (served by /badge, rendered by shields.io). */
+/** Markdown for the README badge (served by /badge, rendered by shields.io), linking to the report. */
 export function badgeMarkdown(repo: RepoRef, origin: string): string {
   const endpoint = `${origin}${badgePath(repo)}`;
   return `[![Byline report](https://img.shields.io/endpoint?url=${encodeURIComponent(endpoint)})](${origin}${reportPath(repo)})`;
@@ -48,7 +52,10 @@ export function ShareSection({ repo, origin }: ShareSectionProps) {
       <h2 id="share-title">Share</h2>
       <CopyField id="share-link" label="Link to this report" value={`${origin}${reportPath(repo)}`} />
       <CopyField id="badge-markdown" label="README badge (Markdown)" value={badgeMarkdown(repo, origin)} />
-      <p class="muted">The badge shows &quot;view report&quot; and links here. It never shows a number by itself.</p>
+      <p class="muted">
+        The badge shows the commits number, rounded down (for example &quot;12% AI-declared&quot;), or &quot;view
+        report&quot; when the repo is too big to work out on the server. It always links to this report.
+      </p>
     </section>
   );
 }
