@@ -32,8 +32,8 @@ export function QuestionsTab({ report }: { report: Report }) {
         Questions to ask
       </h2>
       <p class="note tabnote">
-        For reviewers, teachers and interviewers: <strong>prompts for a conversation, not verdicts.</strong> Using AI
-        tools is not wrong, and these questions assume nothing about any person.
+        For reviewers, teachers and interviewers: <strong>prompts for a conversation</strong> about how the work was
+        done.
       </p>
       {report.questions.length === 0 ? (
         <p class="muted">

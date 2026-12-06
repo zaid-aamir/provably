@@ -9,6 +9,7 @@
  *
  * Read the "WHY" notes before changing a shape: several look odd on purpose.
  */
+import type { Estimate } from './estimate';
 
 /* ========================================================================================
  * Caps and budget (CLAUDE.md: free plan = 50 subrequests and 10 ms CPU per Worker request)
@@ -59,7 +60,7 @@ export const SCAN_CAPS = {
 /** Bump when ScanData changes shape. Cached KV entries with another version are ignored. */
 export const SCAN_SCHEMA_VERSION = 1;
 /** Bump when Report changes shape. */
-export const REPORT_SCHEMA_VERSION = 1;
+export const REPORT_SCHEMA_VERSION = 2;
 
 /* ========================================================================================
  * ScanData: GET /api/scan?repo=owner/name  ->  200 application/json
@@ -432,15 +433,15 @@ export interface ApiError {
 
 /**
  * shields.io "endpoint" badge JSON (https://shields.io/badges/endpoint-badge), served by
- * GET /badge/:owner/:repo, e.g. {schemaVersion: 1, label: "provably", message: "40% AI-declared"}.
+ * GET /badge/:owner/:repo, e.g. {schemaVersion: 1, label: "provably", message: "likely AI-built"}.
  *
- * DECISION (badge numbers, revised at the owner's request): the badge shows the commits headline
- * `percentFloor` ("X% AI-declared"; "<1% AI-declared" when declared > 0 but X rounds to 0).
- *  - The number is computed by the Worker from a scan it fetched and cached itself, never from
- *    anything a client sends (a browser-posted number could be faked).
+ * DECISION (badge, revised at the owner's request): the badge shows the estimate's verdict
+ * ("likely AI-built", "partly AI-built", "likely human-built").
+ *  - The verdict is computed by the Worker from a scan it fetched and cached itself, never from
+ *    anything a client sends (a browser-posted result could be faked).
  *  - CPU: analyze() runs in the Worker only on a cached scan under BADGE_CACHE.maxAnalyzeBytes
  *    (src/worker/env.ts); bigger scans get "view report". The result is cached in KV as
- *    "badge:v1:<owner/repo lowercase>" for 24 h, so the engine runs at most once a day per repo.
+ *    "badge:v2:<owner/repo lowercase>" for 24 h, so the engine runs at most once a day per repo.
  *  - No cached scan yet: the Worker starts a scan in the background and answers a short-lived
  *    "scanning…" badge. Errors give an `isError` badge.
  *  - The badge links to the live Provably report, which is the proof.
@@ -459,18 +460,21 @@ export interface ShieldsEndpointBadge {
  * ======================================================================================== */
 
 /**
- * Core rule: never blend proof and suspicion into one number.
- *  - Headlines count only tier A/B items in `evidence`, through each item's `counts` field.
- *  - Repo-level config files (CLAUDE.md, ...) live in `repoEvidence` and NEVER change a %.
- *  - Tier C (unverified agents) and patterns never change a percentage.
- *  - There is no per-person verdict field and no blended score. Do not add one.
+ * Two kinds of result, kept apart:
+ *  - `estimate` (the headline of the page): the chance that 30%+ of the repo was built with AI,
+ *    a verdict and its top reasons, from patterns plus proof (see ./estimate).
+ *  - The declared-AI headlines (proof): count only tier A/B items in `evidence`, through each
+ *    item's `counts` field. Config files, tier C agents and patterns never change these %.
+ *  - There is no per-person verdict field. Do not add one.
  *  - Human emails never appear anywhere in a Report. A snippet may show only the AI identity
  *    or text that matched; titles must have email-like text redacted.
  */
 export interface Report {
   schemaVersion: number;
   repo: ReportRepo;
-  /** Two separate headlines; the UI always says which one it shows and its sample size. */
+  /** The AI estimate: verdict, chance and the reasons behind it. */
+  estimate: Estimate;
+  /** Two separate proof headlines; the UI always says which one it shows and its sample size. */
   headline: {
     commits: Headline;
     prs: Headline;
@@ -496,7 +500,7 @@ export interface Report {
   series: CommitSeries;
   /** "Questions to ask" for reviewers: prompts, never accusations. */
   questions: Question[];
-  /** What this report cannot see (always includes the "undeclared AI use is invisible" note). */
+  /** Facts about the scan: sample sizes, partial data, repo facts. */
   notes: Note[];
   /** Where the data came from. */
   source: {
@@ -780,7 +784,7 @@ export interface Question {
 
 export interface Note {
   id: string;
-  kind: 'cannot-detect' | 'sample' | 'partial-data' | 'repo';
+  kind: 'sample' | 'partial-data' | 'repo';
   text: string;
   url?: GitHubUrl;
 }

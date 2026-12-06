@@ -170,7 +170,7 @@ export function CommitChart({ series }: { series: CommitSeries }) {
             <span class="chart-swatch chart-swatch--declared" aria-hidden="true" /> Commits with declared AI use
           </li>
           <li>
-            <span class="chart-swatch chart-swatch--total" aria-hidden="true" /> No declaration found (not proof of anything)
+            <span class="chart-swatch chart-swatch--total" aria-hidden="true" /> Other commits
           </li>
           {covered > 0 && (
             <li>

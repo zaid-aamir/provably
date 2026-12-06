@@ -52,10 +52,10 @@ describe('forbidden wording', () => {
     for (const report of variants) {
       const fetchImpl = fetchReturning(() => jsonResponse(sampleScan()));
       const { unmount } = render(<ReportPage repo={{ owner: 'a', name: 'b' }} fetchImpl={fetchImpl} analyze={() => report} />);
-      await screen.findByRole('heading', { level: 2, name: 'Declared AI use' });
+      await screen.findByRole('heading', { level: 2, name: 'Proof we found' });
       // The tabs that are not open are hidden, not removed: their text is checked from the start.
       const text = allText();
-      for (const inATab of ['Evidence (', 'Patterns (not counted)', 'Commits over time', 'Questions to ask', 'About this scan', 'Data fetched from GitHub']) {
+      for (const inATab of ['Evidence (', 'Patterns', 'Commits over time', 'Questions to ask', 'About this scan', 'Data fetched from GitHub']) {
         expect(text).toContain(inATab);
       }
       expect(text).not.toMatch(FORBIDDEN_WORDING);
@@ -76,7 +76,7 @@ describe('forbidden wording', () => {
     report.patterns[0] = { ...report.patterns[0]!, description: 'This history looks AI-generated.' };
     const fetchImpl = fetchReturning(() => jsonResponse(sampleScan()));
     render(<ReportPage repo={{ owner: 'a', name: 'b' }} fetchImpl={fetchImpl} analyze={() => report} />);
-    await screen.findByRole('heading', { level: 2, name: 'Declared AI use' });
+    await screen.findByRole('heading', { level: 2, name: 'Proof we found' });
     expect(screen.getByRole('tab', { name: 'Patterns' })).toHaveAttribute('aria-selected', 'false');
     expect(screen.queryByText('This history looks AI-generated.')).not.toBeVisible();
     expect(allText()).toMatch(FORBIDDEN_WORDING);

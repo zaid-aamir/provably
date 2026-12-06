@@ -11,7 +11,7 @@ import axe from 'axe-core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Headline } from '../../src/engine/types';
 import { formatDateRange, readingSentence, sampleText, spanRange, timeAgo } from '../../src/web/report/format';
-import { CANNOT_DETECT_TEXT, badgeMarkdown } from '../../src/web/report/report-view';
+import { badgeMarkdown } from '../../src/web/report/report-view';
 import {
   FORBIDDEN_WORDING,
   ORIGIN,
@@ -24,6 +24,7 @@ import {
   reportReady,
   sampleReport,
   summaryCard,
+  verdictCard,
 } from './helpers';
 
 const REPORT_URL = 'https://provably.example/example-org/widget';
@@ -195,11 +196,11 @@ describe('ReportPage: share and badge', () => {
     expect(badge.selectionEnd).toBe(BADGE_MARKDOWN.length);
   });
 
-  it('says what the badge really shows: the commits number, or "view report"', async () => {
+  it('says what the badge really shows: the verdict, or "view report"', async () => {
     renderReady();
     await reportReady();
     const panel = openBadgePanel();
-    expect(panel).toHaveTextContent('The badge shows the commits number, rounded down (for example "12% AI-declared")');
+    expect(panel).toHaveTextContent('The badge shows the verdict (for example "likely AI-built")');
     expect(panel).toHaveTextContent('or "view report" when the repo is too big to work out on the server');
     expect(panel).toHaveTextContent('It always links to this report.');
     expect(panel).not.toHaveTextContent('never shows a number');
@@ -218,12 +219,12 @@ describe('ReportPage: summary', () => {
     renderReady();
     await reportReady();
     const commits = screen.getByRole('region', { name: 'Of commits' });
-    expect(commits.querySelector('.reading__figure')).toHaveTextContent(/^at least 50%$/);
+    expect(commits.querySelector('.reading__figure')).toHaveTextContent(/^50%$/);
     expect(commits).toHaveTextContent('declared AI use in commits');
     expect(commits).toHaveTextContent('3 of all 6 · 1 Oct – 30 Nov 2026');
 
     const prs = screen.getByRole('region', { name: 'Of merged pull requests' });
-    expect(prs.querySelector('.reading__figure')).toHaveTextContent(/^at least 66%$/);
+    expect(prs.querySelector('.reading__figure')).toHaveTextContent(/^66%$/);
     expect(prs).toHaveTextContent('declared AI use in merged pull requests');
     expect(prs).toHaveTextContent('2 of all 3 · 10 Nov – 30 Nov 2026');
   });
@@ -235,7 +236,7 @@ describe('ReportPage: summary', () => {
     expect(summary).toBe(summaryCard());
     expect(summary).toHaveClass('summary', 'on-slate');
     const readings = within(summary).getAllByRole('region', { name: /^Of / });
-    expect(readings.map((r) => within(r).getByRole('heading', { level: 3 }).textContent)).toEqual([
+    expect(readings.map((r) => within(r).getByRole('heading', { level: 4 }).textContent)).toEqual([
       'Of merged pull requests',
       'Of commits',
     ]);
@@ -247,31 +248,30 @@ describe('ReportPage: summary', () => {
     }
   });
 
-  it('draws a meter as wide as the figure, and labels the rest as unknown', async () => {
+  it('draws a meter as wide as the figure, the rest dashed', async () => {
     renderReady();
     await reportReady();
     const commits = screen.getByRole('region', { name: 'Of commits' });
     const meter = commits.querySelector<HTMLElement>('.meter')!;
     expect(meter.style.getPropertyValue('--v')).toBe('0.5');
     expect(meter.querySelector('.meter__fill')).not.toBeNull();
-    // The drawing is decoration; the words say what the dashed part means.
+    // The drawing is decoration: the figure above it says the number.
     expect(meter.querySelector('.meter__track')).toHaveAttribute('aria-hidden', 'true');
-    expect(within(meter).getByText('Not declared, so unknown')).toBeVisible();
+    expect(meter.querySelector('.meter__dash')).not.toBeNull();
 
     const prs = screen.getByRole('region', { name: 'Of merged pull requests' });
     expect(prs.querySelector<HTMLElement>('.meter')!.style.getPropertyValue('--v')).toBe('0.66');
   });
 
-  it('has no "unknown" part on the meter when every item carries a declaration', async () => {
+  it('has no dashed part on the meter when every item carries a declaration', async () => {
     const report = sampleReport();
     report.headline.prs = { ...report.headline.prs, declared: 3, percentFloor: 100 };
     renderReady(report);
     await reportReady();
     const prs = screen.getByRole('region', { name: 'Of merged pull requests' });
-    expect(prs.querySelector('.reading__figure')).toHaveTextContent(/^at least 100%$/);
+    expect(prs.querySelector('.reading__figure')).toHaveTextContent(/^100%$/);
     expect(prs.querySelector<HTMLElement>('.meter')!.style.getPropertyValue('--v')).toBe('1');
     expect(prs.querySelector('.meter__dash')).toBeNull();
-    expect(prs).not.toHaveTextContent('Not declared, so unknown');
   });
 
   it('says "of the latest N" with thousands separators when only the latest items were checked', async () => {
@@ -288,7 +288,7 @@ describe('ReportPage: summary', () => {
     // Something was found, so the meter shows a small blush mark.
     expect(commits.querySelector('.meter__fill')).not.toBeNull();
     const prs = screen.getByRole('region', { name: 'Of merged pull requests' });
-    expect(prs.querySelector('.reading__figure')).toHaveTextContent(/^at least 31%$/);
+    expect(prs.querySelector('.reading__figure')).toHaveTextContent(/^31%$/);
     expect(prs).toHaveTextContent('62 of the latest 200');
   });
 
@@ -313,9 +313,9 @@ describe('ReportPage: summary', () => {
     expect(commits).toHaveTextContent('0 of all 6');
     expect(commits).not.toHaveTextContent('0%');
     expect(commits).not.toHaveTextContent('at least');
-    // Nothing declared: no blush on the meter, all of it unknown.
+    // Nothing declared: no blush on the meter.
     expect(commits.querySelector('.meter__fill')).toBeNull();
-    expect(commits).toHaveTextContent('Not declared, so unknown');
+    expect(commits.querySelector('.meter__dash')).not.toBeNull();
 
     const prs = screen.getByRole('region', { name: 'Of merged pull requests' });
     expect(prs.querySelector('.reading__figure')).toHaveTextContent(/^No data$/);
@@ -379,12 +379,13 @@ describe('ReportPage: summary', () => {
     expect(within(credit).queryByRole('link')).toBeNull();
   });
 
-  it('links the AI tool config files and says they are not counted', async () => {
+  it('links the AI tool config files', async () => {
     const report = sampleReport();
     renderReady(report);
     await reportReady();
     const credit = creditValue('Also in the repo');
-    expect(credit).toHaveTextContent('CLAUDE.md, .github/copilot-instructions.md. Shown, not counted.');
+    expect(credit).toHaveTextContent('CLAUDE.md, .github/copilot-instructions.md');
+    expect(credit).not.toHaveTextContent('not counted');
     expect(within(credit).getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(report.repoEvidence.map((e) => e.url));
   });
 
@@ -398,72 +399,16 @@ describe('ReportPage: summary', () => {
   });
 });
 
-describe("ReportPage: what this can't detect", () => {
-  const cantNote = () => screen.getByRole('complementary', { name: "What this can't detect" });
-
-  it('always shows the note, even without engine notes', async () => {
-    const report = sampleReport();
-    report.notes = [];
-    renderReady(report);
-    await reportReady();
-    const note = cantNote();
-    expect(note).toHaveTextContent('AI use that nobody declared');
-    for (const text of CANNOT_DETECT_TEXT) expect(note).toHaveTextContent(text);
-    expect(note).toHaveTextContent('So the real amount of AI use may be higher than shown.');
-    expect(within(note).getByRole('link', { name: 'How Provably works' })).toHaveAttribute('href', '/about');
-    // The first point is the sentence everyone sees; the other two are in the list.
-    expect(note.querySelector('.cant__main')).toHaveTextContent(CANNOT_DETECT_TEXT[0]!);
-    expect(Array.from(note.querySelectorAll('li')).map((li) => li.textContent?.trim())).toEqual(CANNOT_DETECT_TEXT.slice(1));
-    expect(note.querySelector('summary')).toHaveTextContent("2 more things this can't detect");
-  });
-
-  it("shows the engine's own note first, then the fixed ones", async () => {
+describe('ReportPage: the verdict stays in view', () => {
+  it('sits outside the tabs, whatever tab is open', async () => {
     renderReady();
     await reportReady();
-    const note = cantNote();
-    const main = note.querySelector('.cant__main')!;
-    expect(main).toHaveTextContent('Undeclared AI use leaves no trace in commits or pull requests');
-    expect(main).toHaveTextContent('So the real amount of AI use may be higher than shown.');
-    expect(main).toBeVisible();
-    const items = Array.from(note.querySelectorAll('li'));
-    expect(items).toHaveLength(2);
-    expect(items[0]).toHaveTextContent(CANNOT_DETECT_TEXT[1]!);
-    expect(items[1]).toHaveTextContent(CANNOT_DETECT_TEXT[2]!);
-    // The engine said the first point itself, so the fixed first sentence is not repeated.
-    expect(note).not.toHaveTextContent('AI use that nobody declared');
-  });
-
-  it('links to the source of an engine note, only when it is on GitHub', async () => {
-    const report = sampleReport();
-    report.notes = [
-      { id: 'n1', kind: 'cannot-detect', text: 'First point.', url: 'https://github.com/example-org/widget/commits/main' },
-      { id: 'n2', kind: 'cannot-detect', text: 'Second point.', url: 'https://example.com/elsewhere' as never },
-    ];
-    renderReady(report);
-    await reportReady();
-    const note = cantNote();
-    const sources = within(note).getAllByRole('link', { name: 'Source' });
-    expect(sources).toHaveLength(1);
-    expect(sources[0]).toHaveAttribute('href', 'https://github.com/example-org/widget/commits/main');
-    expect(note.querySelector('summary')).toHaveTextContent("3 more things this can't detect");
-    expect(Array.from(note.querySelectorAll('li')).map((li) => li.textContent?.trim())).toEqual([
-      'Second point.',
-      ...CANNOT_DETECT_TEXT.slice(1),
-    ]);
-  });
-
-  it('stays visible, outside the tabs, whatever tab is open', async () => {
-    renderReady();
-    await reportReady();
-    const note = cantNote();
-    expect(note.closest('[role="tabpanel"]')).toBeNull();
-    // Tucked under the summary card: it comes straight after it.
-    expect(summaryCard().nextElementSibling).toBe(note);
+    const card = verdictCard();
+    expect(card.closest('[role="tabpanel"]')).toBeNull();
     for (const name of [/^Evidence/, /^Patterns/, /^Questions/, /^About this scan/]) {
       openTab(name);
       expect(screen.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true');
-      expect(cantNote()).toBe(note);
-      expect(note).toBeVisible();
+      expect(verdictCard()).toBe(card);
     }
   });
 });
@@ -538,8 +483,8 @@ describe('ReportPage: evidence tab', () => {
     // A commit inside a pull request.
     expect(items[4]!).toHaveTextContent('Pull request #2: Fix pagination (commit b000000)');
     expect(items[4]!).toHaveTextContent('Commit inside a pull request.');
-    // Outside the sample: shown, but says it does not count.
-    expect(items[5]!).toHaveTextContent('Not counted: outside the commits and pull requests checked');
+    // Outside the sample: shown, and says so.
+    expect(items[5]!).toHaveTextContent('Outside the commits and pull requests checked');
   });
 
   it('says so when there is no evidence', async () => {
@@ -585,18 +530,18 @@ describe('ReportPage: evidence tab', () => {
     expect(document.getElementById('squashtrace-help')).toBeNull();
   });
 
-  it('shows repo config files as not counted, each with a link', async () => {
+  it('shows repo config files as raising the estimate, each with a link', async () => {
     const report = sampleReport();
     renderReady(report);
     await reportReady();
-    const files = screen.getByRole('region', { name: 'AI tool config files (shown, not counted)' });
+    const files = screen.getByRole('region', { name: 'AI tool config files' });
     expect(reportPanel('evidence')).toContainElement(files);
     // After the evidence list, as a block of its own.
     expect(evidenceSection().compareDocumentPosition(files) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(evidenceSection()).not.toContainElement(files);
     expect(files).toHaveTextContent('CLAUDE.md');
     expect(files).toHaveTextContent('.github/copilot-instructions.md');
-    expect(files).toHaveTextContent('never change a number');
+    expect(files).toHaveTextContent('they raise the AI estimate');
     const links = within(files).getAllByRole('link');
     expect(links).toHaveLength(2);
     for (const l of links) expect(l.getAttribute('href')).toMatch(/^https:\/\/github\.com\/example-org\/widget\/blob\//);
@@ -613,7 +558,7 @@ describe('ReportPage: evidence tab', () => {
     report.repoEvidence = [];
     renderReady(report);
     await reportReady();
-    const files = screen.getByRole('region', { name: 'AI tool config files (shown, not counted)' });
+    const files = screen.getByRole('region', { name: 'AI tool config files' });
     expect(files).toHaveTextContent('No AI tool config files');
     expect(within(files).queryByRole('link')).toBeNull();
   });

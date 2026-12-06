@@ -16,3 +16,7 @@ coverage/
 
 # Working screenshots from `npm run screenshots` (the kept ones live in docs/screenshots/)
 .screenshots/
+
+# Tuning data for the AI estimate (scripts/estimate/)
+.cache/
+.cache-collect.log

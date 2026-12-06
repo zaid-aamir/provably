@@ -1,10 +1,10 @@
 /**
  * The finished report (analyze() output): the frame only. In order:
  *   page head (repo name, "Get badge", "Share report"; the badge panel opens under it)
- *   -> summary (the two numbers) -> what this can't detect
+ *   -> the verdict card (the AI estimate: verdict, chance, why we think so)
+ *   -> "Proof we found": the declared-AI numbers (summary card)
  *   -> tabs: Evidence | Patterns | Questions to ask | About this scan.
- * Proof (tier A/B: summary, Evidence tab) and suspicion (Patterns tab, tier C) never share a
- * section or a number. The "can't detect" note sits outside the tabs so it is always visible.
+ * The declared-AI numbers count proof only (tier A/B); the estimate is shown apart from them.
  *
  * This component owns which tab is open, the address hash and "reveal": taking the visitor to
  * one item in whichever tab holds it (see reveal.tsx).
@@ -15,7 +15,6 @@ import { useCallback, useLayoutEffect, useMemo, useState } from 'preact/hooks';
 import type { RepoRef } from '../../engine/repo';
 import type { CacheStatus, Report } from '../../engine/types';
 import { TabPanel, Tabs, type TabDef } from '../ui/tabs';
-import { CannotDetectNote } from './cannot-detect';
 import { EvidenceTab } from './evidence-tab';
 import { PatternsTab } from './patterns-tab';
 import { QuestionsTab } from './questions-tab';
@@ -31,8 +30,8 @@ import {
 } from './reveal';
 import { ScanTab } from './scan-tab';
 import { SummaryCard } from './summary-card';
+import { VerdictCard } from './verdict-card';
 
-export { CANNOT_DETECT_TEXT } from './cannot-detect';
 export { badgeMarkdown } from './share';
 
 export interface ReportViewProps {
@@ -137,8 +136,14 @@ export function ReportView({ report, requested, cache, origin }: ReportViewProps
     <RevealContext.Provider value={revealApi}>
       <div class="report">
         <ReportHeader report={report} requested={requested} origin={siteOrigin} />
-        <SummaryCard report={report} />
-        <CannotDetectNote report={report} />
+        <VerdictCard estimate={report.estimate} />
+        <section class="proof" aria-labelledby="proof-title">
+          <h2 id="proof-title" class="proof__title">
+            Proof we found
+          </h2>
+          <p class="proof__lede">Declared AI use on the record, every item linked to GitHub.</p>
+          <SummaryCard report={report} />
+        </section>
 
         <Tabs label="Report sections" idBase={TABS_ID_BASE} tabs={tabs} active={active} onChange={pickTab} />
         <TabPanel idBase={TABS_ID_BASE} id="evidence" active={active}>

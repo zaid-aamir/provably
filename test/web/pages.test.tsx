@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/preact';
 import axe from 'axe-core';
 import { describe, expect, it } from 'vitest';
-import { AboutPage, SOURCE_REPO_URL, SQUASHTRACE_REPORT_URL } from '../../src/web/pages/about';
+import { AboutPage, SOURCE_REPO_URL, SQUASHTRACE_REPORT_URL, VALIDATION_URL } from '../../src/web/pages/about';
 import { PrivacyPage } from '../../src/web/pages/privacy';
 
 async function expectNoAxeViolations(container: Element) {
@@ -40,21 +40,25 @@ function expectSafeOutsideLinks() {
 }
 
 describe('AboutPage', () => {
-  it('explains how it works, the tiers, SquashTrace, the caps and what it cannot detect', async () => {
+  it('explains how it works, the estimate, how it was tuned, the tiers, SquashTrace and the caps', async () => {
     const { container } = render(<AboutPage />);
     expect(screen.getByRole('heading', { level: 1, name: 'About Provably' })).toBeInTheDocument();
-    for (const name of ['How it works', "What counts, and what doesn't", 'SquashTrace', 'Limits', "What Provably can't detect"]) {
+    for (const name of ['How it works', 'The AI estimate', 'How it was tuned', 'The proof', 'SquashTrace', 'What a scan reads']) {
       expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
     }
     const text = container.textContent ?? '';
-    expect(text).toContain('Your browser does the detection');
+    expect(text).toContain('Your browser works out the verdict');
+    expect(text).toContain('logistic regression');
+    expect(text).toContain('Likely AI-built: a chance of 70% or more.');
+    expect(text).toContain('Partly AI-built: 40% to 70%.');
+    expect(text).toContain('Likely human-built: under 40%.');
     expect(text).toContain('server function on Cloudflare Pages');
     expect(text).toContain('Tier A');
     expect(text).toContain('Tier B');
     expect(text).toContain('Tier C');
     expect(text).toContain('latest 500 commits');
     expect(text).toContain('latest 200 merged pull requests');
-    expect(text).toContain('Undeclared AI use');
+    for (const phrase of [/can.t detect/i, /invisible/i, /may be higher/i, /not proof/i]) expect(text).not.toMatch(phrase);
     expect(screen.getByRole('link', { name: 'Read the SquashTrace research report' })).toHaveAttribute(
       'href',
       SQUASHTRACE_REPORT_URL,
@@ -69,26 +73,26 @@ describe('AboutPage', () => {
   });
 
   it('shows "How it works" as three numbered steps', () => {
-    render(<AboutPage />);
-    const steps = screen.getAllByRole('heading', { level: 3 });
+    const { container } = render(<AboutPage />);
+    const steps = Array.from(container.querySelectorAll<HTMLElement>('.article__step h3'));
     expect(steps.map((h) => h.textContent)).toEqual([
       'You enter a public repo',
       "Provably's server fetches public data from GitHub",
-      'Your browser does the detection',
+      'Your browser works out the verdict',
     ]);
     const list = steps[0]?.closest('ol');
     expect(list).not.toBeNull();
     expect(Array.from(list?.children ?? []).map((el) => el.tagName)).toEqual(['LI', 'LI', 'LI']);
   });
 
-  it('says for each tier whether it is counted', () => {
+  it('says for each tier whether it is counted or feeds the estimate', () => {
     const { container } = render(<AboutPage />);
     const terms = Array.from(container.querySelectorAll('dl.tiers dt'));
     const words = terms.map((dt) => [dt.querySelector('.tiers__name')?.textContent, dt.querySelector('.tag')?.textContent]);
     expect(words).toEqual([
       ["Tier A: the tool's own signature", 'Counted'],
       ['Tier B: a person declared it', 'Counted'],
-      ['Tier C: unverified agents', 'Not counted'],
+      ['Tier C: internal agents', 'In the estimate'],
     ]);
     // Each tier is led by its drawing, which is decoration: the words carry the meaning.
     for (const dt of terms) {
@@ -109,8 +113,8 @@ describe('AboutPage', () => {
   });
 
   it('keeps "What Provably can\'t detect" in a note and links out safely', () => {
-    const { container } = render(<AboutPage />);
-    expect(container.querySelector('.note')).toHaveTextContent('Undeclared AI use.');
+    render(<AboutPage />);
+    expect(screen.getByRole('link', { name: 'the tuning report' })).toHaveAttribute('href', VALIDATION_URL);
     expectSafeOutsideLinks();
     expect(screen.getByRole('link', { name: 'GitHub' })).toHaveAttribute('href', SOURCE_REPO_URL);
     expect(screen.getByRole('link', { name: 'privacy page' })).toHaveAttribute('href', '/privacy');
@@ -151,10 +155,10 @@ describe('PrivacyPage', () => {
     }
   });
 
-  it('describes the badge as it is: a number worked out by Provably, no personal data', () => {
+  it('describes the badge as it is: a verdict worked out by Provably, no personal data', () => {
     const { container } = render(<PrivacyPage />);
     const text = container.textContent ?? '';
-    expect(text).toContain('12% AI-declared');
+    expect(text).toContain(`the report's verdict (for example "likely AI-built")`);
     expect(text).toContain('up to 24 hours');
     expect(text).toContain('The badge contains no personal data.');
     expect(text).not.toContain('shows no number');

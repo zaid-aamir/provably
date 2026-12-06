@@ -1,7 +1,7 @@
 /**
  * analyze(scan) -> Report. Evidence, headlines, SquashTrace and crediting, following the rules
  * in ./types (EvidenceCounts, Evidence.squashTrace) and ./merge-style (classifyMerge).
- * Patterns, the chart series, questions and notes come from ./insights.
+ * Patterns, the chart series, questions and notes come from ./insights; the AI estimate from ./estimate.
  *
  * Pure and deterministic: same ScanData in, same Report out. No clock, no randomness.
  */
@@ -11,6 +11,7 @@ import { clip, detectCommit, detectPrAuthor, detectPrDescription, redactEmails, 
 import { commitUrl, prCommitUrl, prUrl, repoUrl } from './github-urls';
 import { buildNotes, buildPatterns, buildQuestions, buildSeries } from './insights';
 import { classifyMerge, type MergeStyle } from './merge-style';
+import { estimate } from './estimate';
 import type { RepoRef } from './repo';
 import {
   DECLARED_TOOL,
@@ -279,6 +280,7 @@ export function analyze(scan: ScanData): Report {
   const series = buildSeries(scan, evidence);
   const patterns = buildPatterns(scan, unverifiedItems);
   const renamed = scan.requested.toLowerCase() !== repo.nameWithOwner.toLowerCase();
+  const headlines = { commits: headline('commit'), prs: headline('pr') };
 
   return {
     schemaVersion: REPORT_SCHEMA_VERSION,
@@ -294,7 +296,8 @@ export function analyze(scan: ScanData): Report {
       createdAt: repo.createdAt,
       pushedAt: repo.pushedAt,
     },
-    headline: { commits: headline('commit'), prs: headline('pr') },
+    headline: headlines,
+    estimate: estimate({ scan, report: { headline: headlines, repoEvidence, unverified: unverifiedItems, patterns } }),
     evidence,
     repoEvidence,
     unverified: unverifiedItems,

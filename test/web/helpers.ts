@@ -55,9 +55,15 @@ export function renderReady(report: Report = sampleReport(), headers: Record<str
   return { ...utils, fetchImpl, analyze };
 }
 
-/** Wait for the finished report. (The summary sits outside the tabs, so it is always there.) */
+/** Wait for the finished report. (The verdict sits outside the tabs, so it is always there.) */
 export async function reportReady(): Promise<HTMLElement> {
-  return screen.findByRole('heading', { level: 2, name: 'Declared AI use' });
+  await screen.findByRole('heading', { level: 2, name: 'Proof we found' });
+  return screen.getByRole('heading', { level: 3, name: 'Declared AI use' });
+}
+
+/** The verdict card: the AI estimate at the top of the report. */
+export function verdictCard(): HTMLElement {
+  return screen.getByRole('region', { name: /^Likely AI-built$|^Partly AI-built$|^Likely human-built$/ });
 }
 
 /**

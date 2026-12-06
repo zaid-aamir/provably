@@ -1,5 +1,11 @@
 # Provably
 
+> **Update, 2026-12-07: the main result is now an AI estimate.** Each report leads with a verdict (Likely AI-built,
+> Partly AI-built, Likely human-built) and the chance that 30% or more of the repo was built with AI, with its top
+> reasons, from patterns plus proof (`src/engine/estimate.ts`, tuning results in `docs/estimate-validation.md`).
+> The declared-AI numbers below remain, as the proof under the verdict. The badge shows the verdict.
+> Parts of this one-pager describe the earlier "declared only" version.
+
 > Paste a public GitHub repo link and see how much of it is *declared* AI work,
 > with every claim linked to its proof.
 
@@ -30,7 +36,7 @@ toward the percentage.
 
 For hiring reviewers, a "Questions to ask" panel turns patterns into interview
 prompts rather than verdicts. In week 3, a maintainer badge
-(`provably · 40% AI-declared`) served as a shields.io endpoint doubles as
+(now `provably · likely AI-built`) served as a shields.io endpoint doubles as
 distribution.
 
 **Core rule:** never blend proof and suspicion into one number.

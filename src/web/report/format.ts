@@ -1,6 +1,6 @@
 /**
  * Formatting and wording helpers for the report. All wording follows CLAUDE.md:
- * "at least X% declared AI use", always say what the % is of and the sample size,
+ * "X% declared AI use", always say what the % is of and the sample size,
  * never imply the rest is anyone's own work.
  */
 import type { EvidenceKind, EvidenceSource, Headline, ScanWarningCode, Tier } from '../../engine/types';
@@ -47,7 +47,7 @@ export type HeadlineKind = 'commits' | 'prs';
 
 /**
  * The big figure and the words after it:
- *   { figure: "At least 50%", rest: "declared AI use" }
+ *   { figure: "50%",          rest: "declared AI use" }
  *   { figure: "Under 1%",     rest: "declared AI use" }   (some found, floor is 0)
  *   { figure: "None",         rest: "declared AI use found" }
  *   { figure: "No data",      rest: "" }                  (empty sample)
@@ -55,8 +55,8 @@ export type HeadlineKind = 'commits' | 'prs';
 export function headlineFigure(h: Headline): { figure: string; rest: string } {
   if (h.percentFloor === null) return { figure: 'No data', rest: '' };
   if (h.declared === 0) return { figure: 'None', rest: 'declared AI use found' };
-  if (h.percentFloor === 0) return { figure: 'Under 1%', rest: 'declared AI use (at least one item)' };
-  return { figure: `At least ${h.percentFloor}%`, rest: 'declared AI use' };
+  if (h.percentFloor === 0) return { figure: 'Under 1%', rest: 'declared AI use' };
+  return { figure: `${h.percentFloor}%`, rest: 'declared AI use' };
 }
 
 /** What the % is OF, in words: "commits", "merged pull requests". */
@@ -160,7 +160,7 @@ export function sampleText(h: Headline): string {
 
 /**
  * The line under the big figure, which says what the figure is a % of:
- *   "declared AI use in merged pull requests"   under "at least 31%" and "Under 1%"
+ *   "declared AI use in merged pull requests"   under "31%" and "Under 1%"
  *   "declared AI use found in commits"          under "None"
  *   "There were no commits to check."           under "No data"
  */
@@ -187,7 +187,7 @@ export function totalSentence(kind: HeadlineKind, h: Headline): string {
 export const TIER_LABEL: Record<Tier, string> = {
   A: "Tier A: the tool's own signature",
   B: 'Tier B: a person declared it',
-  C: 'Tier C: unverified, not counted',
+  C: 'Tier C: an internal agent',
 };
 
 export const TIER_SHORT: Record<Tier, string> = { A: 'Tier A', B: 'Tier B', C: 'Tier C' };

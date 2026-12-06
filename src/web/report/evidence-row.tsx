@@ -6,7 +6,7 @@
  * A row hangs on the branch line by its node (docs/design.md, the drawing language):
  *   solid dot                  found on the main branch
  *   hollow ring + side branch  found only in pull request data (SquashTrace)
- *   dashed ring                tier C: cannot be verified, never counted
+ *   dashed ring                tier C: an internal agent (adds to the estimate, not to the %)
  * The line itself is drawn by the list (".evidence" in styles/report.css).
  */
 import { isGitHubUrl } from '../../engine/github-urls';
@@ -54,13 +54,13 @@ export function subjectText(e: Evidence): string {
 }
 
 export function countsText(e: Evidence): string {
-  if (e.tier === 'C') return 'Not counted (cannot be verified)';
+  if (e.tier === 'C') return 'Internal agent: adds to the estimate';
   const c = e.counts.commit !== null;
   const p = e.counts.pr !== null;
   if (c && p) return 'Counted in both numbers';
   if (c) return 'Counted in the commits number';
   if (p) return 'Counted in the pull requests number';
-  return 'Not counted: outside the commits and pull requests checked';
+  return 'Outside the commits and pull requests checked';
 }
 
 function nodeKind(e: Evidence): RailNodeKind {

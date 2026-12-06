@@ -1,9 +1,10 @@
 /**
  * Everything in a Report that is NOT proof: the commits-over-time series, Patterns, "questions
- * to ask" and the "what this can't detect" notes. None of it changes a percentage.
+ * to ask" and the scan notes. None of it changes a declared percentage (patterns feed the
+ * estimate through ./estimate instead).
  *
- * Wording rules (CLAUDE.md): describe commits, PRs and time windows, never people; offer
- * innocent explanations; questions are about the work and the process, never accusations.
+ * Wording rules (CLAUDE.md): describe commits, PRs and time windows, never people; questions are
+ * about the work and the process, never accusations.
  * Pure and deterministic: dates come only from ScanData.
  */
 import { commitUrl, commitsUrl, compareUrl, prUrl, repoUrl } from './github-urls';
@@ -190,9 +191,7 @@ function burstPattern(scan: ScanData): Pattern | null {
     title: 'Bursts of commits in short time windows',
     description:
       `${plural(bursts.length, 'window')} of ${String(h)} hours or less ${bursts.length === 1 ? 'holds' : 'each hold'} ` +
-      `${String(min)} or more commits (the largest holds ${String(biggest)}). This can come from work prepared ` +
-      'elsewhere and committed at once, a rebase or history import, or simply a focused working session. ' +
-      'It does not change the percentage.',
+      `${String(min)} or more commits (the largest holds ${String(biggest)}). Fast, bursty commits feed the AI estimate.`,
     data: [
       { label: 'Bursts', value: bursts.length },
       { label: 'Largest burst (commits)', value: biggest },
@@ -224,9 +223,7 @@ function singleDropPattern(scan: ScanData): Pattern | null {
     title: 'Most of the code arrived in one commit',
     description:
       `One commit added ${String(pct)}% of all lines added in this history ` +
-      `(${String(top.additions ?? 0)} of ${String(total)}). Code moved in from another repository, ` +
-      'a project template, or work squashed before the first push looks the same. ' +
-      'It does not change the percentage.',
+      `(${String(top.additions ?? 0)} of ${String(total)}).`,
     data: [
       { label: 'Lines added by that commit', value: top.additions ?? 0 },
       { label: 'Lines added in the whole history', value: total },
@@ -250,9 +247,7 @@ function largeFirstCommitPattern(scan: ScanData): Pattern | null {
     kind: 'large-first-commit',
     title: 'The first commit is very large',
     description:
-      `The first commit added ${String(root.additions)} lines ${filesText}. Projects imported from ` +
-      'another system, generated scaffolding, or code written before the repository was created look ' +
-      'the same. It does not change the percentage.',
+      `The first commit added ${String(root.additions)} lines ${filesText}.`,
     data: [
       { label: 'Lines added', value: root.additions },
       { label: 'Files changed', value: typeof files === 'number' ? files : 'unknown' },
@@ -271,7 +266,7 @@ function shortHistoryPattern(scan: ScanData): Pattern | null {
     title: 'Very short history',
     description:
       `The default branch has only ${plural(total, 'commit')}. A short history shows little about how ` +
-      'the code was built: it may be new, or developed somewhere else first. It does not change the percentage.',
+      'the code was built.',
     data: [{ label: 'Commits', value: total }],
     links: [{ label: 'Commit history', url: historyUrl(scan) }],
   };
@@ -296,8 +291,7 @@ function agentBranchPattern(scan: ScanData): Pattern | null {
     title: 'Pull requests from agent-style branch names',
     description:
       `${plural(hits.length, 'merged pull request')} came from ${hits.length === 1 ? 'a branch' : 'branches'} named the way AI agents name ` +
-      'theirs (for example "claude/…" or "copilot/…"). Anyone can pick such a name by hand, so this is a ' +
-      'hint, not proof. It does not change the percentage.',
+      'theirs (for example "claude/…" or "copilot/…").',
     data: [...byPrefix.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([label, value]) => ({ label, value })),
     links: l,
   };
@@ -320,8 +314,7 @@ function unverifiedPattern(unverified: readonly Evidence[]): Pattern | null {
     title: 'Possible agents that cannot be verified',
     description:
       `${plural(unverified.length, 'item')} mention automation that may be an AI agent, but there is no ` +
-      "public way to confirm what it is (for example an organisation's internal bot). They are listed " +
-      'here and never counted.',
+      "public way to confirm what it is (for example an organisation's internal bot).",
     data: [...byTool.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([label, value]) => ({ label, value })),
     links: l,
   };
@@ -396,7 +389,7 @@ export function buildQuestions(
 }
 
 /* ========================================================================================
- * Notes ("What this can't detect", sample size, partial data, repo facts)
+ * Notes (sample size, partial data, repo facts)
  * ======================================================================================== */
 
 const WARNING_TEXT: Readonly<Record<string, string>> = {
@@ -414,25 +407,7 @@ const WARNING_TEXT: Readonly<Record<string, string>> = {
 export function buildNotes(scan: ScanData, coverage: PrCoverage): Note[] {
   const ref = refOf(scan);
   const { repo, limits } = scan;
-  const notes: Note[] = [
-    {
-      id: 'note-undeclared',
-      kind: 'cannot-detect',
-      text:
-        'Undeclared AI use is invisible to Provably. A low or zero number means no declaration was found, ' +
-        'not that no AI was used.',
-    },
-    {
-      id: 'note-amount',
-      kind: 'cannot-detect',
-      text: 'A declaration shows that an AI tool was involved in a commit or pull request, not how much of it the tool wrote.',
-    },
-    {
-      id: 'note-editable',
-      kind: 'cannot-detect',
-      text: 'Commit authors, dates and messages can be edited before they are pushed. Provably reports what the public history says.',
-    },
-  ];
+  const notes: Note[] = [];
 
   const total = repo.totalCommits;
   notes.push({
@@ -513,7 +488,7 @@ export function buildNotes(scan: ScanData, coverage: PrCoverage): Note[] {
     notes.push({
       id: 'note-ai-notes',
       kind: 'repo',
-      text: 'This repository has Git AI notes (refs/notes/ai). Provably does not read them yet.',
+      text: 'This repository has Git AI notes (refs/notes/ai).',
     });
   }
   return notes;

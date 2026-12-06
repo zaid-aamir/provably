@@ -168,8 +168,9 @@ describe.each(FIXTURES)('analyze(%s)', (name, scan) => {
     }
   });
 
-  it('always carries the "undeclared AI use is invisible" note', () => {
-    expect(report.notes.some((n) => n.kind === 'cannot-detect' && /undeclared/i.test(n.text))).toBe(true);
+  it('carries scan facts as notes, and no disclaimer notes', () => {
+    expect(report.notes.some((n) => n.kind === 'sample')).toBe(true);
+    expect(report.notes.every((n) => !/undeclared|invisible|can.t (see|detect)/i.test(n.text))).toBe(true);
   });
 
   it('is deterministic, JSON-safe and does not change its input', () => {

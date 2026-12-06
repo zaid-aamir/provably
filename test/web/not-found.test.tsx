@@ -40,7 +40,7 @@ describe('NotFoundPage', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
-  it('offers the example repos, and says that Provably reads public repos only', () => {
+  it('offers the example repos', () => {
     render(<NotFoundPage />);
     expect(screen.getByText('Or try one of these')).toBeInTheDocument();
     expect(EXAMPLE_REPOS.length).toBeGreaterThan(0);
@@ -51,7 +51,6 @@ describe('NotFoundPage', () => {
     }
     // The main action and the chips are the only links.
     expect(screen.getAllByRole('link')).toHaveLength(EXAMPLE_REPOS.length + 1);
-    expect(screen.getByText('Provably reads public repos only. It never asks you to log in.')).toBeInTheDocument();
   });
 
   it('draws the branch line running out into an empty commit, as decoration', () => {

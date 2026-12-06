@@ -2,9 +2,9 @@
  * The finished report, from the page head to the Evidence tab (docs/design.md, "Report" 1 to 5):
  *   report/report-header.tsx, share.tsx      the rename note and the badge panel under the page head
  *   report/summary-card.tsx                  the slate card: two readings, their meters, the credits
- *   report/cannot-detect.tsx                 the mist note tucked under the card
+ *   report/verdict-card.tsx                  the verdict card (the AI estimate) and the "Proof we found" heading
  *   report/evidence-tab.tsx, evidence-row.tsx  the key, the rows hung on the branch line, config files
- * Class prefixes: report, summary, reading, meter, credits, cant, key, evidence, ev, badge, files.
+ * Class prefixes: report, verdict, reason, proof, summary, reading, meter, credits, key, evidence, ev, badge, files.
  * The page head itself (.repohead) is in shell.css, the tab strip in tabs.css, the other three
  * tabs in report-tabs.css. Tier C rows in the Patterns tab are evidence rows too (.evidence, .ev).
  *
@@ -87,7 +87,6 @@
 /* One slate card (.on-slate): two readings side by side, then the credits under a rule. */
 .summary {
   position: relative;
-  z-index: 1; /* the "can't detect" note is tucked under it */
   margin-top: var(--s-5);
   padding: clamp(20px, 3vw, 26px) clamp(20px, 3.6vw, 36px) clamp(20px, 3vw, 24px);
   border-radius: var(--r-xl);
@@ -108,7 +107,7 @@
   border-top: 1px solid var(--c-on-slate-faint);
 }
 
-/* "at least 31%": the two words always travel with the number. */
+/* The big figure ("31%"). */
 .reading__figure {
   display: flex;
   flex-wrap: wrap;
@@ -118,13 +117,6 @@
   font-family: var(--font-head);
   font-size: var(--fs-figure);
   line-height: 0.92;
-}
-
-.reading__atleast {
-  font-size: 0.29em;
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: -0.01em;
 }
 
 .reading__num {
@@ -260,62 +252,181 @@
   gap: 6px;
 }
 
-/* What this can't detect ----------------------------------------------------- */
-/* A mist note tucked under the slate card, a little narrower than it. Its first 24px sit
-   behind the card. Always on the page, whatever tab is open. */
-.cant {
+/* The verdict card (report/verdict-card.tsx) ------------------------------------ */
+/* The hero of the report: a white card with the chance ring on the left and the verdict,
+   the claim and "Why we think so" on the right. Stacks on phones. */
+.verdict {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: clamp(20px, 4vw, 44px);
+  align-items: center;
+  margin-top: var(--s-5);
+  padding: clamp(22px, 3.4vw, 36px) clamp(20px, 3.8vw, 40px);
+  border: 1px solid var(--c-card-border);
+  border-radius: var(--r-xl);
+  background: var(--c-surface);
+  box-shadow: var(--shadow-rest);
+}
+
+.verdict__dial {
   position: relative;
-  margin: -24px 20px 0;
-  padding: 40px 26px 14px;
-  border-radius: 0 0 var(--r-lg) var(--r-lg);
-  background: var(--c-mist);
-  animation: fade 500ms var(--ease-out) 400ms backwards;
+  display: grid;
+  place-items: center;
+  width: clamp(168px, 18vw, 216px);
+  aspect-ratio: 1;
 }
 
-.cant__title {
-  font: 600 1rem / 1.4 var(--font-head);
-  letter-spacing: -0.01em;
+.verdict__ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
-.cant__body {
-  min-width: 0;
-  margin-top: 4px;
+.verdict__tick {
+  stroke: var(--c-mist);
+  stroke-width: 4;
+  stroke-linecap: round;
+  transform-box: fill-box;
+  transform-origin: center;
 }
 
-.cant__main {
-  max-width: 78ch;
-  color: var(--c-text-2);
+.verdict__tick--on {
+  stroke: var(--c-slate);
+  animation: pop 380ms var(--ease-pop) backwards;
+  animation-delay: calc(260ms + var(--i, 0) * 22ms);
+}
+
+.verdict--likely-ai .verdict__tick--on {
+  stroke: var(--c-accent);
+}
+
+.verdict__figure {
+  display: flex;
+  align-items: baseline;
+  color: var(--c-text);
+  font: 600 clamp(2.75rem, 1.6rem + 3.6vw, 3.75rem) / 1 var(--font-head);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.verdict__unit {
+  margin-left: 0.03em;
+  font-size: 0.5em;
+}
+
+.verdict__eyebrow {
+  color: var(--c-text-muted);
   font-size: var(--fs-small);
-  line-height: 1.55;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+/* The verdict words, on a pill whose colour follows the verdict. */
+.verdict__title {
+  width: fit-content;
+  margin-top: 6px;
+  padding: 2px 14px 4px;
+  border-radius: var(--r-pill);
+  background: var(--c-mist);
+  color: var(--c-text);
+  font: 600 clamp(1.5rem, 1.1rem + 1.6vw, 2.125rem) / 1.2 var(--font-head);
+  letter-spacing: -0.02em;
+}
+
+.verdict--likely-ai .verdict__title {
+  background: var(--c-blush);
+}
+
+.verdict--partly-ai .verdict__title {
+  background: var(--c-blush-tint);
+}
+
+.verdict__claim {
+  max-width: 46ch;
+  margin-top: var(--s-3);
+  color: var(--c-text);
+  font: 500 var(--fs-lead) / 1.4 var(--font-head);
+  letter-spacing: -0.01em;
   text-wrap: pretty;
 }
 
-.cant__more {
+.verdict__why {
+  margin-top: var(--s-5);
+  font: 600 var(--fs-body) / 1.3 var(--font-head);
+}
+
+.verdict__reasons {
+  display: grid;
+  gap: 8px;
+  margin-top: var(--s-2);
+}
+
+.reason {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  color: var(--c-text-2);
+  line-height: 1.45;
+}
+
+/* Up = towards AI (blush disc), down = towards human work (mist disc). */
+.reason__mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border-radius: var(--r-pill);
+  background: var(--c-blush);
+  color: var(--c-text);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.reason--down .reason__mark {
+  background: var(--c-mist);
+}
+
+.verdict__accuracy {
+  margin-top: var(--s-4);
+  font-size: var(--fs-small);
+}
+
+.verdict__accuracy a {
+  color: var(--c-text-2);
+}
+
+@media (max-width: 640px) {
+  .verdict {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+
+  .verdict__body {
+    justify-self: stretch;
+  }
+}
+
+/* "Proof we found": a heading and one line above the slate summary card. */
+.proof {
+  margin-top: var(--s-7);
+}
+
+.proof__title {
+  font: 600 var(--fs-h2) / 1.2 var(--font-head);
+  letter-spacing: -0.02em;
+}
+
+.proof__lede {
   margin-top: 4px;
   color: var(--c-text-2);
-  font-size: var(--fs-small);
-  line-height: 1.5;
 }
 
-.cant__more summary {
-  width: fit-content;
-  padding: 4px 8px 4px 0;
-  border-radius: var(--r-xs);
-  color: var(--c-text);
-  font-weight: 500;
-}
-
-.cant__more summary:hover {
-  color: var(--c-accent);
-}
-
-.cant__list {
-  display: grid;
-  gap: 4px;
-  max-width: 78ch;
-  margin-top: 2px;
-  padding: 0 0 4px 1.3em;
-  list-style: disc;
+.proof .summary {
+  margin-top: var(--s-4);
 }
 
 /* Evidence tab --------------------------------------------------------------- */
@@ -650,18 +761,6 @@
     border-top: 0;
     border-left: 1px solid var(--c-on-slate-faint);
   }
-
-  /* the note's title sits beside its text */
-  .cant {
-    display: grid;
-    grid-template-columns: minmax(0, 190px) minmax(0, 1fr);
-    column-gap: var(--s-5);
-    align-items: baseline;
-  }
-
-  .cant__body {
-    margin-top: 0;
-  }
 }
 
 /* Phones ---------------------------------------------------------------------- */
@@ -673,11 +772,6 @@
   .badge__input {
     flex: none;
     font-size: 1rem; /* 16px keeps phones from zooming in on focus */
-  }
-
-  .cant {
-    margin-inline: 10px;
-    padding: 38px 14px 12px;
   }
 
   /* evidence: the date moves into the row, under the text; the line stays at the left */

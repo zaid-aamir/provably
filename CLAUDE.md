@@ -1,13 +1,14 @@
 # CLAUDE.md — Provably
 
 ## What this is
-Provably is a website: paste a public GitHub repo link, get a report on how much of it is
-*declared* AI work, with every claim linked to its proof (commit, PR, file).
-Read `docs/idea.md` (the product one-pager) and `docs/plan.md` (the build plan) before big changes.
+Provably is a website: paste a public GitHub repo link, get a verdict on how much of it was built with AI
+(an estimate from patterns plus proof), with its top reasons, and every piece of proof linked to GitHub
+(commit, PR, file). Read `docs/idea.md` (the product one-pager) and `docs/plan.md` (the build plan) before big changes.
 
-**The core rule: never blend proof and suspicion into one number.**
-- The headline % counts only tier A/B evidence (see Detection below).
-- Patterns (commit bursts, single-drop histories, unverified agents) are shown separately and never change the %.
+**Two results, kept apart:**
+- The **estimate** (the headline): verdict + chance + top reasons, from patterns and proof (see "The AI estimate").
+- The **declared-AI numbers** (the proof): count only tier A/B evidence (see Detection below). Patterns, config
+  files and tier C feed the estimate but never change these numbers.
 
 ## The owner
 The owner (Zaid) is new to web development. When you report back:
@@ -62,15 +63,16 @@ docs/            idea, plan, owner setup guide, design.md (the look: read before
   AI config files in the repo root (CLAUDE.md, AGENTS.md, .cursor/, .cursorrules, .github/copilot-instructions.md).
 - **Tier B** — explicit human declaration: ticked AI boxes ("- [x] AI assistance was used"), "Made with AI",
   "Authored by an AI agent on behalf of…", "**Agent:** Claude Code".
-- **Tier C** — unverifiable org agents (Databricks "Isaac", vllm-agent, …): shown in Patterns, never counted.
+- **Tier C** — unverifiable org agents (Databricks "Isaac", vllm-agent, …): shown in Patterns; they raise the
+  estimate but never the declared-AI %.
 - **SquashTrace**: also scan each merged PR's own commits and description — squash merges drop AI trailers
   from the main branch (25% of AI-evidenced PRs in our research were only visible this way).
   Rebase and true merges keep the PR's commits on the branch: never label those as hidden. The exact rules
   (merge style, crediting, `counts`, `squashTrace`) live in `src/engine/types.ts` and `src/engine/merge-style.ts`.
-- **Badge**: `/badge/:owner/:repo` serves shields.io endpoint JSON, `provably · X% AI-declared` (commits headline,
-  rounded down). The Worker computes it itself from a scan it cached (never a number from a client), only when that
+- **Badge**: `/badge/:owner/:repo` serves shields.io endpoint JSON with the verdict, `provably · likely AI-built`.
+  The Worker computes it itself from a scan it cached (never a result from a client), only when that
   scan is small enough to analyse within the CPU limit (else "view report"), and caches the badge 24 h in KV
-  (`badge:v1:<owner/repo>`). No cached scan yet: background scan + short-lived "scanning…" badge.
+  (`badge:v2:<owner/repo>`). No cached scan yet: background scan + short-lived "scanning…" badge.
 
 ### Traps (each must have a test)
 - Humans named Claude/Devin/Jules, and humans with @anthropic.com / @cursor.com / @openai.com emails → match
@@ -85,11 +87,16 @@ docs/            idea, plan, owner setup guide, design.md (the look: read before
 - Markdown italics break `\b` (`_Authored by an AI agent_`) — use lookarounds.
 
 ## Wording rules for the UI (product-critical)
-- Say "**at least X% declared** AI use". Never "X% AI-generated", never "Y% human-written".
-- Always show what the % is a % *of* (commits or merged PRs) and the sample size.
-- Every evidence item links to GitHub. No claim without a link.
-- No verdicts about people. The hiring panel offers *questions to ask*, not accusations.
-- Keep a visible "What this can't detect" note (undeclared AI use is invisible by design).
+- The estimate verdict is the headline, stated plainly, with its top reasons shown under it. Proof (declared AI) is
+  shown below with GitHub links. No disclaimer boxes or repeated caveats.
+
+## The AI estimate (`src/engine/estimate.ts`)
+- "N% chance that 30% or more of this repo was built with AI" → Likely AI-built (≥ 70%), Partly AI-built (40–70%),
+  Likely human-built (< 40%). Declared AI ≥ 30% of commits or merged PRs → Likely AI-built at 99%.
+- Pattern model: logistic regression, weights in `src/engine/estimate-model.json`, runs in the browser,
+  deterministic, no AI service. Signatures/declarations are stripped from messages before measuring patterns.
+- Re-tune: `npx tsx scripts/estimate/collect.ts` (needs the token in .dev.vars; resumable, caches in .cache/),
+  then `npx tsx scripts/estimate/train.ts` (writes the model JSON and `docs/estimate-validation.md`).
 
 ## Design ("Mist & blush": full rules in `docs/design.md`)
 - Exactly the owner's 15 colours, as tokens in `src/web/styles/tokens.css`; no colour values anywhere else.

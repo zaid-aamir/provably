@@ -75,7 +75,7 @@ export function App() {
       </main>
       <footer class="footer">
         <div class="footer__inner wrap">
-          <p class="footer__line">Provably only counts AI use that is declared.</p>
+          <p class="footer__line">Provably tells you how much of a repo was built with AI, and shows the proof.</p>
           <nav class="footer__nav" aria-label="Footer">
             <a class="link" href="/privacy" aria-current={current(route, 'privacy')}>
               Privacy

@@ -37,7 +37,7 @@ export interface ScanTabProps {
 export function ScanTab({ report, cache }: ScanTabProps) {
   const ref: RepoRef = { owner: report.repo.owner, name: report.repo.name };
   const branch = report.repo.defaultBranch;
-  const otherNotes = report.notes.filter((n) => n.kind !== 'cannot-detect');
+  const otherNotes = report.notes;
   const { caps, hit, warnings } = report.source.limits;
   const hasWarnings = warnings.length > 0 || hit.commitsPerPr.length > 0 || hit.budget;
   return (

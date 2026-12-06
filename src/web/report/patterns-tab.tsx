@@ -1,7 +1,7 @@
 /**
- * Patterns tab: observations that can look AI-like but are not proof (the commit chart, commit
- * bursts, single-drop histories) and tier C items (unverified internal agents).
- * Nothing here ever changes the numbers in the summary.
+ * Patterns tab: the commit chart, observations (commit bursts, single-drop histories, ...) and
+ * tier C items (internal agents). Patterns feed the AI estimate; they never change the
+ * declared-AI numbers.
  *
  * The panel's own title is for screen readers (the tab above already says "Patterns"); the
  * framing line is the first thing everyone sees.
@@ -15,11 +15,11 @@ export function PatternsTab({ report }: { report: Report }) {
   return (
     <section class="patterns" aria-labelledby="patterns-title">
       <h2 id="patterns-title" class="visually-hidden">
-        Patterns (not counted)
+        Patterns
       </h2>
       <p class="note tabnote">
-        <strong>Patterns are context, not proof.</strong> Each has ordinary explanations too. They never change the
-        numbers above.
+        <strong>Patterns drive the verdict.</strong> These are the signals the AI estimate reads, next to the proof
+        above.
       </p>
 
       <h3>Commits over time</h3>
@@ -38,16 +38,16 @@ export function PatternsTab({ report }: { report: Report }) {
         </ul>
       )}
 
-      <h3>Possible internal agents (tier C, unverified)</h3>
+      <h3>Internal agents (tier C)</h3>
       {report.unverified.length === 0 ? (
         <p class="muted">None seen.</p>
       ) : (
         <>
           <p class="patterns__intro">
-            Some organisations run their own AI agents under names that can&apos;t be checked from outside. These are
-            listed so you can look, but they are never counted.
+            Some organisations run their own AI agents under their own names. These add to the estimate and are listed
+            here so you can look.
           </p>
-          {/* The same list as in the Evidence tab (styled in report.css); these rows are never counted. */}
+          {/* The same list as in the Evidence tab (styled in report.css). */}
           <ol class="evidence panel">
             {report.unverified.map((e) => (
               <EvidenceRow key={e.id} e={e} />

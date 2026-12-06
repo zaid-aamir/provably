@@ -1,6 +1,6 @@
 /**
  * Evidence tab: every tier A/B item (the proof behind the numbers), hung on the branch line,
- * then the AI tool config files found in the repo root (shown, never counted).
+ * then the AI tool config files found in the repo root.
  * Tier C is not here: see patterns-tab.tsx.
  *
  * The section's own title is for screen readers (the tab above already says "Evidence" and how
@@ -104,7 +104,7 @@ function ConfigFilesSection({ files }: { files: Evidence[] }) {
   return (
     <section class="files" aria-labelledby="files-title">
       <h2 id="files-title" class="files__title">
-        AI tool config files (shown, not counted)
+        AI tool config files
       </h2>
       {files.length === 0 ? (
         <p class="files__text">
@@ -113,8 +113,7 @@ function ConfigFilesSection({ files }: { files: Evidence[] }) {
       ) : (
         <>
           <p class="files__text">
-            These files set up AI tools for this repo. They show the project is prepared for AI tools, but they
-            don&apos;t say which commits used them, so they never change a number.
+            These files set up AI tools for this repo, and they raise the AI estimate.
           </p>
           <ul class="files__list">
             {files.map((e) => {

@@ -1,6 +1,8 @@
 # Provably
 
-See how much of a public GitHub repo is *declared* AI work, with every claim linked to its proof.
+Paste a public GitHub repo and get a verdict on how much of it was built with AI: worked out from patterns
+across hundreds of commits and pull requests, with the top reasons shown, plus every piece of proof (AI
+signatures and declarations), each linked to GitHub.
 
 Live at **https://provably.pages.dev** (Cloudflare Pages, free plan).
 
@@ -10,7 +12,7 @@ Add a badge to your README (replace `owner/repo`):
 [![Provably report](https://img.shields.io/endpoint?url=https%3A%2F%2Fprovably.pages.dev%2Fbadge%2Fowner%2Frepo)](https://provably.pages.dev/owner/repo)
 ```
 
-It reads `provably · X% AI-declared`, and the number counts only declared AI use.
+It shows the verdict, for example `provably · likely AI-built`, and links to the full report.
 
 Work in progress. Start with `CLAUDE.md`, `docs/idea.md` and `docs/plan.md`.
 

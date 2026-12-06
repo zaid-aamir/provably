@@ -1,12 +1,10 @@
 /**
- * The summary at the top of a report: one slate card with two readings, "at least X% declared AI
- * use" for merged pull requests and for commits, each with what it is a % of, the sample size
- * and the dates covered. Only tier A/B evidence counts here; patterns and tier C never change
- * these numbers. Under a rule: the tools found, how much only SquashTrace found, and the AI tool
- * config files (shown, not counted).
+ * The proof card, under "Proof we found": one slate card with two readings, "X% declared AI
+ * use" for merged pull requests and for commits (rounded down), each with what it is a % of,
+ * the sample size and the dates covered. Only tier A/B evidence counts here. Under a rule: the
+ * tools found, how much only SquashTrace found, and the AI tool config files.
  *
- * The meter is blush up to the figure. The rest is dashed and labelled "Not declared, so
- * unknown", so it is never read as anyone's own work.
+ * The meter is blush up to the figure; the rest is a dashed line.
  * The full sentences behind each number are in the "About this scan" tab (scan-tab.tsx).
  */
 import type { Evidence, Headline, Report } from '../../engine/types';
@@ -30,9 +28,9 @@ export function SummaryCard({ report }: { report: Report }) {
   const viaSquashTrace = report.evidence.filter((e) => e.squashTrace).length;
   return (
     <section class="summary on-slate rise" aria-labelledby="summary-title">
-      <h2 id="summary-title" class="visually-hidden">
+      <h3 id="summary-title" class="visually-hidden">
         Declared AI use
-      </h2>
+      </h3>
       <div class="summary__readings">
         <Reading kind="prs" headline={report.headline.prs} />
         <Reading kind="commits" headline={report.headline.commits} />
@@ -76,18 +74,17 @@ function Reading({ kind, headline }: { kind: HeadlineKind; headline: Headline })
   const id = `headline-${kind}`;
   const percent = headline.percentFloor ?? 0;
   const empty = headline.percentFloor === null || headline.sampleSize === 0;
-  // "at least 31%" counts up; "Under 1%", "None" and "No data" are words, never "0%".
+  // "31%" counts up; "Under 1%", "None" and "No data" are words, never "0%".
   const counted = !empty && headline.declared > 0 && percent > 0;
   const range = spanRange(headline);
   return (
     <section class="reading" aria-labelledby={id}>
-      <h3 id={id} class="visually-hidden">
+      <h4 id={id} class="visually-hidden">
         {kind === 'commits' ? 'Of commits' : 'Of merged pull requests'}
-      </h3>
+      </h4>
       <p class={counted ? 'reading__figure' : 'reading__figure reading__figure--words'}>
         {counted ? (
           <>
-            <span class="reading__atleast">at least</span>{' '}
             <span class="reading__num">
               <CountUp value={percent} delayMs={kind === 'prs' ? 260 : 400} />
               <span class="reading__unit">%</span>
@@ -116,10 +113,7 @@ function Reading({ kind, headline }: { kind: HeadlineKind; headline: Headline })
   );
 }
 
-/**
- * A track whose blush part is as wide as the figure (--v, from 0 to 1). The rest is a dashed
- * line with its label: nothing was declared there, so nothing is known about it.
- */
+/** A track whose blush part is as wide as the figure (--v, from 0 to 1); the rest is dashed. */
 function Meter({ headline }: { headline: Headline }) {
   const floor = (headline.percentFloor ?? 0) / 100;
   const v = headline.declared > 0 ? Math.min(1, Math.max(floor, METER_MIN)) : 0;
@@ -134,7 +128,6 @@ function Meter({ headline }: { headline: Headline }) {
         )}
         {hasRest && <span class="meter__dash" />}
       </div>
-      {hasRest && <p class="meter__rest">Not declared, so unknown</p>}
     </div>
   );
 }
@@ -166,7 +159,7 @@ function ConfigFilesCredit({ files }: { files: Evidence[] }) {
           </span>
         );
       })}
-      . Shown, not counted.
+      .
     </>
   );
 }

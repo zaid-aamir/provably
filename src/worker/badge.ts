@@ -1,17 +1,18 @@
 /**
  * GET /badge/:owner/:repo -> shields.io endpoint JSON (see ShieldsEndpointBadge in types.ts).
  *
- *   badge KV hit ("badge:v1:<owner/repo>", 24 h)           -> serve it
- *   miss, cached scan <= BADGE_CACHE.maxAnalyzeBytes       -> analyze() it, store, serve the number
+ *   badge KV hit ("badge:v2:<owner/repo>", 24 h)           -> serve it
+ *   miss, cached scan <= BADGE_CACHE.maxAnalyzeBytes       -> analyze() it, store, serve the verdict
  *   miss, cached scan too big                              -> "view report" (stored)
  *   miss, no cached scan                                   -> start a scan in the background (cached
  *                                                             like /api/scan), serve a short-lived
  *                                                             "scanning" badge (not stored)
  *   anything fails                                         -> an isError badge (not stored)
  *
- * The number always comes from our own analysis of a scan we fetched; the Worker never accepts a
- * number from a client (query strings and bodies are ignored).
+ * The verdict always comes from our own analysis of a scan we fetched; the Worker never accepts a
+ * result from a client (query strings and bodies are ignored).
  */
+import type { Verdict } from '../engine/estimate';
 import type { Report, ScanData, ShieldsEndpointBadge } from '../engine/types';
 import { formatRepo, isValidOwner, isValidRepoName, type RepoRef } from '../engine/repo';
 import { BADGE_CACHE, badgeCacheKey, scanCacheKey, type Env, type ScanCacheMetadata } from './env';
@@ -38,12 +39,18 @@ export function errorBadge(message: string): ShieldsEndpointBadge {
   return { schemaVersion: 1, label: LABEL, message, color: 'red', isError: true, cacheSeconds: 300 };
 }
 
-/** The commits headline as a badge: "X% AI-declared" (X = percentFloor, rounded down). */
+/** Badge words and colour for each verdict. */
+export const BADGE_VERDICT: Readonly<Record<Verdict, { message: string; color: string }>> = {
+  'likely-ai': { message: 'likely AI-built', color: 'blueviolet' },
+  'partly-ai': { message: 'partly AI-built', color: 'blue' },
+  'likely-human': { message: 'likely human-built', color: 'lightgrey' },
+};
+
+/** The report's verdict as a badge: "provably · likely AI-built". */
 export function badgeFromReport(report: Report): ShieldsEndpointBadge {
-  const h = report.headline.commits;
-  if (h.percentFloor === null) return viewReportBadge();
-  const message = h.declared > 0 && h.percentFloor === 0 ? '<1% AI-declared' : `${String(h.percentFloor)}% AI-declared`;
-  return { schemaVersion: 1, label: LABEL, message, color: 'blue', cacheSeconds: 3600 };
+  if (report.headline.commits.sampleSize === 0) return viewReportBadge();
+  const { message, color } = BADGE_VERDICT[report.estimate.verdict];
+  return { schemaVersion: 1, label: LABEL, message, color, cacheSeconds: 3600 };
 }
 
 function parseBadgePath(pathname: string): RepoRef | null {

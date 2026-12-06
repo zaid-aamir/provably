@@ -321,7 +321,7 @@ describe('ReportPage: errors', () => {
     }
   });
 
-  it('offers the example repos, and says that Provably reads public repos only', async () => {
+  it('offers the example repos', async () => {
     renderError('not_found_or_private', 404);
     const alert = await screen.findByRole('alert');
     expect(within(alert).getByText('Or try one of these')).toBeInTheDocument();
@@ -331,7 +331,6 @@ describe('ReportPage: errors', () => {
       expect(chip).toHaveAttribute('href', `/${repo}`);
       expect(chip).toHaveClass('chip');
     }
-    expect(alert).toHaveTextContent('Provably reads public repos only. It never asks you to log in.');
   });
 
   it('draws the branch line running out as decoration, and a sign that fits the error', async () => {

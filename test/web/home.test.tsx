@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/preact';
 import { describe, expect, it } from 'vitest';
+import { MODEL } from '../../src/engine/estimate';
 import { HomePage, INVALID_INPUT_MESSAGE } from '../../src/web/pages/home';
 import { EXAMPLE_REPOS } from '../../src/web/site';
 import { EMPTY_INPUT_MESSAGE } from '../../src/web/ui/repo-search';
@@ -9,10 +10,10 @@ describe('HomePage', () => {
   it('has the headline, a lead sentence and one labelled repo box with its button', () => {
     render(<HomePage />);
     expect(
-      screen.getByRole('heading', { level: 1, name: 'How much of a repo is declared AI work?' }),
+      screen.getByRole('heading', { level: 1, name: 'How much of this repo was built with AI?' }),
     ).toBeInTheDocument();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    expect(screen.getByText(/shows at least how much AI use was declared/)).toBeInTheDocument();
+    expect(screen.getByText(/Get a verdict on how much was built with AI/)).toBeInTheDocument();
     expect(screen.getAllByRole('textbox')).toHaveLength(1);
     expect(screen.getByRole('textbox', { name: 'GitHub repo' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Check repo' })).toBeInTheDocument();
@@ -38,8 +39,8 @@ describe('HomePage', () => {
     expect(steps).toHaveLength(3);
     const expected = [
       ['Paste a repo', "You don't need an account"],
-      ['We read the history', 'latest 500 commits and 200 merged pull requests'],
-      ['Every claim has proof', 'links to the commit, pull request or file on GitHub'],
+      ['We read the patterns', 'up to 500 commits and 200 merged pull requests'],
+      ['Get a verdict, with proof', 'each linked to GitHub'],
     ] as const;
     expected.forEach(([title, fact], i) => {
       const step = steps[i]!;
@@ -51,12 +52,15 @@ describe('HomePage', () => {
     });
   });
 
-  it('says what Provably cannot see and that look-alikes never change the number', () => {
+  it('leads with the value, carries no caveats, and quotes the accuracy only when it is good', () => {
     render(<HomePage />);
     const text = document.body.textContent ?? '';
-    expect(text).toContain("Provably can't see AI use that nobody declared, so the real amount may be higher");
-    expect(text).toContain('shown separately and never change the number');
+    expect(text).toContain('Get a verdict on how much was built with AI, from patterns across hundreds of');
+    for (const phrase of [/can.t see/i, /may be higher/i, /never change the number/i, /not proof/i]) expect(text).not.toMatch(phrase);
     expect(screen.getByRole('link', { name: 'More about how Provably works' })).toHaveAttribute('href', '/about');
+    const accuracy = screen.queryByRole('link', { name: /^Accurate on d+% of test repos$/ });
+    if (MODEL.accuracy !== null && MODEL.accuracy >= 0.8) expect(accuracy).toHaveAttribute('href', '/about#estimate-accuracy');
+    else expect(accuracy).toBeNull();
   });
 
   it('describes the branch drawing in words and hides the drawn parts from screen readers', () => {

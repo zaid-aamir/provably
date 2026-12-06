@@ -241,10 +241,14 @@
   font-weight: 600;
 }
 
-/* What Provably can't detect: the mist note, with room for a list ---------------- */
-.article__note {
+/* The estimate's accuracy (About): one line set large on blush tint --------------- */
+.article .article__stat {
   max-width: none;
   padding: var(--s-4) var(--s-5);
+  border-radius: var(--r-lg);
+  background: var(--c-blush-tint);
+  color: var(--c-text);
+  font: 500 var(--fs-lead) / 1.4 var(--font-head);
 }
 
 /* Promises (Privacy): a tick, then the words ----------------------------------- */

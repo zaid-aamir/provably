@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact';
+import { ESTIMATE_SHARE, MODEL, VERDICT_THRESHOLDS } from '../../engine/estimate';
 import { SCAN_CAPS } from '../../engine/types';
 import { SOURCE_REPO_URL, SQUASHTRACE_REPORT_URL } from '../site';
 import { RailNode } from '../ui/graph';
@@ -56,31 +57,38 @@ export function Article({ title, lead, sections, children }: ArticleProps) {
 
 const SECTIONS: readonly ArticleSection[] = [
   { id: 'how-it-works', title: 'How it works' },
-  { id: 'what-counts', title: "What counts, and what doesn't" },
-  { id: 'numbers', title: 'Reading the numbers' },
+  { id: 'estimate', title: 'The AI estimate' },
+  { id: 'estimate-accuracy', title: 'How it was tuned' },
+  { id: 'what-counts', title: 'The proof' },
   { id: 'squashtrace', title: 'SquashTrace' },
-  { id: 'limits', title: 'Limits' },
-  { id: 'cannot-detect', title: "What Provably can't detect" },
-  { id: 'not-a-verdict', title: 'Not a verdict' },
+  { id: 'scan', title: 'What a scan reads' },
+  { id: 'questions', title: 'Questions to ask' },
   { id: 'source', title: 'Open source' },
 ];
 
-/** About: how Provably works, what counts, and what it cannot see. */
+/** Where the full tuning results live (docs/estimate-validation.md on GitHub). */
+export const VALIDATION_URL = `${SOURCE_REPO_URL}/blob/main/docs/estimate-validation.md`;
+
+const pct = (x: number) => `${String(Math.round(x * 100))}%`;
+
+/** About: how Provably works, how the estimate is made and tuned, and what counts as proof. */
 export function AboutPage() {
+  const tuned = MODEL.accuracy !== null && MODEL.testRepos > 0;
   return (
     <Article
       title="About Provably"
       lead={
         <>
-          Provably shows how much of a public GitHub repo is <strong>declared</strong> AI work, and links every claim to
-          its proof.
+          Provably tells you how much of a public GitHub repo was <strong>built with AI</strong>, and shows every piece of
+          proof it found.
         </>
       }
       sections={SECTIONS}
     >
       <p>
-        It does not guess from coding style, and it never gives one blended &quot;AI score&quot;. It only counts places
-        where AI use was written down: by the AI tool itself, or by a person.
+        Every report leads with a verdict: Likely AI-built, Partly AI-built or Likely human-built, with the chance
+        behind it and the signals that moved it most. Under the verdict is the proof: each AI signature or declaration
+        found, linked to the commit, pull request or file on GitHub.
       </p>
 
       <h2 id="how-it-works">How it works</h2>
@@ -108,7 +116,6 @@ export function AboutPage() {
               <li>its latest merged pull requests (with their descriptions and their own commits);</li>
               <li>the names of the files in the repo&apos;s top folder.</li>
             </ul>
-            <p>The server only fetches and saves this data; it does not judge it.</p>
           </div>
         </li>
         <li class="article__step">
@@ -116,17 +123,85 @@ export function AboutPage() {
             3
           </span>
           <div class="article__step-body">
-            <h3>Your browser does the detection</h3>
+            <h3>Your browser works out the verdict</h3>
             <p>
-              The detection rules run in your browser and build the report you see. The same rules are open source, so
-              anyone can check them.
+              The estimate and the detection rules run in your browser and build the report you see. They are open
+              source, so anyone can read them.
             </p>
           </div>
         </li>
       </ol>
 
-      <h2 id="what-counts">What counts, and what doesn&apos;t</h2>
-      <p>Every finding gets a tier. Only tiers A and B count towards the numbers.</p>
+      <h2 id="estimate">The AI estimate</h2>
+      <p>
+        The big number on a report is the chance that <strong>{pct(ESTIMATE_SHARE)} or more</strong> of the repo was
+        built with AI. It sets the verdict:
+      </p>
+      <ul>
+        <li>
+          <strong>Likely AI-built</strong>: a chance of {pct(VERDICT_THRESHOLDS.likelyAi)} or more.
+        </li>
+        <li>
+          <strong>Partly AI-built</strong>: {pct(VERDICT_THRESHOLDS.partlyAi)} to {pct(VERDICT_THRESHOLDS.likelyAi)}.
+        </li>
+        <li>
+          <strong>Likely human-built</strong>: under {pct(VERDICT_THRESHOLDS.partlyAi)}.
+        </li>
+      </ul>
+      <p>It combines two kinds of signal.</p>
+      <h3>Patterns in how the code arrived</h3>
+      <p>Provably measures how the repo&apos;s commits and pull requests look, across hundreds of them:</p>
+      <ul>
+        <li>timing: commits minutes apart, bursts of commits, commits at every hour of the day;</li>
+        <li>size: very large commits, a huge first commit, most of the code arriving at once;</li>
+        <li>
+          commit messages: detailed bullet-point bodies, uniform titles, the &quot;feat: / fix:&quot; style, words AI
+          agents like to use;
+        </li>
+        <li>pull requests: &quot;Summary / Test plan&quot; layouts, long bullet-list descriptions.</li>
+      </ul>
+      <p>
+        A simple model (logistic regression) weighs these signals. It learned its weights from real repos with every AI
+        signature hidden, so the patterns alone had to tell AI-heavy repos apart.
+      </p>
+      <h3>Signatures and declarations</h3>
+      <p>
+        When {pct(ESTIMATE_SHARE)} or more of the commits or merged pull requests carry an AI tool&apos;s signature or a
+        declaration, the verdict is <strong>Likely AI-built</strong> straight away. Smaller amounts of declared AI use,
+        AI tool config files such as <code>CLAUDE.md</code>, internal agents and agent-named pull request branches each
+        raise the chance by a set amount.
+      </p>
+      <p>
+        Under the verdict, &quot;Why we think so&quot; lists the 3 to 5 signals that moved it most, each marked up
+        (towards AI) or down (towards human work). The same repo always gets the same result.
+      </p>
+
+      <h2 id="estimate-accuracy">How it was tuned</h2>
+      {tuned ? (
+        <>
+          <p>
+            The model was tuned on {MODEL.trainRepos + MODEL.testRepos} real GitHub repos: well-known projects from before
+            AI coding tools, recent repos where much of the work carries AI signatures, and recent repos with a little
+            declared AI use. A quarter of them were set aside and never used for tuning.
+          </p>
+          <p class="article__stat">
+            On those {MODEL.testRepos} test repos, the patterns alone were right{' '}
+            <strong>{pct(MODEL.accuracy ?? 0)}</strong> of the time.
+          </p>
+          <p>
+            The full results, the calibration table and every repo used are in{' '}
+            <a href={VALIDATION_URL} rel="noopener noreferrer">
+              the tuning report
+            </a>
+            .
+          </p>
+        </>
+      ) : (
+        <p>The model is tuned on real GitHub repos; the results are published in the tuning report.</p>
+      )}
+
+      <h2 id="what-counts">The proof</h2>
+      <p>Every piece of proof gets a tier. Tiers A and B make up the declared-AI numbers.</p>
       <dl class="tiers">
         <div class="tiers__item">
           <dt class="tiers__term">
@@ -134,8 +209,7 @@ export function AboutPage() {
               <RailNode kind="main" />
             </span>
             <span class="tiers__label">
-              <span class="tiers__name">Tier A: the tool&apos;s own signature</span>{' '}
-              <span class="tag">Counted</span>
+              <span class="tiers__name">Tier A: the tool&apos;s own signature</span> <span class="tag">Counted</span>
             </span>
           </dt>
           <dd class="tiers__text">
@@ -152,8 +226,7 @@ export function AboutPage() {
             </ul>
             <p>
               Provably matches the tools&apos; bot and no-reply identities only, never a person&apos;s first name or a
-              whole company&apos;s email domain, so a developer called Claude, or someone who works at an AI company, is
-              not counted.
+              whole company&apos;s email domain, so a developer called Claude is never mistaken for the tool.
             </p>
           </dd>
         </div>
@@ -163,8 +236,7 @@ export function AboutPage() {
               <RailNode kind="main" />
             </span>
             <span class="tiers__label">
-              <span class="tiers__name">Tier B: a person declared it</span>{' '}
-              <span class="tag">Counted</span>
+              <span class="tiers__name">Tier B: a person declared it</span> <span class="tag">Counted</span>
             </span>
           </dt>
           <dd class="tiers__text">
@@ -180,45 +252,27 @@ export function AboutPage() {
               <RailNode kind="empty" />
             </span>
             <span class="tiers__label">
-              <span class="tiers__name">Tier C: unverified agents</span>{' '}
-              <span class="tag tag--mist">Not counted</span>
+              <span class="tiers__name">Tier C: internal agents</span> <span class="tag tag--mist">In the estimate</span>
             </span>
           </dt>
           <dd class="tiers__text">
             <p>
-              Names that some organisations use for their own internal agents. They can&apos;t be checked from outside,
-              so they are listed under Patterns and never counted.
+              Names that some organisations use for their own internal agents. They are listed under Patterns and raise
+              the estimate.
             </p>
           </dd>
         </div>
       </dl>
-      <p>Two more things are shown but never counted:</p>
-      <ul>
-        <li>
-          <strong>AI tool config files</strong> such as <code>CLAUDE.md</code>, <code>AGENTS.md</code>,{' '}
-          <code>.cursor/</code>, <code>.cursorrules</code> or <code>.github/copilot-instructions.md</code>. They show a
-          project is set up for AI tools, not which commits used them.
-        </li>
-        <li>
-          <strong>Patterns</strong>, such as many commits in a few hours, a whole project arriving in one commit, or
-          branches named like agent branches. They can look AI-like, but they have ordinary explanations too, so they
-          sit in their own tab of the report with a commits-over-time chart.
-        </li>
-      </ul>
       <p>
-        AI code review bots (which write summaries into pull requests) are review, not authorship, so their text is
-        ignored.
-      </p>
-
-      <h2 id="numbers">Reading the numbers</h2>
-      <p>
-        A report shows two numbers: the share of <strong>commits</strong> and the share of{' '}
-        <strong>merged pull requests</strong> that carry declared AI use. Each says what it is a share of and how many
-        items were checked. The number is rounded down, so &quot;at least 33%&quot; is always true.
+        AI tool config files such as <code>CLAUDE.md</code>, <code>AGENTS.md</code>, <code>.cursor/</code>,{' '}
+        <code>.cursorrules</code> or <code>.github/copilot-instructions.md</code> are listed with the proof and raise the
+        estimate. AI code review bots (which write summaries into pull requests) are review, not authorship, so their
+        text is ignored.
       </p>
       <p>
-        &quot;At least&quot; matters: everything else is only where no declaration was found. It is not proof that no
-        AI was used.
+        The two declared-AI numbers are the share of <strong>commits</strong> and the share of{' '}
+        <strong>merged pull requests</strong> that carry an AI signature or declaration, each with how many items were
+        checked.
       </p>
 
       <h2 id="squashtrace">SquashTrace</h2>
@@ -245,53 +299,32 @@ export function AboutPage() {
         evidence showed it only this way.
       </p>
       <p>
-        Rebased and normal merges keep the commits on the main branch, so they are never labelled as hidden.
-      </p>
-      <p>
         <a href={SQUASHTRACE_REPORT_URL} rel="noopener noreferrer">
           Read the SquashTrace research report
         </a>
         .
       </p>
 
-      <h2 id="limits">Limits</h2>
+      <h2 id="scan">What a scan reads</h2>
       <ul>
         <li>
-          Provably checks the latest {SCAN_CAPS.commits} commits on the default branch and the latest {SCAN_CAPS.prs}{' '}
-          merged pull requests (by creation date). Older history is not checked, and the report says so.
+          The latest {SCAN_CAPS.commits} commits on the default branch and the latest {SCAN_CAPS.prs} merged pull
+          requests (by creation date).
         </li>
-        <li>For each pull request, up to {SCAN_CAPS.commitsPerPr} of its own commits are read.</li>
-        <li>Only public repos on GitHub. Private repos are never scanned.</li>
-        <li>
-          Results are saved for up to 3 days so repeat visits are fast; a repo is scanned again as soon as it has a new
-          commit.
-        </li>
+        <li>Up to {SCAN_CAPS.commitsPerPr} of each pull request&apos;s own commits.</li>
+        <li>Public repos on GitHub.</li>
+        <li>Results are saved for up to 3 days so repeat visits are fast; a new commit triggers a fresh scan.</li>
       </ul>
 
-      <h2 id="cannot-detect">What Provably can&apos;t detect</h2>
-      <div class="note article__note">
-        <ul>
-          <li>
-            <strong>Undeclared AI use.</strong> If someone used an AI tool and left no trace (no co-author line,
-            footer, bot account or declaration), nothing in GitHub shows it. This is invisible by design, and Provably
-            says so on every report.
-          </li>
-          <li>Which lines a tool wrote, or how much a person changed afterwards.</li>
-          <li>Work on other branches, in unmerged pull requests, or older than the history checked.</li>
-          <li>People who remove AI signatures on purpose.</li>
-        </ul>
-      </div>
-
-      <h2 id="not-a-verdict">Not a verdict</h2>
+      <h2 id="questions">Questions to ask</h2>
       <p>
-        Provably describes commits and pull requests, never people. Using AI tools is not wrong. For reviewers,
-        teachers and interviewers, each report offers <strong>questions to ask</strong>: prompts for a conversation,
-        not accusations.
+        Provably describes commits and pull requests, never people. For reviewers, teachers and interviewers, each
+        report offers <strong>questions to ask</strong>: prompts for a conversation about how the work was done.
       </p>
 
       <h2 id="source">Open source</h2>
       <p>
-        Provably&apos;s code, including every detection rule, is on{' '}
+        Provably&apos;s code, including the estimate and every detection rule, is on{' '}
         <a href={SOURCE_REPO_URL} rel="noopener noreferrer">
           GitHub
         </a>

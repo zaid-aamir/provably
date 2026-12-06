@@ -35,7 +35,7 @@ The drawing language (use it the same way everywhere, never add a second motif):
 | `--c-blush` | `#F7CBCA` | Highlight button, step numbers, key chips, credit dots |
 | `--c-blush-tint` | `#FBE3E3` | Tool labels |
 | `--c-accent` | `#A8434C` | Link hover, error accents |
-| `--c-mist` | `#D5E5E5` | Chips, info boxes, the "can't detect" note |
+| `--c-mist` | `#D5E5E5` | Chips, info boxes, the verdict pill for "Likely human-built", "down" reason marks |
 | `--c-aqua` | `#C2DADC` | Decorative borders |
 | `--c-card-border` | `#D8E6E6` | Card edges |
 | `--c-warm-grey` | `#D8CCCB` | Subtle details only (quote rule) |
@@ -107,20 +107,22 @@ lower case, Space Grotesk 600.
   tagged "Found by SquashTrace". It draws itself once on load. Soft blush and mist discs drift slowly behind it and
   never sit under text.
 - How it works: 1, 2, 3 are three blush commits on one line, above three plain cards (Paste a repo / We read the
-  history / Every claim has proof). No fake buttons or links inside the cards.
-- One line under the steps: Provably can't see AI use that nobody declared, so the real amount may be higher.
+  patterns / Get a verdict, with proof). No fake buttons or links inside the cards.
+- One line under the steps: "Accurate on X% of test repos" (when the tuned accuracy is 80% or more) and a link to About.
 
 ### Report
 1. "← New search" back link, the repo name (owner part light, name bold), "Scanned X ago", "View on GitHub",
    and the buttons "Get badge" (outlined) and "Share report" (blush).
-2. **One** deep-slate summary card. Two readings side by side on desktop, stacked on phones, merged pull requests
-   first: "at least" + the big figure, the sentence "declared AI use in merged pull requests", then
-   "62 of the latest 200 · 4 Nov – 3 Dec 2026", then a meter. The meter is blush up to the figure; the rest is
-   **dashed** and labelled "Not declared, so unknown", so the remainder is never read as anyone's own work.
-   Under a rule: Tools found (chips), Found by SquashTrace (how many), Also in the repo (config files, shown not
-   counted). The card must be short enough that the tabs start on the first screen at 1280 × 800.
-3. "What this can't detect": a mist note tucked under the slate card, outside the tabs, so it is visible on every tab
-   and on phones.
+2. **The verdict card, the hero.** A white card: on the left a ring of 40 ticks that fill to the chance (slate,
+   accent for "Likely AI-built"; the rest mist), with the chance counting up in its middle; on the right "Provably's
+   verdict", the verdict on a pill (blush = Likely AI-built, blush tint = Partly, mist = Likely human-built), the
+   claim "78% chance that 30% or more of this repo was built with AI", then "Why we think so": 3 to 5 reasons, each
+   with an up mark (blush disc) or down mark (mist disc), and the small "Accurate on X% of test repos" link when the
+   tuned accuracy is 80% or more. Stacks on phones. The ticks pop in one after another (transform and opacity only).
+3. **"Proof we found"**: a heading and one line, then **one** deep-slate summary card. Two readings side by side on
+   desktop, stacked on phones, merged pull requests first: the big figure, the sentence "declared AI use in merged
+   pull requests", then "62 of the latest 200 · 4 Nov – 3 Dec 2026", then a meter (blush up to the figure, the rest
+   dashed). Under a rule: Tools found (chips), Found by SquashTrace (how many), Also in the repo (config files).
 4. Tabs: Evidence (with its count) | Patterns | Questions to ask | About this scan. On phones the strip scrolls
    sideways and shows that it does (a label cut mid-word or an edge fade).
 5. Evidence: rows on **one** white surface with hairlines, not separate cards. The branch line runs down the left;
@@ -128,8 +130,8 @@ lower case, Space Grotesk 600.
    A row shows: tool label (blush tint), what was found, a SquashTrace tag when it applies, the commit or pull
    request, the proof text as a quote, where it was found and whether it counts, the tier in words, the date, and
    "View on GitHub". Eight rows first, then "Show all N items". Blush stays rare inside the list.
-6. Patterns and Questions each open with one framing line (patterns are context, not proof; questions are for a
-   conversation, not conclusions).
+6. Patterns and Questions each open with one framing line (patterns drive the verdict; questions are prompts for a
+   conversation).
 
 ### Scanning
 The same page frame with a slate card: "step 2 of 4" in the big-figure voice beside a vertical stepper (commits on a
@@ -181,7 +183,7 @@ src/web/styles/      tokens.css (the only place with colour values), fonts.css, 
 src/web/ui/          shared pieces: logo, icons, repo-search (the search box, both sizes), copy-button, count-up,
                      tabs, graph (the branch-line nodes), motion helpers
 src/web/pages/       home, report (the loading/error/ready state machine), about, privacy, not-found
-src/web/report/      the report: header, summary card, can't-detect note, the four tab panels, share/badge,
+src/web/report/      the report: header, verdict card, proof (summary) card, the four tab panels, share/badge,
                      loading screen, error state, chart, wording helpers
 ```
 

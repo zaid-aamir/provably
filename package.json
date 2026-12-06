@@ -2,7 +2,7 @@
   "name": "provably",
   "version": "0.1.0",
   "private": true,
-  "description": "See how much of a public GitHub repo is declared AI work, with every claim linked to its proof.",
+  "description": "Paste a public GitHub repo and get a verdict on how much of it was built with AI, with the reasons and every piece of proof.",
   "type": "module",
   "engines": {
     "node": ">=22.22.2"

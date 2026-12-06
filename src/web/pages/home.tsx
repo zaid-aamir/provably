@@ -1,4 +1,6 @@
+import { MODEL } from '../../engine/estimate';
 import { reportPath } from '../../engine/repo';
+import { ACCURACY_HREF, ACCURACY_TO_SHOW } from '../report/verdict-card';
 import { EXAMPLE_REPOS } from '../site';
 import { stagger } from '../ui/motion';
 import { RepoSearch } from '../ui/repo-search';
@@ -14,12 +16,12 @@ const STEPS = [
     text: "Any public GitHub repo works. Type owner/name or paste the full link. You don't need an account.",
   },
   {
-    title: 'We read the history',
-    text: 'Provably reads the latest 500 commits and 200 merged pull requests, including AI credits that squash merges dropped.',
+    title: 'We read the patterns',
+    text: 'Provably reads up to 500 commits and 200 merged pull requests: their timing, bursts, sizes, message style and pull request templates.',
   },
   {
-    title: 'Every claim has proof',
-    text: 'Each item links to the commit, pull request or file on GitHub, so you can check it yourself.',
+    title: 'Get a verdict, with proof',
+    text: 'A clear verdict and the reasons behind it, plus every AI signature found, each linked to GitHub.',
   },
 ] as const;
 
@@ -27,24 +29,27 @@ const STEPS = [
  * Home page: the headline, one search box, example repos, the branch drawing and "How it works".
  * The pieces rise in one after another on load (class "rise" with a stagger index).
  */
+/** The estimate's held-out accuracy as a whole percent, when it is worth showing. */
+const accuracy = MODEL.accuracy !== null && MODEL.accuracy >= ACCURACY_TO_SHOW ? Math.round(MODEL.accuracy * 100) : null;
+
 export function HomePage() {
   return (
     <section class="home">
       <div class="hero wrap">
         <div class="hero__copy">
           <h1 class="hero__title rise" style={stagger(0)}>
-            How much of a repo is declared AI work?
+            How much of this repo was built with AI?
           </h1>
           <p class="hero__lead lead rise" style={stagger(1)}>
-            Paste a public GitHub repo. Provably reads its history and shows at least how much AI use was declared, with
-            a link to the proof for every claim.
+            Paste a public GitHub repo. Get a verdict on how much was built with AI, from patterns across hundreds of
+            commits and pull requests, plus every piece of proof.
           </p>
 
           <div class="hero__search rise" style={stagger(2)}>
             <RepoSearch variant="hero" />
           </div>
 
-          {/* Plain links: Provably makes no claim about these repos until they are scanned. */}
+          {/* Plain links to example reports. */}
           <p class="examples rise" style={stagger(3)}>
             <span class="examples__label">Or try one</span>
             {EXAMPLE_REPOS.map((repo) => {
@@ -80,8 +85,12 @@ export function HomePage() {
           ))}
         </ol>
         <p class="steps__limit rise" style={stagger(5 + STEPS.length)}>
-          Provably can&apos;t see AI use that nobody declared, so the real amount may be higher than a report shows.
-          Things that only look AI-like are shown separately and never change the number.{' '}
+          {accuracy !== null && (
+            <>
+              <a href={ACCURACY_HREF}>Accurate on {accuracy}% of test repos</a>
+              <span aria-hidden="true"> · </span>
+            </>
+          )}
           <a href="/about">More about how Provably works</a>
         </p>
       </div>

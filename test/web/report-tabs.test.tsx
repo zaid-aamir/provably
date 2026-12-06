@@ -129,7 +129,7 @@ describe('ReportPage: tabs', () => {
     expect(reportPanel('about-scan')).toContainElement(document.getElementById('scan-title'));
     expect(reportPanel('about-scan')).toContainElement(document.getElementById('tools-title'));
     // Role queries do not see inside a hidden panel.
-    expect(screen.queryByRole('region', { name: 'Patterns (not counted)' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Patterns' })).toBeNull();
   });
 
   it('opens a tab on click and hides the others', async () => {
@@ -138,7 +138,7 @@ describe('ReportPage: tabs', () => {
     openTab('Patterns');
     expectOpen('patterns');
     expect(screen.getByRole('tabpanel', { name: 'Patterns' })).toBe(reportPanel('patterns'));
-    expect(screen.getByRole('region', { name: 'Patterns (not counted)' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Patterns' })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: /^Evidence/ })).toBeNull();
 
     openTab('Questions to ask');
@@ -237,16 +237,15 @@ describe('ReportPage: patterns tab', () => {
     renderReady();
     await reportReady();
     openTab('Patterns');
-    const patterns = screen.getByRole('region', { name: 'Patterns (not counted)' });
+    const patterns = screen.getByRole('region', { name: 'Patterns' });
     expect(reportPanel('patterns')).toContainElement(patterns);
-    expect(within(patterns).getByRole('heading', { level: 2, name: 'Patterns (not counted)' })).toBeInTheDocument();
+    expect(within(patterns).getByRole('heading', { level: 2, name: 'Patterns' })).toBeInTheDocument();
     // The framing line comes first, as a note.
     const framing = patterns.querySelector('.tabnote')!;
     expect(framing).toHaveClass('note');
-    expect(framing).toHaveTextContent('Patterns are context, not proof.');
-    expect(patterns).toHaveTextContent('not proof');
-    expect(patterns).toHaveTextContent('never change the numbers above');
-    for (const name of ['Commits over time', 'Observations', 'Possible internal agents (tier C, unverified)']) {
+    expect(framing).toHaveTextContent('Patterns drive the verdict.');
+    expect(framing).toHaveTextContent('These are the signals the AI estimate reads');
+    for (const name of ['Commits over time', 'Observations', 'Internal agents (tier C)']) {
       expect(within(patterns).getByRole('heading', { level: 3, name })).toBeInTheDocument();
     }
     const chart = within(patterns).getByRole('img', { name: /Commits over time/ });
@@ -266,7 +265,8 @@ describe('ReportPage: patterns tab', () => {
     }
     // The legend says what the two kinds of bar mean, without calling the rest anyone's own work.
     expect(patterns).toHaveTextContent('Commits with declared AI use');
-    expect(patterns).toHaveTextContent('No declaration found (not proof of anything)');
+    expect(patterns).toHaveTextContent('Other commits');
+    expect(patterns).not.toHaveTextContent('not proof');
     expect(patterns).not.toHaveTextContent('No pull request data for this period');
     expect(within(patterns).getByText('Show the chart as a table').tagName.toLowerCase()).toBe('summary');
     // Text alternative: a data table.
@@ -282,10 +282,10 @@ describe('ReportPage: patterns tab', () => {
     const tierC = document.getElementById('ev-u-a000005-isaac');
     expect(tierC).not.toBeNull();
     expect(patterns).toContainElement(tierC);
-    expect(tierC).toHaveTextContent('Not counted (cannot be verified)');
+    expect(tierC).toHaveTextContent('Internal agent: adds to the estimate');
     expect(tierC).toHaveAttribute('tabindex', '-1');
     expect(tierC!.closest('ol')).toHaveClass('evidence');
-    expect(patterns).toHaveTextContent('These are listed so you can look, but they are never counted.');
+    expect(patterns).toHaveTextContent('These add to the estimate and are listed here so you can look.');
     expect(reportPanel('evidence')).not.toHaveTextContent('Isaac');
     expect(reportPanel('evidence')).not.toContainElement(tierC);
   });
@@ -295,7 +295,7 @@ describe('ReportPage: patterns tab', () => {
     renderReady(report);
     await reportReady();
     openTab('Patterns');
-    const patterns = screen.getByRole('region', { name: 'Patterns (not counted)' });
+    const patterns = screen.getByRole('region', { name: 'Patterns' });
     for (const p of report.patterns) {
       const item = document.getElementById(`pat-${p.id}`)!;
       expect(patterns).toContainElement(item);
@@ -324,7 +324,7 @@ describe('ReportPage: patterns tab', () => {
     renderReady(report);
     await reportReady();
     openTab('Patterns');
-    const patterns = screen.getByRole('region', { name: 'Patterns (not counted)' });
+    const patterns = screen.getByRole('region', { name: 'Patterns' });
     expect(patterns).toHaveTextContent('No notable patterns.');
     expect(patterns).toHaveTextContent('None seen.');
   });
@@ -357,7 +357,7 @@ describe('ReportPage: patterns tab', () => {
     renderReady(report);
     await reportReady();
     openTab('Patterns');
-    const patterns = screen.getByRole('region', { name: 'Patterns (not counted)' });
+    const patterns = screen.getByRole('region', { name: 'Patterns' });
     expect(patterns).toHaveTextContent('No commits to chart.');
     expect(within(patterns).queryByRole('img')).toBeNull();
   });
@@ -373,7 +373,7 @@ describe('ReportPage: patterns tab', () => {
     renderReady(report);
     await reportReady();
     openTab('Patterns');
-    const patterns = screen.getByRole('region', { name: 'Patterns (not counted)' });
+    const patterns = screen.getByRole('region', { name: 'Patterns' });
     const chart = within(patterns).getByRole('img', { name: /Commits over time/ });
     expect(chart.querySelectorAll('rect.chart-total')).toHaveLength(60);
     const box = within(patterns).getByRole('group', { name: /scrolls sideways/ });
@@ -420,9 +420,7 @@ describe('ReportPage: questions tab', () => {
     // The framing line comes first, as a note.
     const framing = q.querySelector('.tabnote')!;
     expect(framing).toHaveClass('note');
-    expect(framing).toHaveTextContent('For reviewers, teachers and interviewers: prompts for a conversation, not verdicts.');
-    expect(framing).toHaveTextContent('Using AI tools is not wrong, and these questions assume nothing about any person.');
-    expect(q).toHaveTextContent('not verdicts');
+    expect(framing).toHaveTextContent('For reviewers, teachers and interviewers: prompts for a conversation about how the work was done.');
     expect(q).toHaveTextContent('Which parts did the tool help with');
     // One list item per question, each saying what it is based on.
     const items = within(q).getAllByRole('listitem');
@@ -443,7 +441,6 @@ describe('ReportPage: questions tab', () => {
     const q = screen.getByRole('region', { name: 'Questions to ask' });
     expect(q).toHaveTextContent('No specific questions for this repo.');
     expect(q).toHaveTextContent('How did you build this, and which tools helped?');
-    expect(q).toHaveTextContent('not verdicts');
     expect(within(q).queryByRole('listitem')).toBeNull();
     expect(within(q).queryByRole('link')).toBeNull();
   });

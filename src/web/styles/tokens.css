@@ -16,7 +16,7 @@
   --c-blush: #F7CBCA;        /* "a credit was found": highlight button, step numbers, key tags, credit dots */
   --c-blush-tint: #FBE3E3;   /* tool labels */
   --c-accent: #A8434C;       /* link hover, error accents: never on blush or aqua */
-  --c-mist: #D5E5E5;         /* chips, info notes, the "can't detect" note */
+  --c-mist: #D5E5E5;         /* chips, info notes, "down" reason marks */
   --c-aqua: #C2DADC;         /* decorative borders only */
   --c-card-border: #D8E6E6;  /* card edges (decoration) */
   --c-warm-grey: #D8CCCB;    /* subtle details only (the quote rule) */

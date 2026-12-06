@@ -94,11 +94,11 @@ export function PrivacyPage() {
       <h2 id="badge">README badges</h2>
       <p>
         The optional badge is drawn by shields.io, which fetches a small file from Provably. The badge shows the
-        repo&apos;s commits number, rounded down (for example &quot;12% AI-declared&quot;), or &quot;view report&quot;
-        when the repo is too big to work out on the server.
+        report&apos;s verdict (for example &quot;likely AI-built&quot;), or &quot;view report&quot; when the repo is too
+        big to work out on the server.
       </p>
       <p>
-        Provably works that number out itself, from the public data it saved, and keeps the badge&apos;s text for up to
+        Provably works the verdict out itself, from the public data it saved, and keeps the badge&apos;s text for up to
         24 hours. The badge contains no personal data.
       </p>
 
