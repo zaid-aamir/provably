@@ -10,7 +10,7 @@ The owner's rules: build everything first and test once at the very end; commit 
 |---|---|---|
 | 1 | Screenshot tool (`npm run screenshots`), design plan, report page split into tabs | Done, tested, pushed |
 | 2 | Colours, fonts, layout shell and shared pieces (top bar, footer, logo, search box, page changes, animation system) | Being written now (files may be half-written) |
-| 3 | Home page (headline, search, example repos, branch-line drawing, how it works) | Being written now (files may be half-written) |
+| 3 | Home page (headline, search, example repos, branch-line drawing, how it works) | Written, committed locally (pending), NOT tested yet |
 | 4 | Report page, top: page head, Get badge / Share report, summary card, "can't detect" note, evidence list | Being written now (files may be half-written) |
 | 5 | Report page, other tabs: Patterns (with chart), Questions to ask, About this scan | Being written now (files may be half-written) |
 | 6 | Scanning screen, error pages and "not found" | Being written now (files may be half-written) |
@@ -56,4 +56,31 @@ and check that the JavaScript bundle is at most 44.2 kB gzipped (it was 29.2 kB 
 
 ## Notes from the builders (things the check round should look at first)
 
-(none yet)
+### home
+
+Unsure or unfinished:
+  - Nothing was run or looked at in a browser, as instructed. The hero drawing is the first thing to check at 1280px and 390px.
+  - The dashed side branch is a CSS dashed border with round corners (.hero__branch). Browsers draw the dashes slightly differently, so check that the hollow ring sits on its top-left corner and the blush dot sits on its right edge.
+  - Compact drawing height: I calculated about 219px at 390px wide. A label that wraps on a 320px phone adds about 17px per extra line.
+  - Disc positions are calculated, not seen. Each disc sits in a zone with no text, including the far end of its drift: a (blush) top right above the first label, b (mist) inside the loop of the side branch, c (blush) around the end of the main line. On phones disc a is 40px and drifts up into the 44px gap under the example chips, with about 12px to spare.
+  - Headline wrapping at 1280px: the text column is about 656px and I estimate the headline needs about 613px for two lines. If the font runs wider it wraps to three lines, which is still fine but taller.
+  - .home uses overflow: hidden, switched to overflow: clip where supported, to clip the steps line (it runs 100vw past both edges) and the drifting discs. Check for no sideways scrolling at 390px.
+  - The steps line uses the shared line-grow keyframe from far off-screen left, so it sweeps across the visible part quickly. On phones it switches to bar-grow.
+  - home.test.tsx checks that any inline style on the page holds only custom properties (the stagger index). It tolerates jsdom dropping custom properties, but I could not confirm how jsdom serialises '--i: 0'.
+  - The drawing's labels (Commit 505a73f, Squash merge #13567, Commit ba588a7) are illustration text as the brief specified. They are aria-hidden and not linked to GitHub. If the wording check treats them as claims that need links, that is a product decision.
+
+Needs from other parts:
+  - test/web/app.test.tsx (not mine) still expects the old home page: an h1 named 'Byline' and a button named 'Check'. It needs the new h1 'How much of a repo is declared AI work?' and the button 'Check repo'.
+  - src/web/app.tsx must wrap the page in the keyed <div class="page"> and the top bar must link to /#how-it-works. The home page provides <h2 id="how-it-works"> with scroll-margin-top.
+  - No change needed in the shared components. I coded against ui/repo-search.tsx, ui/motion.ts and site.ts as they exist now. home.test.tsx imports EMPTY_INPUT_MESSAGE from src/web/ui/repo-search and EXAMPLE_REPOS from src/web/site, so those exports must stay.
+
+Done differently from the plan:
+  - The line under the steps has a second short sentence: 'Things that only look AI-like are shown separately and never change the number.' The brief asked for one line there but also asked to keep that fact from the old page, and no other prescribed copy held it.
+  - The hero drawing is plain HTML boxes styled in CSS, not an SVG, and does not use the shared RailNode. Real text labels wrap on narrow phones instead of shrinking or overflowing. The drawing language is the same (solid slate line and dot, hollow ring, dashed side branch, blush dot with slate edge, blush tag).
+  - The dashed side branch loops back to the main branch below the blush dot, as in paper-trail's drawing. I left out paper-trail's two dashed 'ghost' commits and the dotted tail to keep it calm and compact.
+  - The discs are small (40 to 112px) and sit beside or inside the line work rather than as large washes behind the whole drawing as in paper-trail. That was the only way to guarantee they never sit under text at any width.
+  - The discs do not have their own fade-in; they appear with the page's own entrance. Every other part of the drawing animates once with shared keyframes (bar-grow, pop, row-in, fade). I added no keyframes of my own.
+  - Breakpoints: the hero goes to one column with the compact drawing at 1000px and below (so tablets also get the compact drawing, left aligned under the examples). The steps turn vertical at 860px and below, as in the mock.
+  - The hero is a two-column grid (text, then a 360px drawing column) rather than credit-line's absolutely positioned art, so the drawing can never overlap the text.
+  - Each step has a short slate drop from its numbered commit to its card (from paper-trail), and the numbers have a slate edge to match the shared blush credit node.
+  - The example repos are a <p> with a label span and four chip links (as in the mock), not a list.

@@ -1,36 +1,479 @@
-/* TEMPORARY: old rules on new tokens. The home designer replaces this whole file. */
+/*
+ * Home (pages/home.tsx and pages/home-hero.tsx). Class prefixes: home, hero, steps, examples.
+ *
+ *   .home                    the full-width section; it clips the drifting discs and the steps line
+ *   .hero                    two columns on desktop: the text, then the branch drawing
+ *   .hero__figure            the drawing: a labelled branch line made of plain boxes, so its
+ *                            labels are real text and wrap on narrow screens
+ *   .examples                "Or try one" and the example repos (shared .chip)
+ *   .steps                   "How it works": three numbered commits on one line, above three cards
+ *
+ * No colour values here (tokens.css only). Only transform and opacity move, every keyframe is a
+ * shared one from motion.css, and the loops take var(--loop), so the one reduced-motion block in
+ * motion.css stops everything.
+ */
+
 .home {
-  width: min(100% - 2 * var(--gutter), var(--wrap));
-  margin-inline: auto;
-  padding-block: var(--s-7) var(--s-9);
+  position: relative;
+  overflow: hidden; /* no sideways scrolling from the discs or the line that runs off both edges */
 }
 
-.home > * {
-  max-width: 680px;
+@supports (overflow: clip) {
+  .home {
+    overflow: clip; /* the same, without turning the section into a scrolling box */
+  }
 }
 
-.home .lede {
-  margin-top: var(--s-4);
-  color: var(--c-text-2);
-  font-size: var(--fs-lead);
-  line-height: 1.55;
+/* Hero ----------------------------------------------------------------------- */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
+  align-items: center;
+  gap: var(--s-8);
+  padding-block: clamp(44px, 7vw, 96px) clamp(40px, 4.4vw, 56px);
 }
 
-.home .search {
+.hero__copy {
+  min-width: 0;
+}
+
+.hero__title {
+  max-width: 10.5em;
+  font-size: var(--fs-display);
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+}
+
+.hero__lead {
+  max-width: 31em;
+  margin-top: var(--s-5);
+}
+
+.hero__search {
+  max-width: 640px;
   margin-top: var(--s-6);
 }
 
-.home .examples {
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
   margin-top: var(--s-5);
+}
+
+.examples__label {
+  margin-right: var(--s-1);
   color: var(--c-text-2);
   font-size: var(--fs-small);
+  font-weight: 500;
 }
 
-.home h2 {
-  margin-top: var(--s-8);
+.examples .chip {
+  max-width: 100%;
 }
 
-.home h2 + p {
-  margin-top: var(--s-3);
+/* The drawing ---------------------------------------------------------------- */
+/* Sizes are custom properties so the phone version below only changes numbers.
+   --hero-x is the centre of the main branch, measured from the drawing's left edge. */
+.hero__figure {
+  --hero-x: 28px;
+  --hero-out: 64px;      /* how far the side branch reaches out from the main branch */
+  --hero-node: 18px;     /* commits on the main branch */
+  --hero-credit: 24px;   /* the blush credit */
+  --hero-ref: 26px;      /* height of the "main" label */
+  --hero-gap: 30px;      /* room above each commit */
+  --hero-pad: 22px;      /* room above and below the label inside the side branch */
+  --hero-corner: 26px;   /* how round the side branch turns */
+  --hero-tail: 30px;     /* the main branch runs on this far below the side branch */
+  --hero-disc-b: 84px;
+  --hero-disc-c: 56px;
+  position: relative;
+  z-index: 0; /* keeps the discs (z-index -1) inside the drawing */
+  justify-self: end;
+  width: 100%;
+}
+
+.hero__graph {
+  position: relative;
+  padding-bottom: var(--hero-tail);
+}
+
+/* The main branch: one solid slate line that grows downwards once. */
+.hero__line {
+  position: absolute;
+  top: var(--hero-ref);
+  bottom: 0;
+  left: calc(var(--hero-x) - 1px);
+  width: 2px;
+  border-radius: 1px;
+  background: var(--c-rail);
+  transform-origin: top;
+  animation: bar-grow 900ms var(--ease-out) 250ms backwards;
+}
+
+/* "main": a mist tag (base.css), centred on the line. */
+.hero__ref {
+  display: flex;
+  justify-content: center;
+  width: calc(2 * var(--hero-x));
+  height: var(--hero-ref);
+  padding: 0;
+  animation: fade 400ms linear 150ms backwards;
+}
+
+/* A commit: its node in the first column (centred on the line), its label in the second. */
+.hero__row {
+  display: grid;
+  grid-template-columns: calc(2 * var(--hero-x)) minmax(0, 1fr);
+  align-items: center;
+  margin-top: var(--hero-gap);
+}
+
+/* The squash merge's ring sits on the corner of the side branch below, so this row is a label only. */
+.hero__row--squash .hero__label {
+  grid-column: 2;
+}
+
+.hero__label {
+  min-width: 0;
+  animation: row-in 480ms var(--ease-out) backwards;
+}
+
+.hero__row--main .hero__label {
+  animation-delay: 600ms;
+}
+
+.hero__row--squash .hero__label {
+  animation-delay: 860ms;
+}
+
+.hero__side .hero__label {
+  animation-delay: 1550ms;
+}
+
+.hero__name {
+  display: block;
+  color: var(--c-text);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.hero__note {
+  display: block;
+  margin-top: 1px;
   color: var(--c-text-2);
+  font-size: var(--fs-caption);
+  line-height: 1.35;
+}
+
+/* Solid slate dot: a commit on the main branch with a declared AI credit. */
+.hero__dot {
+  position: relative; /* drawn over the line */
+  justify-self: center;
+  width: var(--hero-node);
+  height: var(--hero-node);
+  border-radius: 50%;
+  background: var(--c-rail);
+  animation: pop 460ms var(--ease-pop) 520ms backwards;
+}
+
+/* The squash merge and what it hid. The box starts on the main branch; its dashed edge is the
+   pull request's own branch: out from the hollow ring, down past the credit, back to main. */
+.hero__side {
+  position: relative;
+  margin: 12px 0 0 var(--hero-x);
+  padding: var(--hero-pad) 0 var(--hero-pad) calc(var(--hero-out) + var(--hero-credit) / 2 + 14px);
+}
+
+.hero__branch {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--hero-out);
+  border: 2px dashed var(--c-rail);
+  border-left: 0;
+  border-radius: 0 var(--hero-corner) var(--hero-corner) 0;
+  animation: fade 500ms linear 900ms backwards;
+}
+
+/* Hollow ring on the line: the squash commit, with no credit on the main branch. */
+.hero__ring {
+  position: absolute;
+  top: calc(1px - var(--hero-node) / 2);
+  left: calc(var(--hero-node) / -2);
+  width: var(--hero-node);
+  height: var(--hero-node);
+  border: 2px solid var(--c-rail);
+  border-radius: 50%;
+  background: var(--c-page);
+  animation: pop 460ms var(--ease-pop) 780ms backwards;
+}
+
+/* Blush dot on the side branch: the credit found in the pull request. It sits beside the two
+   lines of its label (19px is half their height). */
+.hero__credit {
+  position: absolute;
+  top: calc(var(--hero-pad) + 19px - var(--hero-credit) / 2);
+  left: calc(var(--hero-out) - 1px - var(--hero-credit) / 2);
+  width: var(--hero-credit);
+  height: var(--hero-credit);
+  border: 2px solid var(--c-rail);
+  border-radius: 50%;
+  background: var(--c-blush);
+  animation: pop 460ms var(--ease-pop) 1400ms backwards;
+}
+
+.hero__tag {
+  margin-top: var(--s-2);
+  animation: pop 420ms var(--ease-pop) 1750ms backwards;
+}
+
+/* The discs: soft colour drifting very slowly behind the drawing. Each one lives where there is
+   never any text, including the furthest point of its drift (motion.css: drift-a goes left and
+   down, drift-b right and up, drift-c left and up; none more than 22px). */
+.hero__disc {
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+/* a: blush, in the top right corner. It ends above the first label and only ever moves up. */
+.hero__disc--a {
+  top: -64px;
+  right: -24px;
+  width: 112px;
+  height: 112px;
+  background: var(--c-blush);
+  opacity: 0.5;
+  animation: drift-b 34s var(--ease-inout) var(--loop) alternate;
+}
+
+/* b: mist, inside the loop of the side branch. The label starts to the right of the credit. */
+.hero__disc--b {
+  top: calc(50% - var(--hero-disc-b) / 2 - 4px);
+  left: calc((var(--hero-out) - var(--hero-disc-b)) / 2);
+  width: var(--hero-disc-b);
+  height: var(--hero-disc-b);
+  background: var(--c-mist);
+  opacity: 0.75;
+  animation: drift-a 26s var(--ease-inout) var(--loop) alternate;
+}
+
+/* c: blush, around the end of the main branch, left of every label. */
+.hero__disc--c {
+  bottom: -20px;
+  left: calc(var(--hero-x) - var(--hero-disc-c) / 2);
+  width: var(--hero-disc-c);
+  height: var(--hero-disc-c);
+  background: var(--c-blush);
+  opacity: 0.4;
+  animation: drift-c 21s var(--ease-inout) var(--loop) alternate;
+}
+
+/* How it works --------------------------------------------------------------- */
+.steps {
+  padding-block: clamp(28px, 3.4vw, 40px) clamp(56px, 8vw, 96px);
+}
+
+.steps__title {
+  scroll-margin-top: var(--s-5); /* the top bar links to /#how-it-works */
+}
+
+.steps__list {
+  --steps-num: 42px;
+  --steps-drop: 18px; /* from a number to its card */
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-5);
+  margin-top: var(--s-5);
+}
+
+/* One slate line across the whole page width, through the three numbers. */
+.steps__list::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--steps-num) / 2 - 1px);
+  right: -100vw;
+  left: -100vw;
+  height: 2px;
+  background: var(--c-rail);
+  transform-origin: left;
+  animation: line-grow 1100ms var(--ease-out) 500ms backwards;
+}
+
+.steps__step {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  row-gap: var(--steps-drop);
+  min-width: 0;
+}
+
+/* A numbered commit: blush with a slate edge, and a gap in the line around it. */
+.steps__num {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: var(--steps-num);
+  height: var(--steps-num);
+  margin-left: var(--s-5);
+  border: 2px solid var(--c-rail);
+  border-radius: 50%;
+  background: var(--c-blush);
+  box-shadow: 0 0 0 5px var(--c-page);
+  color: var(--c-text);
+  font: 600 1.125rem / 1 var(--font-head);
+}
+
+/* The short drop from the number to its card. */
+.steps__num::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: calc(50% - 1px);
+  width: 2px;
+  height: calc(var(--steps-drop) + 2px);
+  background: var(--c-rail);
+}
+
+/* Plain white cards. On hover they lift a little; the shadow is drawn once and fades in. */
+.steps__card {
+  position: relative;
+  z-index: 2; /* over the drop, so a lifted card never shows the line on top of it */
+  padding: var(--s-5);
+  border: 1px solid var(--c-card-border);
+  border-radius: var(--r-lg);
+  background: var(--c-surface);
+  transition: transform var(--t-hover) var(--ease-out);
+}
+
+.steps__card::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -1px;
+  border-radius: inherit;
+  box-shadow: var(--shadow-lift);
+  opacity: 0;
+  transition: opacity var(--t-hover) var(--ease-out);
+  pointer-events: none;
+}
+
+.steps__card:hover {
+  transform: translateY(var(--lift-card));
+}
+
+.steps__card:hover::after {
+  opacity: 1;
+}
+
+.steps__text {
+  margin-top: var(--s-2);
+  color: var(--c-text-2);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+.steps__limit {
+  max-width: var(--measure);
+  margin-top: var(--s-6);
+  color: var(--c-text-2);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+}
+
+/* Narrow windows and phones -------------------------------------------------- */
+/* One column: the drawing moves under the examples and becomes compact (about 220px tall). */
+@media (max-width: 1000px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 44px;
+    padding-block: clamp(36px, 7vw, 64px) 48px;
+  }
+
+  .hero__figure {
+    --hero-x: 24px;
+    --hero-out: 48px;
+    --hero-node: 16px;
+    --hero-credit: 22px;
+    --hero-ref: 24px;
+    --hero-gap: 10px;
+    --hero-pad: 8px;
+    --hero-corner: 16px;
+    --hero-tail: 10px;
+    --hero-disc-b: 48px;
+    --hero-disc-c: 40px;
+    justify-self: start;
+    max-width: 380px;
+  }
+
+  .hero__name {
+    font-size: var(--fs-small);
+  }
+
+  .hero__side {
+    margin-top: 8px;
+  }
+
+  .hero__tag {
+    margin-top: 6px;
+  }
+
+  /* a: small, right of the "main" label. Drifting up, it stays inside the gap above the drawing. */
+  .hero__disc--a {
+    top: -10px;
+    right: 4px;
+    width: 40px;
+    height: 40px;
+  }
+
+  .hero__disc--c {
+    bottom: -16px;
+  }
+}
+
+/* The steps turn: the same line runs down the left, the cards stack beside it. */
+@media (max-width: 860px) {
+  .steps__list {
+    --steps-num: 40px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-4);
+  }
+
+  .steps__list::before {
+    top: 0;
+    right: auto;
+    bottom: 0;
+    left: calc(var(--steps-num) / 2 - 1px);
+    width: 2px;
+    height: auto;
+    transform-origin: top;
+    animation-name: bar-grow;
+  }
+
+  .steps__step {
+    grid-template-columns: var(--steps-num) minmax(0, 1fr);
+    grid-template-rows: auto;
+    align-items: start;
+    gap: 0 var(--steps-drop);
+  }
+
+  .steps__num {
+    margin: 14px 0 0;
+  }
+
+  .steps__num::after {
+    top: calc(50% - 1px);
+    left: 100%;
+    width: calc(var(--steps-drop) + 2px);
+    height: 2px;
+  }
+
+  .steps__card {
+    padding: 18px 20px 20px;
+  }
 }
