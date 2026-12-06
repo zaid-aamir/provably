@@ -12,7 +12,7 @@ The owner's rules: build everything first and test once at the very end; commit 
 | 2 | Colours, fonts, layout shell and shared pieces (top bar, footer, logo, search box, page changes, animation system) | Being written now (files may be half-written) |
 | 3 | Home page (headline, search, example repos, branch-line drawing, how it works) | Written, committed locally (f535aaf), NOT tested yet |
 | 4 | Report page, top: page head, Get badge / Share report, summary card, "can't detect" note, evidence list | Being written now (files may be half-written) |
-| 5 | Report page, other tabs: Patterns (with chart), Questions to ask, About this scan | Being written now (files may be half-written) |
+| 5 | Report page, other tabs: Patterns (with chart), Questions to ask, About this scan | Written, committed locally (pending), NOT tested yet |
 | 6 | Scanning screen, error pages and "not found" | Being written now (files may be half-written) |
 | 7 | About and Privacy pages | Written, committed locally (a6bcdc5), NOT tested yet |
 | 8 | Final check round (see below) | Not started |
@@ -84,6 +84,39 @@ Done differently from the plan:
   - The hero is a two-column grid (text, then a 360px drawing column) rather than credit-line's absolutely positioned art, so the drawing can never overlap the text.
   - Each step has a short slate drop from its numbered commit to its card (from paper-trail), and the numbers have a slate edge to match the shared blush credit node.
   - The example repos are a <p> with a label span and four chip links (as in the mock), not a list.
+
+### report-tabs
+
+Unsure or unfinished:
+  - Nothing was run, as instructed: no typecheck, lint, tests or browser. Everything below is from reading only.
+  - Chart drawing (chart.tsx + report-tabs.css): the SVG now uses preserveAspectRatio="none" with vector-effect: non-scaling-stroke, and the bars animate on <g class="chart-bar"> with transform-box: fill-box and transform-origin: 50% 100%. Check in a real browser that bars grow from the baseline, outlines stay 1.5px, and no stroke is clipped at the edges of .chart__scroll (3px padding, overflow-y hidden).
+  - Chart axis labels are HTML positioned with em arithmetic (.chart__y padding-top: calc(var(--chart-head) - 0.65em)). Check that the top number lines up with the tallest bar and 0 with the baseline, at 1280px and 390px.
+  - Long charts (40 bars or more) get a 7px-per-bar minimum width and scroll sideways inside .chart__scroll, which then becomes a focusable role="group". Check at 390px with a real 60-day repo that only the chart scrolls, not the page.
+  - The "no pull request data" label is an aria-hidden HTML span over the dashed area, with max-width set from --chart-nodata. If the dashed area is very narrow the label is cut with an ellipsis; the legend line still explains it.
+  - Type check risk: style={stagger(...)} and style={{ '--chart-n': count }} on SVG <g> and on <div> rely on Preact's CSSProperties index signature accepting Record<string, number>. I read the types and believe it passes, but did not compile.
+  - Tests that depend on other engineers' markup: the Evidence rows are now counted by id ([id^="ev-e"] inside the evidence panel) instead of list items; the "highlight goes away" test compares the row's class string before and after instead of expecting the class "evidence"; warnings expect an <svg aria-hidden="true"> from Icon.
+  - Axe in the real browser: the By tool table wrapper is role="group" with tabIndex 0 and aria-labelledby="tools-title" (the same heading that names the surrounding section). I expect no violation, but it has not been run.
+  - Spacing between the tier C intro sentence and the evidence list, and how .is-revealed looks on a .pattern row inside the white panel, have not been seen in a browser.
+
+Needs from other parts:
+  - report.css (report top + evidence engineer): the tier C list in the Patterns tab is <ol class="evidence panel"> holding EvidenceRow, the same classes as the Evidence tab's list. The .evidence styles must not depend on an ancestor that only exists in the Evidence tab. My stylesheet gives that list a 16px top margin through a low-specificity rule (:is(.patterns, .questions, .aboutscan) > * + *); a margin set on .evidence in report.css will override it only if report.css is more specific, since report-tabs.css loads later.
+  - evidence-tab.tsx (same engineer): the element with id "squashtrace-help" must stay in the Evidence tab. The two "found only through SquashTrace" links now live in About this scan and reveal it, and a test clicks one.
+  - report-header.tsx / page-head (report top engineer): test/web/report-tabs.test.tsx still looks for the rename note with getByText(/You asked for/) containing "Example-Org/widget-old", outside any tab panel. If that wording changed, that one assertion needs the new words.
+  - test/web/helpers.ts (owner unknown): reportReady() must still find a level-2 heading named "Declared AI use". summary-card.tsx currently has it as a visually hidden h2, so this holds today.
+  - ui/motion.ts (foundation): chart.tsx calls stagger(step, 12) and relies on it returning { '--i': n } as a whole number. That is what the file does now; no change needed.
+
+Done differently from the plan:
+  - The three panel titles (h2 "Patterns (not counted)", "Questions to ask", "About this scan") are visually hidden. They keep their text, ids and section labelling, so screen readers and tests are unchanged. Reason: both mocks show no heading under the tab strip, and the Evidence tab engineer did the same with its h2.
+  - "By tool" is now an h3 inside a section nested in the About this scan section (it was a sibling section with an h2). Reason: with the h2 hidden, a visible h2 for By tool would look larger than "What was checked". The region named "By tool" and the id tools-title are unchanged.
+  - Added one heading that the brief did not name: h3 "Scan details" above the scan notes list, so the list has a label between "What was checked" and "By tool".
+  - Warnings are in their own list (aria-label "Missing or partial data") right after the plain scan details, instead of being items of the same list. Every sentence is kept and the order is the same.
+  - Chart: axis numbers, the date labels and the "no pull request data" label moved out of the SVG into aria-hidden HTML text, and the SVG stretches to its box. Reason: at 390px the old SVG text shrank to about 5px. The svg keeps role="img", its title and desc, the legend, the table and the classes chart-total, chart-declared and chart-nodata.
+  - Chart additions not in the brief: a visible unit line ("Commits per week"), an unseen full-height rect per bar (class chart-hit) so the tooltip also shows above short bars, and sideways scrolling for charts with 40 or more bars.
+  - Bar stagger: a chart with more than 13 bars spreads all its bars over the same 12 steps left to right (exported barStep, tested), instead of every bar after the 12th starting together. The last bar still starts at most 720ms after the first, plus a 120ms lead-in.
+  - Legend swatch classes renamed from swatch / swatch-declared to chart-swatch / chart-swatch--declared, and the old pattern-list, question-list, scan-notes and warning-note classes were replaced, to stay inside my prefixes.
+  - The question mark beside each question is a dashed slate ring, not the blush disc from the instrument mock. Reason: docs/design.md reserves blush for "a credit was found" and dashed outlines for "not known".
+  - The framing lines are worded as the brief gave them, with the key phrase in bold ("Patterns are context, not proof." / "prompts for a conversation, not verdicts.").
+  - EvidenceRow is called with { e } only (no index), to stay on the signature the brief promised, so tier C rows enter together instead of staggered.
 
 ### article
 
