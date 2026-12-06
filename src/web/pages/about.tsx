@@ -1,61 +1,196 @@
+import type { ComponentChildren } from 'preact';
 import { SCAN_CAPS } from '../../engine/types';
+import { SOURCE_REPO_URL, SQUASHTRACE_REPORT_URL } from '../site';
+import { RailNode } from '../ui/graph';
 
-export const SOURCE_REPO_URL = 'https://github.com/zaid-aamir/byline';
-export const SQUASHTRACE_REPORT_URL = 'https://github.com/zaid-aamir/byline/blob/main/reference/squashtrace-report.md';
+// Tests and the privacy page import these from here.
+export { SOURCE_REPO_URL, SQUASHTRACE_REPORT_URL };
+
+/** One section of a text page: the id of its <h2> and the heading's words. */
+export interface ArticleSection {
+  id: string;
+  title: string;
+}
+
+export interface ArticleProps {
+  title: string;
+  lead: ComponentChildren;
+  /** The page's <h2> sections, in order. Each id must be the id of an <h2> in the children. */
+  sections: readonly ArticleSection[];
+  children: ComponentChildren;
+}
+
+/**
+ * The frame the two text pages (About, Privacy) share: the page header, the "On this page"
+ * list of section links (beside the text on desktop, a compact list under the lead on phones)
+ * and the text column. The links are plain in-page anchors; the router leaves those alone.
+ */
+export function Article({ title, lead, sections, children }: ArticleProps) {
+  return (
+    <article class="article page-frame">
+      <header class="article__head">
+        <h1>{title}</h1>
+        <p class="lead">{lead}</p>
+      </header>
+      <div class="article__layout">
+        <nav class="toc" aria-label="On this page">
+          {/* The nav's label already says this to screen readers. */}
+          <p class="toc__title" aria-hidden="true">
+            On this page
+          </p>
+          <ul class="toc__list">
+            {sections.map((section) => (
+              <li key={section.id}>
+                <a class="toc__link" href={`#${section.id}`}>
+                  {section.title}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div class="article__body flow">{children}</div>
+      </div>
+    </article>
+  );
+}
+
+const SECTIONS: readonly ArticleSection[] = [
+  { id: 'how-it-works', title: 'How it works' },
+  { id: 'what-counts', title: "What counts, and what doesn't" },
+  { id: 'numbers', title: 'Reading the numbers' },
+  { id: 'squashtrace', title: 'SquashTrace' },
+  { id: 'limits', title: 'Limits' },
+  { id: 'cannot-detect', title: "What Byline can't detect" },
+  { id: 'not-a-verdict', title: 'Not a verdict' },
+  { id: 'source', title: 'Open source' },
+];
 
 /** About: how Byline works, what counts, and what it cannot see. */
 export function AboutPage() {
   return (
-    <article class="prose">
-      <h1>About Byline</h1>
-      <p class="lede">
-        Byline shows how much of a public GitHub repo is <strong>declared</strong> AI work, and links every claim to
-        its proof.
-      </p>
+    <Article
+      title="About Byline"
+      lead={
+        <>
+          Byline shows how much of a public GitHub repo is <strong>declared</strong> AI work, and links every claim to
+          its proof.
+        </>
+      }
+      sections={SECTIONS}
+    >
       <p>
         It does not guess from coding style, and it never gives one blended &quot;AI score&quot;. It only counts places
         where AI use was written down: by the AI tool itself, or by a person.
       </p>
 
       <h2 id="how-it-works">How it works</h2>
-      <ol>
-        <li>
-          <strong>You enter a public repo.</strong> For example <code>facebook/react</code> or a github.com link.
+      <ol class="article__steps">
+        <li class="article__step">
+          <span class="article__step-num" aria-hidden="true">
+            1
+          </span>
+          <div class="article__step-body">
+            <h3>You enter a public repo</h3>
+            <p>
+              For example <code>facebook/react</code> or a github.com link.
+            </p>
+          </div>
         </li>
-        <li>
-          <strong>Byline&apos;s server fetches public data from GitHub.</strong> A small Cloudflare Worker asks
-          GitHub&apos;s API for the repo&apos;s latest commits on the default branch, its latest merged pull requests
-          (with their descriptions and their own commits), and the names of the files in the repo&apos;s top folder.
-          The server only fetches and saves this data; it does not judge it.
+        <li class="article__step">
+          <span class="article__step-num" aria-hidden="true">
+            2
+          </span>
+          <div class="article__step-body">
+            <h3>Byline&apos;s server fetches public data from GitHub</h3>
+            <p>A small Cloudflare Worker asks GitHub&apos;s API for:</p>
+            <ul>
+              <li>the repo&apos;s latest commits on the default branch;</li>
+              <li>its latest merged pull requests (with their descriptions and their own commits);</li>
+              <li>the names of the files in the repo&apos;s top folder.</li>
+            </ul>
+            <p>The server only fetches and saves this data; it does not judge it.</p>
+          </div>
         </li>
-        <li>
-          <strong>Your browser does the detection.</strong> The detection rules run in your browser and build the
-          report you see. The same rules are open source, so anyone can check them.
+        <li class="article__step">
+          <span class="article__step-num" aria-hidden="true">
+            3
+          </span>
+          <div class="article__step-body">
+            <h3>Your browser does the detection</h3>
+            <p>
+              The detection rules run in your browser and build the report you see. The same rules are open source, so
+              anyone can check them.
+            </p>
+          </div>
         </li>
       </ol>
 
       <h2 id="what-counts">What counts, and what doesn&apos;t</h2>
       <p>Every finding gets a tier. Only tiers A and B count towards the numbers.</p>
       <dl class="tiers">
-        <dt>Tier A: the tool&apos;s own signature (counted)</dt>
-        <dd>
-          Marks that AI tools add themselves: a <code>Co-authored-by</code> line with a tool&apos;s no-reply address
-          (for example Claude&apos;s <code>noreply@anthropic.com</code>), a commit made by an AI agent&apos;s account, a
-          &quot;Generated with Claude Code&quot; footer, a link to an agent session, or a pull request opened by an AI
-          bot account. Byline matches the tools&apos; bot and no-reply identities only, never a person&apos;s first
-          name or a whole company&apos;s email domain, so a developer called Claude, or someone who works at an AI
-          company, is not counted.
-        </dd>
-        <dt>Tier B: a person declared it (counted)</dt>
-        <dd>
-          A person wrote that AI was used, for example by ticking &quot;AI assistance was used&quot; in a pull request
-          template, or writing &quot;Made with AI&quot;. Unticked boxes and template text don&apos;t count.
-        </dd>
-        <dt>Tier C: unverified agents (not counted)</dt>
-        <dd>
-          Names that some organisations use for their own internal agents. They can&apos;t be checked from outside, so
-          they are listed under Patterns and never counted.
-        </dd>
+        <div class="tiers__item">
+          <dt class="tiers__term">
+            <span class="tiers__node">
+              <RailNode kind="main" />
+            </span>
+            <span class="tiers__label">
+              <span class="tiers__name">Tier A: the tool&apos;s own signature</span>{' '}
+              <span class="tag">Counted</span>
+            </span>
+          </dt>
+          <dd class="tiers__text">
+            <p>Marks that AI tools add themselves:</p>
+            <ul>
+              <li>
+                a <code>Co-authored-by</code> line with a tool&apos;s no-reply address (for example Claude&apos;s{' '}
+                <code>noreply@anthropic.com</code>);
+              </li>
+              <li>a commit made by an AI agent&apos;s account;</li>
+              <li>a &quot;Generated with Claude Code&quot; footer;</li>
+              <li>a link to an agent session;</li>
+              <li>a pull request opened by an AI bot account.</li>
+            </ul>
+            <p>
+              Byline matches the tools&apos; bot and no-reply identities only, never a person&apos;s first name or a
+              whole company&apos;s email domain, so a developer called Claude, or someone who works at an AI company, is
+              not counted.
+            </p>
+          </dd>
+        </div>
+        <div class="tiers__item">
+          <dt class="tiers__term">
+            <span class="tiers__node">
+              <RailNode kind="main" />
+            </span>
+            <span class="tiers__label">
+              <span class="tiers__name">Tier B: a person declared it</span>{' '}
+              <span class="tag">Counted</span>
+            </span>
+          </dt>
+          <dd class="tiers__text">
+            <p>
+              A person wrote that AI was used, for example by ticking &quot;AI assistance was used&quot; in a pull
+              request template, or writing &quot;Made with AI&quot;. Unticked boxes and template text don&apos;t count.
+            </p>
+          </dd>
+        </div>
+        <div class="tiers__item tiers__item--unverified">
+          <dt class="tiers__term">
+            <span class="tiers__node">
+              <RailNode kind="empty" />
+            </span>
+            <span class="tiers__label">
+              <span class="tiers__name">Tier C: unverified agents</span>{' '}
+              <span class="tag tag--mist">Not counted</span>
+            </span>
+          </dt>
+          <dd class="tiers__text">
+            <p>
+              Names that some organisations use for their own internal agents. They can&apos;t be checked from outside,
+              so they are listed under Patterns and never counted.
+            </p>
+          </dd>
+        </div>
       </dl>
       <p>Two more things are shown but never counted:</p>
       <ul>
@@ -67,7 +202,7 @@ export function AboutPage() {
         <li>
           <strong>Patterns</strong>, such as many commits in a few hours, a whole project arriving in one commit, or
           branches named like agent branches. They can look AI-like, but they have ordinary explanations too, so they
-          sit in their own section with a commits-over-time chart.
+          sit in their own tab of the report with a commits-over-time chart.
         </li>
       </ul>
       <p>
@@ -89,11 +224,28 @@ export function AboutPage() {
       <h2 id="squashtrace">SquashTrace</h2>
       <p>
         Many projects &quot;squash&quot; a pull request into a single commit when they merge it. That often throws away
-        the AI co-author lines that were on the pull request&apos;s own commits, so the main history looks clean. Byline
-        also reads each merged pull request&apos;s own commits and description to recover that evidence, and labels it
-        &quot;SquashTrace&quot; in the report. In our research, about a quarter of the pull requests with AI evidence
-        showed it only this way. Rebased and normal merges keep the commits on the main branch, so they are never
-        labelled as hidden.
+        the AI co-author lines that were on the pull request&apos;s own commits, so the main history looks clean.
+      </p>
+      <figure class="article__drawing">
+        <div class="article__drawing-art">
+          <RailNode kind="squash" />
+        </div>
+        <figcaption class="article__drawing-key">
+          <p class="article__drawing-title">How to read the drawing</p>
+          <ul>
+            <li>The hollow commit on the main branch has no credit.</li>
+            <li>The dashed side branch is the pull request.</li>
+            <li>The pink dot on it is the credit Byline recovered.</li>
+          </ul>
+        </figcaption>
+      </figure>
+      <p>
+        Byline also reads each merged pull request&apos;s own commits and description to recover that evidence, and
+        labels it &quot;SquashTrace&quot; in the report. In our research, about a quarter of the pull requests with AI
+        evidence showed it only this way.
+      </p>
+      <p>
+        Rebased and normal merges keep the commits on the main branch, so they are never labelled as hidden.
       </p>
       <p>
         <a href={SQUASHTRACE_REPORT_URL} rel="noopener noreferrer">
@@ -117,16 +269,18 @@ export function AboutPage() {
       </ul>
 
       <h2 id="cannot-detect">What Byline can&apos;t detect</h2>
-      <ul>
-        <li>
-          <strong>Undeclared AI use.</strong> If someone used an AI tool and left no trace (no co-author line, footer,
-          bot account or declaration), nothing in GitHub shows it. This is invisible by design, and Byline says so on
-          every report.
-        </li>
-        <li>Which lines a tool wrote, or how much a person changed afterwards.</li>
-        <li>Work on other branches, in unmerged pull requests, or older than the history checked.</li>
-        <li>People who remove AI signatures on purpose.</li>
-      </ul>
+      <div class="note article__note">
+        <ul>
+          <li>
+            <strong>Undeclared AI use.</strong> If someone used an AI tool and left no trace (no co-author line,
+            footer, bot account or declaration), nothing in GitHub shows it. This is invisible by design, and Byline
+            says so on every report.
+          </li>
+          <li>Which lines a tool wrote, or how much a person changed afterwards.</li>
+          <li>Work on other branches, in unmerged pull requests, or older than the history checked.</li>
+          <li>People who remove AI signatures on purpose.</li>
+        </ul>
+      </div>
 
       <h2 id="not-a-verdict">Not a verdict</h2>
       <p>
@@ -144,6 +298,6 @@ export function AboutPage() {
         . Found a mistake? Please open an issue there with a link to the report. See also the{' '}
         <a href="/privacy">privacy page</a>.
       </p>
-    </article>
+    </Article>
   );
 }

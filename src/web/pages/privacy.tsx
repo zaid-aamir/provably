@@ -1,15 +1,41 @@
-import { SOURCE_REPO_URL } from './about';
+import type { ComponentChildren } from 'preact';
+import { Icon } from '../ui/icons';
+import { Article, SOURCE_REPO_URL, type ArticleSection } from './about';
+
+const SECTIONS: readonly ArticleSection[] = [
+  { id: 'fetched', title: 'What Byline fetches from GitHub' },
+  { id: 'kept', title: 'What is kept, and for how long' },
+  { id: 'shown', title: 'What reports show' },
+  { id: 'visitors', title: 'About you, the visitor' },
+  { id: 'badge', title: 'README badges' },
+  { id: 'contact', title: 'Questions or removal' },
+];
+
+/** One promise in a list of promises: a tick, then the words. */
+function Check({ children }: { children: ComponentChildren }) {
+  return (
+    <li class="article__check">
+      <span class="article__check-mark">
+        <Icon name="check" size={16} />
+      </span>
+      <span>{children}</span>
+    </li>
+  );
+}
 
 /** Privacy: what is fetched, what is kept, and what is never collected. */
 export function PrivacyPage() {
   return (
-    <article class="prose">
-      <h1>Privacy</h1>
-      <p class="lede">
-        Byline has no accounts, no ads, no analytics and no cookies. It only looks at public GitHub data about the
-        repo you ask for.
-      </p>
-
+    <Article
+      title="Privacy"
+      lead={
+        <>
+          Byline has no accounts, no ads, no analytics and no cookies. It only looks at public GitHub data about the
+          repo you ask for.
+        </>
+      }
+      sections={SECTIONS}
+    >
       <h2 id="fetched">What Byline fetches from GitHub</h2>
       <p>When you open a report, Byline&apos;s server asks GitHub&apos;s public API for:</p>
       <ul>
@@ -32,37 +58,48 @@ export function PrivacyPage() {
       <h2 id="kept">What is kept, and for how long</h2>
       <p>
         The fetched data is saved in a cache (Cloudflare KV) for <strong>up to 3 days</strong>, so repeat visits are
-        quick and Byline stays within GitHub&apos;s limits. When the repo gets a new commit, the saved copy is replaced.
-        After 3 days it is deleted automatically. Nothing else is stored.
+        quick and Byline stays within GitHub&apos;s limits.
+      </p>
+      <p>
+        When the repo gets a new commit, the saved copy is replaced. After 3 days it is deleted automatically. The
+        only other thing saved is the short text of a README badge, for up to 24 hours (see{' '}
+        <a href="#badge">README badges</a>). Nothing else is stored.
       </p>
       <p>The report itself is worked out in your browser and is not sent back to Byline.</p>
 
       <h2 id="shown">What reports show</h2>
-      <ul>
-        <li>
-          <strong>Human email addresses are never shown.</strong> Byline checks emails only to spot AI tools&apos;
-          own addresses (like <code>noreply@anthropic.com</code>), and shows only the AI identity that matched.
-        </li>
-        <li>Patterns and questions describe commits and pull requests, never people, and never give a verdict.</li>
-        <li>Every item links to the public page on GitHub it came from.</li>
+      <ul class="article__checks">
+        <Check>
+          <strong>Human email addresses are never shown.</strong> Byline checks emails only to spot AI tools&apos; own
+          addresses (like <code>noreply@anthropic.com</code>), and shows only the AI identity that matched.
+        </Check>
+        <Check>
+          Patterns and questions describe commits and pull requests, never people, and never give a verdict.
+        </Check>
+        <Check>Every item links to the public page on GitHub it came from.</Check>
       </ul>
 
       <h2 id="visitors">About you, the visitor</h2>
-      <ul>
-        <li>No accounts or logins.</li>
-        <li>No ads, no analytics, no tracking scripts, and no cookies.</li>
-        <li>No third-party fonts or scripts: the site loads only its own files.</li>
-        <li>
-          The site runs on Cloudflare, which handles each request (including your IP address) to deliver the page and
-          protect against abuse. Byline may use your IP address briefly to limit how many scans one visitor can start
-          at once. It is never saved in a report or in the cache.
-        </li>
+      <ul class="article__checks">
+        <Check>No accounts or logins.</Check>
+        <Check>No ads, no analytics, no tracking scripts, and no cookies.</Check>
+        <Check>No third-party fonts or scripts: the site loads only its own files.</Check>
       </ul>
+      <p>
+        The site runs on Cloudflare, which handles each request (including your IP address) to deliver the page and
+        protect against abuse. Byline may use your IP address briefly to limit how many scans one visitor can start at
+        once. It is never saved in a report or in the cache.
+      </p>
 
       <h2 id="badge">README badges</h2>
       <p>
-        The optional badge is drawn by shields.io, which fetches a small file from Byline. The badge shows no number
-        and contains no personal data.
+        The optional badge is drawn by shields.io, which fetches a small file from Byline. The badge shows the
+        repo&apos;s commits number, rounded down (for example &quot;12% AI-declared&quot;), or &quot;view report&quot;
+        when the repo is too big to work out on the server.
+      </p>
+      <p>
+        Byline works that number out itself, from the public data it saved, and keeps the badge&apos;s text for up to
+        24 hours. The badge contains no personal data.
       </p>
 
       <h2 id="contact">Questions or removal</h2>
@@ -74,6 +111,6 @@ export function PrivacyPage() {
         </a>
         . See <a href="/about">how Byline works</a>.
       </p>
-    </article>
+    </Article>
   );
 }

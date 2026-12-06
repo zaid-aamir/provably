@@ -1,50 +1,356 @@
-/* TEMPORARY: old rules on new tokens. The article designer replaces this whole file. */
-.prose > * {
+/*
+ * About and Privacy (pages/about.tsx, pages/privacy.tsx): a readable article column, with the
+ * section links beside it on desktop and as a compact box under the lead on phones.
+ * Class prefixes: article, toc, tiers.
+ *
+ * No colour values (tokens only) and no motion of its own: the shell plays the page entrance.
+ * The text column also has the shared class "flow" (base.css), which spaces paragraphs and
+ * styles plain lists. Lists drawn here use two classes in their selectors (".article .x") so
+ * they win over ".flow ul" and ".flow li + li".
+ */
+
+/* Page header ---------------------------------------------------------------- */
+.article__head {
+  max-width: var(--measure);
+  padding-top: clamp(var(--s-5), 5vw, var(--s-7));
+}
+
+.article__head .lead {
+  margin-top: var(--s-4);
+}
+
+/* Layout: one column; two from 960px (the end of this file) ------------------- */
+.article__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: var(--s-6);
+  margin-top: var(--s-6);
+}
+
+.article__body {
+  min-width: 0;
   max-width: var(--measure);
 }
 
-.prose > * + * {
-  margin-top: var(--s-4);
+/* A jump from the section links leaves air above the heading. */
+.article__body h2 {
+  scroll-margin-top: var(--s-6);
 }
 
-.prose > h1 {
-  margin-top: var(--s-5);
-}
-
-.prose > h2 {
-  margin-top: var(--s-7);
-}
-
-.prose .lede {
+/* "On this page" -------------------------------------------------------------- */
+.toc__title {
   color: var(--c-text-2);
-  font-size: var(--fs-lead);
-  line-height: 1.55;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  line-height: 1.5;
 }
 
-.prose ol,
-.prose ul {
-  padding-left: 1.3rem;
+.toc__link {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: var(--s-1) var(--s-2);
+  border-radius: var(--r-xs);
+  color: var(--c-text);
+  font-size: var(--fs-small);
+  font-weight: 500;
+  line-height: 1.35;
+  text-decoration: none;
 }
 
-.prose ul {
-  list-style: disc;
+.toc__link:hover {
+  color: var(--c-accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.22em;
 }
 
-.prose ol {
-  list-style: decimal;
+/* How it works: three numbered steps on one vertical line -------------------- */
+/* The home page's steps in small: blush numbers hung on the slate branch line. */
+.article .article__steps {
+  --article-dot: 32px;
+  margin-top: var(--s-5);
+  padding-left: 0;
+  list-style: none;
 }
 
-.prose li + li {
+.article .article__step {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--article-dot) minmax(0, 1fr);
+  column-gap: var(--s-4);
+  margin-top: 0;
+  padding-bottom: var(--s-5);
+}
+
+.article .article__step:last-child {
+  padding-bottom: 0;
+}
+
+/* The piece of line from the middle of this number to the middle of the next one. */
+.article__step:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--article-dot) / 2);
+  bottom: calc(var(--article-dot) / -2);
+  left: calc(var(--article-dot) / 2 - 1px);
+  width: 2px;
+  border-radius: 1px;
+  background: var(--c-rail);
+}
+
+.article__step-num {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: var(--article-dot);
+  height: var(--article-dot);
+  border-radius: var(--r-pill);
+  background: var(--c-blush);
+  box-shadow: 0 0 0 4px var(--c-page); /* a gap in the line around each number */
+  color: var(--c-text);
+  font: 600 1rem / 1 var(--font-head);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The title's first line sits level with the middle of its number. */
+.article__step-body {
+  min-width: 0;
+  padding-top: 3px;
+}
+
+.article__step-body > * + * {
   margin-top: var(--s-2);
 }
 
-.tiers dt {
-  margin-top: var(--s-4);
+/* Tiers: three definition blocks, each led by its drawing --------------------- */
+.tiers {
+  --tiers-node: 24px; /* the column the drawing sits in */
+  display: grid;
+  row-gap: var(--s-3);
+}
+
+.tiers__item {
+  --node-size: 22px;
+  --node-bg: var(--c-surface);
+  padding: var(--s-5);
+  border: 1px solid var(--c-card-border);
+  border-radius: var(--r-lg);
+  background: var(--c-surface);
+}
+
+/* Tier C cannot be checked, so it is not counted: a dashed outline with nothing filled in,
+   the way the drawing language shows "not on the record". */
+.tiers__item--unverified {
+  --node-bg: var(--c-page);
+  border: 1.5px dashed var(--c-control-border);
+  background: none;
+}
+
+.tiers__term {
+  display: grid;
+  grid-template-columns: var(--tiers-node) minmax(0, 1fr);
+  align-items: start;
+  column-gap: var(--s-3);
+}
+
+/* As tall as one line of the name, so the drawing sits level with the name's first line. */
+.tiers__node {
+  display: grid;
+  place-items: center;
+  height: calc(var(--fs-h3) * 1.3);
+}
+
+.tiers__label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-3);
+  min-width: 0;
+}
+
+.tiers__name {
+  min-width: 0;
+  font: 600 var(--fs-h3) / 1.3 var(--font-head);
+  letter-spacing: -0.015em;
+}
+
+/* The words line up under the name, clear of the drawing. */
+.tiers__text {
+  margin-top: var(--s-3);
+  padding-left: calc(var(--tiers-node) + var(--s-3));
+  color: var(--c-text-2);
+}
+
+.tiers__text > * + * {
+  margin-top: var(--s-3);
+}
+
+/* SquashTrace: the drawing, large, with a caption that reads it ---------------- */
+.article__body > .article__drawing {
+  margin-block: var(--s-5);
+}
+
+.article__drawing {
+  --node-size: 80px;
+  --node-bg: var(--c-surface);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s-4) var(--s-6);
+  padding: var(--s-5) var(--s-6);
+  border: 1px solid var(--c-card-border);
+  border-radius: var(--r-lg);
+  background: var(--c-surface);
+}
+
+/* The box is exactly as wide as the node (40 units wide, 24 tall: ui/graph.tsx), with room
+   above and below for the main branch to run on. */
+.article__drawing-art {
+  position: relative;
+  z-index: 0; /* its own layer: the line below stays behind the node, in front of the panel */
+  width: calc(var(--node-size) * 40 / 24);
+  padding-block: calc(var(--node-size) / 4);
+}
+
+/* The main branch. The node leaves the line to whoever uses it: it runs through the middle of
+   the hollow ring, half the node's height in from the left, and is as thick as the node's own
+   strokes (2 of its 24 units), which grow with the node. */
+.article__drawing-art::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--node-size) / 2 - var(--node-size) / 24);
+  width: calc(var(--node-size) / 12);
+  border-radius: var(--r-pill);
+  background: var(--c-rail);
+}
+
+.article__drawing-key {
+  color: var(--c-text-2);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+}
+
+.article__drawing-title {
+  margin-bottom: var(--s-2);
+  color: var(--c-text);
   font-weight: 600;
 }
 
-.tiers dd {
-  margin-top: var(--s-1);
-  padding-left: var(--s-3);
-  border-left: 3px solid var(--c-warm-grey);
+/* What Byline can't detect: the mist note, with room for a list ---------------- */
+.article__note {
+  max-width: none;
+  padding: var(--s-4) var(--s-5);
+}
+
+/* Promises (Privacy): a tick, then the words ----------------------------------- */
+.article .article__checks {
+  padding-left: 0;
+  list-style: none;
+}
+
+.article .article__check {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  column-gap: var(--s-3);
+  margin-top: 0;
+}
+
+.article .article__check + .article__check {
+  margin-top: var(--s-3);
+}
+
+/* As tall as one line of text, so the tick sits level with the first line. */
+.article__check-mark {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--r-pill);
+  background: var(--c-mist);
+  color: var(--c-slate);
+}
+
+/* Below 960px: the section links are a compact white box under the lead -------- */
+@media (max-width: 959.98px) {
+  .toc {
+    max-width: var(--measure);
+    padding: var(--s-4) var(--s-3) var(--s-2);
+    border: 1px solid var(--c-card-border);
+    border-radius: var(--r-lg);
+    background: var(--c-surface);
+  }
+
+  .toc__title {
+    padding-inline: var(--s-2);
+  }
+
+  .toc__list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--s-2);
+    margin-top: var(--s-1);
+  }
+}
+
+/* Phones --------------------------------------------------------------------- */
+@media (max-width: 760px) {
+  .tiers__item {
+    padding: var(--s-4);
+  }
+
+  /* every character of width counts: the words go back to the card's edge */
+  .tiers__text {
+    padding-left: 0;
+  }
+
+  /* the drawing sits above its caption */
+  .article__drawing {
+    --node-size: 64px;
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--s-4) var(--s-5);
+  }
+}
+
+/* From 960px: the section links stay in view beside the text ------------------- */
+@media (min-width: 960px) {
+  .article__layout {
+    grid-template-columns: minmax(0, var(--measure)) minmax(0, 240px);
+    justify-content: space-between;
+    column-gap: var(--s-7);
+    margin-top: var(--s-7);
+  }
+
+  .article__body {
+    grid-area: 1 / 1;
+  }
+
+  /* In the page's code the links come first (so on phones they sit under the lead);
+     here they are placed in the second column. */
+  .toc {
+    position: sticky;
+    top: var(--s-5);
+    grid-area: 1 / 2;
+    align-self: start;
+  }
+
+  .toc__title {
+    padding-left: calc(var(--s-3) + 2px);
+  }
+
+  .toc__list {
+    margin-top: var(--s-2);
+    padding-left: var(--s-1);
+    border-left: 2px solid var(--c-aqua);
+  }
+
+  .toc__link {
+    min-height: 36px;
+    color: var(--c-text-2);
+  }
 }
