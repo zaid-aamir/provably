@@ -14,15 +14,15 @@ export class MemoryLimiter {
     private readonly now: () => number = () => Date.now(),
   ) {}
 
-  /** Record one request for `key`; false when it is over the limit. */
-  take(key: string): boolean {
+  /** Record one request (or `units` of them) for `key`; false when it would go over the limit. */
+  take(key: string, units = 1): boolean {
     const t = this.now();
     const recent = (this.hits.get(key) ?? []).filter((x) => t - x < this.periodMs);
-    if (recent.length >= this.limit) {
+    if (recent.length + units > this.limit) {
       this.hits.set(key, recent);
       return false;
     }
-    recent.push(t);
+    for (let i = 0; i < units; i++) recent.push(t);
     this.hits.set(key, recent);
     if (this.hits.size > 10_000) this.hits.clear(); // keep memory bounded
     return true;
@@ -33,17 +33,28 @@ export class MemoryLimiter {
 export const FALLBACK_LIMITS = {
   all: { limit: 10, periodMs: 60_000 },
   miss: { limit: 3, periodMs: 60_000 },
+  /**
+   * Deeper scans, counted in units on a cache miss: 1 per history part, 2 per code check.
+   * 12 units per 10 minutes = about 3 Deep scans (3 parts each) or 1 Max scan (9 parts).
+   */
+  deep: { limit: 12, periodMs: 600_000 },
 } as const;
+
+/** Units a deeper-scan request costs on a cache miss. */
+export const DEEP_UNITS = { part: 1, code: 2 } as const;
 
 export interface Limiters {
   all: MemoryLimiter;
   miss: MemoryLimiter;
+  /** Optional so older callers (tests) still type-check; created on first use when missing. */
+  deep?: MemoryLimiter;
 }
 
 export function createLimiters(now?: () => number): Limiters {
   return {
     all: new MemoryLimiter(FALLBACK_LIMITS.all.limit, FALLBACK_LIMITS.all.periodMs, now),
     miss: new MemoryLimiter(FALLBACK_LIMITS.miss.limit, FALLBACK_LIMITS.miss.periodMs, now),
+    deep: new MemoryLimiter(FALLBACK_LIMITS.deep.limit, FALLBACK_LIMITS.deep.periodMs, now),
   };
 }
 

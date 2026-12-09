@@ -11,6 +11,7 @@ import { analyze as engineAnalyze, decodeTextModel, type TextModel, type TextMod
 import textModelFile from '../engine/text-model.json';
 import type { Report, ScanData } from '../engine/types';
 import { handleBadge } from './badge';
+import { handleCode, handleScanPart } from './deep-route';
 import type { Env } from './env';
 import { SITE_SECURITY_HEADERS, withHeaders } from './headers';
 import { createLimiters, type Limiters } from './ratelimit';
@@ -60,6 +61,14 @@ export async function handleRequest(
   if (pathname === '/api/scan') {
     if (!isRead) return errorResponse('method_not_allowed', 'Use GET.');
     return handleScan(request, env, ctx, routeDeps);
+  }
+  if (pathname === '/api/scan/more') {
+    if (!isRead) return errorResponse('method_not_allowed', 'Use GET.');
+    return handleScanPart(request, env, ctx, routeDeps);
+  }
+  if (pathname === '/api/code') {
+    if (!isRead) return errorResponse('method_not_allowed', 'Use GET.');
+    return handleCode(request, env, ctx, routeDeps);
   }
   if (pathname.startsWith('/badge/')) {
     if (!isRead) return errorResponse('method_not_allowed', 'Use GET.');

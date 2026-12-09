@@ -19,3 +19,4 @@ export { analyze, TITLE_MAX_CHARS, type AnalyzeOptions } from './analyze';
 export * from './estimate';
 export * from './text-model';
 export * from './change';
+export * from './depth';

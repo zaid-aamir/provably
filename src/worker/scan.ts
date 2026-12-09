@@ -14,6 +14,7 @@
  */
 import {
   API_ERROR_STATUS,
+  MORE_CAPS,
   SCAN_CAPS,
   SCAN_SCHEMA_VERSION,
   type ApiError,
@@ -146,6 +147,7 @@ export const MESSAGES = {
   timeout: 'GitHub took too long to answer. Please try again: big repos sometimes need a second try.',
   notConfigured:
     "This Provably server isn't set up yet: it has no working GitHub token. (Site owner: see docs/OWNER-SETUP.md.)",
+  tokenLow: "Provably's GitHub allowance is running low, so deeper scans are paused for now. Standard scans still work.",
 } as const;
 
 export function apiError(e: ScanError): ApiError {
@@ -176,6 +178,9 @@ type CallResult = { ok: true; bytes: Uint8Array; headers: Headers } | { ok: fals
 
 class Client {
   calls = 0;
+  /** Lowest and highest x-ratelimit-remaining seen (GraphQL points left), for the points used. */
+  minRemaining: number | null = null;
+  maxRemaining: number | null = null;
   private readonly url: string;
   private readonly now: () => number;
   private readonly timeoutMs: number;
@@ -228,6 +233,7 @@ class Client {
       return { ok: false, error: { code: 'upstream_error', message: MESSAGES.upstream } };
     }
 
+    this.track(res.headers);
     if (res.status === 401) {
       throw new ScanAbort({ code: 'server_not_configured', message: MESSAGES.notConfigured });
     }
@@ -253,6 +259,20 @@ class Client {
     } catch {
       return { ok: false, error: { code: 'upstream_timeout', message: MESSAGES.timeout } };
     }
+  }
+
+  private track(h: Headers): void {
+    const raw = h.get('x-ratelimit-remaining');
+    const r = raw === null ? Number.NaN : Number(raw);
+    if (!Number.isFinite(r)) return;
+    this.minRemaining = this.minRemaining === null ? r : Math.min(this.minRemaining, r);
+    this.maxRemaining = this.maxRemaining === null ? r : Math.max(this.maxRemaining, r);
+  }
+
+  /** About how many points this client's calls cost (other scans running at the same time blur it). */
+  points(): number | null {
+    if (this.minRemaining === null || this.maxRemaining === null) return null;
+    return this.maxRemaining - this.minRemaining + 1;
   }
 
   /** Throw ScanAbort if a parsed GraphQL response reports a rate limit. */
@@ -825,6 +845,8 @@ export async function scanWithMeta(session: ScanSession, meta: Meta): Promise<Sc
       },
       hit,
       githubCalls: client.calls,
+      points: client.points(),
+      remaining: client.minRemaining,
       warnings: [...warnings],
     };
     const body =
@@ -922,6 +944,131 @@ async function fetchConfigHistory(client: Client, owner: string, name: string, h
     const e = out.get(p);
     return e ? [e] : [];
   });
+}
+
+/* ======================================================================================
+ * Deeper scans: one history part (GET /api/scan/more)
+ * ==================================================================================== */
+
+export interface PartRequest {
+  /** Canonical owner and name (from part 0's repo info). */
+  owner: string;
+  name: string;
+  defaultBranch: string;
+  head: string;
+  /** 1..MORE_CAPS.maxPart. */
+  part: number;
+  /** Where this part's PR pages start; null = this part reads no PRs. '' = from the start (never used: part 0 read those). */
+  prsCursor: string | null;
+}
+
+export type PartResult = { ok: true; body: string; cacheable: boolean } | { ok: false; status: number; error: ApiError };
+
+/**
+ * One history part: MORE_CAPS.commitPages pages of older commits (parallel: commit history
+ * cursors are "<head sha> <offset - 1>"), then, if asked, MORE_CAPS.prPages pages of older
+ * merged PRs and their own commits. At most 5 + 2 + 20 = 27 calls. Stops with token_low when
+ * the token's points fall under MORE_CAPS.tokenReserve. Body: a ScanPart JSON (spliced, not parsed).
+ */
+export async function scanPart(session: ScanSession, req: PartRequest): Promise<PartResult> {
+  const client = clientOf(session);
+  const vars = { owner: req.owner, name: req.name };
+  const offset0 = req.part * MORE_CAPS.commitPages * SCAN_CAPS.pageSize;
+  const pageVars = (i: number) => ({
+    ...vars,
+    head: req.head,
+    first: SCAN_CAPS.pageSize,
+    after: `${req.head} ${String(offset0 + i * SCAN_CAPS.pageSize - 1)}`,
+    withStats: false,
+  });
+  let transient = false;
+  const lowToken = () => client.minRemaining !== null && client.minRemaining < MORE_CAPS.tokenReserve;
+  try {
+    // The first page alone: it also tells how many points the token has left.
+    const first = await fetchPage(client, QUERIES.commits, pageVars(0), PATHS.commits);
+    if (!first.ok) return fail(first.error);
+    if (lowToken()) return fail({ code: 'token_low', message: MESSAGES.tokenLow });
+    const pages: Page[] = [first.page];
+    if (first.page.hasNextPage) {
+      const rest = await Promise.all(
+        Array.from({ length: MORE_CAPS.commitPages - 1 }, (_, i) => fetchPage(client, QUERIES.commits, pageVars(i + 1), PATHS.commits)),
+      );
+      for (const r of rest) {
+        if (!r.ok) {
+          transient = true;
+          break;
+        }
+        pages.push(r.page);
+        if (!r.page.hasNextPage) break;
+      }
+    }
+    const last = pages[pages.length - 1];
+    const commitsMore = pages.length === MORE_CAPS.commitPages && (last?.hasNextPage ?? false);
+
+    // Older merged PRs, chained from the previous part's cursor.
+    const prPages: Page[] = [];
+    let prsCursor: string | null = null;
+    if (req.prsCursor !== null && !lowToken()) {
+      let after: string | null = req.prsCursor === '' ? null : req.prsCursor;
+      for (let i = 0; i < MORE_CAPS.prPages; i++) {
+        const r = await fetchPage(client, QUERIES.prs, { ...vars, branch: req.defaultBranch, first: SCAN_CAPS.pageSize, after }, PATHS.prs);
+        if (!r.ok) {
+          transient = true;
+          break;
+        }
+        prPages.push(r.page);
+        if (!r.page.hasNextPage || r.page.endCursor === null) {
+          after = null;
+          break;
+        }
+        after = r.page.endCursor;
+      }
+      prsCursor = after;
+    }
+    let size = 0;
+    const fits = (bytes: number) => {
+      if (size + bytes + 1 > SCAN_CAPS.maxBytes) return false;
+      size += bytes + 1;
+      return true;
+    };
+    const keptCommits = pages.filter((p) => fits(p.bytes));
+    const keptPrs = prPages.filter((p) => fits(p.bytes));
+    const prs = keptPrs.flatMap((p) => readPrs(p.content));
+    const ordered = [...prs.filter((p) => (p.mergeParents ?? 0) < 2), ...prs.filter((p) => (p.mergeParents ?? 0) >= 2)];
+    const batches: PrInfo[][] = [];
+    for (let i = 0; i < ordered.length; i += SCAN_CAPS.prCommitsBatch) batches.push(ordered.slice(i, i + SCAN_CAPS.prCommitsBatch));
+    const batchPages = lowToken()
+      ? []
+      : await mapLimit(batches, 6, (batch) =>
+          fetchPage(client, QUERIES.prCommits, { ids: batch.map((p) => p.id), perPr: SCAN_CAPS.commitsPerPr }, PATHS.prCommits).catch(
+            (e: unknown) => {
+              if (e instanceof BudgetExhausted) return null;
+              throw e;
+            },
+          ),
+        );
+    const prCommitParts: string[] = [];
+    for (const r of batchPages) {
+      if (r === null || !r.ok) {
+        transient = true;
+        continue;
+      }
+      if (r.page.content !== '' && fits(r.page.bytes)) prCommitParts.push(r.page.content);
+    }
+    const body =
+      `{"part":${String(req.part)},` +
+      `"commits":[${join(keptCommits.map((p) => p.content))}],` +
+      `"prs":[${join(keptPrs.map((p) => p.content))}],` +
+      `"prCommits":[${join(prCommitParts)}],` +
+      `"commitsMore":${String(commitsMore && keptCommits.length === pages.length)},` +
+      `"prsCursor":${JSON.stringify(prsCursor)},` +
+      `"calls":${String(client.calls)},"points":${JSON.stringify(client.points())},"remaining":${JSON.stringify(client.minRemaining)}}`;
+    return { ok: true, body, cacheable: !transient };
+  } catch (e) {
+    if (e instanceof ScanAbort) return fail(e.scanError);
+    if (e instanceof BudgetExhausted) return fail({ code: 'upstream_error', message: MESSAGES.upstream });
+    throw e;
+  }
 }
 
 function join(parts: string[]): string {

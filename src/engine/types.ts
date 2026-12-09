@@ -150,6 +150,110 @@ export interface ScanData {
    */
   prCommits: PrCommitsNode[];
   limits: ScanLimits;
+  /**
+   * Set by the BROWSER after a deeper scan (never by the Worker): which depth was asked for, how
+   * many history parts arrived and why it stopped early. Absent = a standard scan.
+   */
+  depth?: ScanDepthInfo;
+  /**
+   * Set by the BROWSER when the code check ran: style measurements of sampled commit diffs
+   * (src/engine/code-style.ts). The diffs themselves are not kept. Absent/null = not run.
+   */
+  codeSamples?: CodeSample[] | null;
+}
+
+/* ========================================================================================
+ * Scan depth (paged scanning) and the code check
+ * ======================================================================================== */
+
+export type ScanDepth = 'standard' | 'deep' | 'max';
+
+/**
+ * Part 0 is the normal scan (GET /api/scan). Each further part (GET /api/scan/more) reads the
+ * next MORE_CAPS.commitPages x 100 older commits and, while `prs` is not reached, the next
+ * MORE_CAPS.prPages x 100 merged PRs with their own commits: one Pages Function request each,
+ * every one inside the 40-call budget. The browser asks for the parts one after another.
+ */
+export const SCAN_DEPTHS: Readonly<Record<ScanDepth, { parts: number; commits: number; prs: number; label: string; weight: number }>> = {
+  standard: { parts: 1, commits: 500, prs: 200, label: 'Standard', weight: 1 },
+  deep: { parts: 4, commits: 2000, prs: 600, label: 'Deep', weight: 4 },
+  max: { parts: 10, commits: 5000, prs: 1000, label: 'Max', weight: 10 },
+};
+
+export const MORE_CAPS = {
+  /** Commit pages (of 100) per history part, fetched in parallel with computed cursors. */
+  commitPages: 5,
+  /** Merged-PR pages (of 100) per history part, chained from the previous part's cursor. */
+  prPages: 2,
+  /** Highest part number accepted. */
+  maxPart: 9,
+  /**
+   * Stop deeper scans when the token has fewer GraphQL points left than this, so ordinary
+   * scans keep working ("token_low"; the browser keeps the standard scan and says so).
+   */
+  tokenReserve: 1500,
+} as const;
+
+/** Query parameters of GET /api/scan/more and GET /api/code. */
+export const MORE_PARAMS = { repo: 'repo', head: 'head', branch: 'branch', part: 'part', prs: 'prs', shas: 'shas' } as const;
+
+/** prs=none: this part reads no PRs. */
+export const NO_PRS = 'none';
+
+/** GET /api/scan/more: one history part. Commit/PR nodes have the same shape as in ScanData. */
+export interface ScanPart {
+  part: number;
+  commits: CommitNode[];
+  prs: PullRequestNode[];
+  prCommits: PrCommitsNode[];
+  /** More commits exist after this part's last page. */
+  commitsMore: boolean;
+  /** Cursor for the next part's PR pages (null: no more merged PRs, or none were asked for). */
+  prsCursor: string | null;
+  /** GitHub calls and points this part used, and the token's points left (null: unknown). */
+  calls: number;
+  points: number | null;
+  remaining: number | null;
+}
+
+export interface ScanDepthInfo {
+  name: ScanDepth;
+  /** Parts wanted for this depth and parts received (part 0 included). */
+  partsWanted: number;
+  partsDone: number;
+  /** Why fewer parts arrived: null = all arrived or the history ended. */
+  stopped: null | 'token_low' | 'rate_limited' | 'error';
+  /** GitHub points the deeper parts used (part 0 not included), when known. */
+  points: number | null;
+}
+
+/** GET /api/code: sampled commit diffs as plain text, each block led by "${CODE_DIFF_MARK} <sha>
+". */
+export const CODE_DIFF_MARK = '@@@provably-diff';
+export const CODE_CAPS = {
+  /** Commits sampled for the code check (the research suggests 10-20). */
+  samples: 12,
+  /** Bytes kept of each diff (the rest is cut; style is measured on what is kept). */
+  diffBytes: 120_000,
+} as const;
+
+/** Style measurements of one sampled diff (added lines of code files only). */
+export interface CodeSample {
+  sha: string;
+  /** Authored date (ISO). */
+  date: string;
+  /** Code lines added (after skipping tests, lockfiles, generated and vendored files). */
+  lines: number;
+  /** Comment lines / all added lines. */
+  commentRatio: number;
+  /** Mean length of non-blank added lines. */
+  lineLength: number;
+  /** if/else/switch/case/ternary/&&/|| per added line. */
+  conditionals: number;
+  /** Broad except/catch per 100 added lines. */
+  broadCatch: number;
+  /** Mean identifier length. */
+  identLength: number;
 }
 
 export interface RepoInfo {
@@ -362,6 +466,9 @@ export interface ScanLimits {
   };
   /** GitHub API calls this scan used (<= caps.githubCalls). */
   githubCalls: number;
+  /** About how many GraphQL points the calls cost, and the token's points left after them (absent in old scans). */
+  points?: number | null;
+  remaining?: number | null;
   /** Partial-data reasons; empty when the scan is complete within its caps. */
   warnings: Array<ScanWarningCode | (string & {})>;
 }
@@ -418,6 +525,8 @@ export type ApiErrorCode =
   | 'method_not_allowed'
   /** 501: endpoint exists but is not built yet. */
   | 'not_implemented'
+  /** 503: a deeper scan was refused to keep our GitHub token's points for ordinary scans. */
+  | 'token_low'
   /** 500: a bug on our side. */
   | 'internal_error';
 
@@ -434,6 +543,7 @@ export const API_ERROR_STATUS: Readonly<Record<ApiErrorCode, number>> = {
   unknown_route: 404,
   method_not_allowed: 405,
   not_implemented: 501,
+  token_low: 503,
   internal_error: 500,
 };
 

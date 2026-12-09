@@ -27,6 +27,8 @@ export interface Env {
    * fake GitHub (set in .dev.vars for `npm run dev:node`). Never set in production.
    */
   GITHUB_GRAPHQL_URL?: string;
+  /** Same, for the REST API (the code check's diffs). Never set in production. */
+  GITHUB_REST_URL?: string;
   /**
    * Provably's own per-visitor limit on ALL scan requests (Workers Rate Limiting binding).
    * Pages does not support that binding, so in production it is absent and the in-memory
@@ -73,6 +75,31 @@ export const BADGE_CACHE = {
   /** Largest cached scan the Worker will parse and analyse for a badge. */
   maxAnalyzeBytes: 1_500_000,
 } as const;
+
+/**
+ * Deeper scans. One KV key per history part and per code check, keyed by the scanned HEAD sha
+ * (a new push means new keys; the 3-day TTL clears old ones). Parts are shared by Deep and Max
+ * (part 2 is the same data for both); the code check is cached per HEAD and sample list.
+ */
+export function partCacheKey(nameWithOwner: string, head: string, part: number, cursor: string | null): string {
+  return `part:v${String(SCAN_SCHEMA_VERSION)}:${nameWithOwner.toLowerCase()}:${head}:${String(part)}:${cursor === null ? 'n' : shortHash(cursor)}`;
+}
+
+export function codeCacheKey(nameWithOwner: string, head: string, shas: readonly string[]): string {
+  return `code:v1:${nameWithOwner.toLowerCase()}:${head}:${shortHash(shas.join(','))}`;
+}
+
+/** Largest code-check body stored. */
+export const CODE_CACHE_MAX_BYTES = 2_000_000;
+
+function shortHash(s: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(36);
+}
 
 export function badgeCacheKey(ownerSlashName: string): string {
   return `badge:v2:${ownerSlashName.toLowerCase()}`;
