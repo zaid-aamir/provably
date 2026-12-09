@@ -1,7 +1,7 @@
 /**
  * The finished report (analyze() output): the frame only. In order:
  *   page head (repo name, "Get badge", "Share report"; the badge panel opens under it)
- *   -> the verdict card (the AI estimate: verdict, chance, why we think so)
+ *   -> the likelihood card (the AI estimate: AI likelihood, what moved it, "Is this right?")
  *   -> "Proof we found": the declared-AI numbers (summary card)
  *   -> tabs: Evidence | Patterns | Questions to ask | About this scan.
  * The declared-AI numbers count proof only (tier A/B); the estimate is shown apart from them.
@@ -32,7 +32,8 @@ import {
 } from './reveal';
 import { ScanTab } from './scan-tab';
 import { SummaryCard } from './summary-card';
-import { VerdictCard } from './verdict-card';
+import { Feedback } from './feedback';
+import { LikelihoodCard } from './likelihood-card';
 
 export { badgeMarkdown } from './share';
 
@@ -141,7 +142,9 @@ export function ReportView({ report, requested, cache, origin, settingsControl }
       <div class="report">
         <ReportHeader report={report} requested={requested} origin={siteOrigin} />
         {settingsControl}
-        <VerdictCard estimate={report.estimate} depth={depthLine(report)} depthStopped={depthStoppedLine(report.source.depth)} />
+        <LikelihoodCard estimate={report.estimate} depth={depthLine(report)} depthStopped={depthStoppedLine(report.source.depth)}>
+          <Feedback report={report} />
+        </LikelihoodCard>
         <section class="proof" aria-labelledby="proof-title">
           <h2 id="proof-title" class="proof__title">
             Proof we found

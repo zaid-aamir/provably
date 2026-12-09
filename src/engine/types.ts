@@ -570,15 +570,14 @@ export interface ApiError {
 
 /**
  * shields.io "endpoint" badge JSON (https://shields.io/badges/endpoint-badge), served by
- * GET /badge/:owner/:repo, e.g. {schemaVersion: 1, label: "provably", message: "likely AI-built"}.
+ * GET /badge/:owner/:repo, e.g. {schemaVersion: 1, label: "provably", message: "AI likelihood 72%"}.
  *
- * DECISION (badge, revised at the owner's request): the badge shows the estimate's verdict
- * ("likely AI-built", "partly AI-built", "likely human-built").
- *  - The verdict is computed by the Worker from a scan it fetched and cached itself, never from
+ * DECISION (badge, revised in round 2): the badge shows the AI likelihood ("AI likelihood 72%").
+ *  - The likelihood is computed by the Worker from a scan it fetched and cached itself, never from
  *    anything a client sends (a browser-posted result could be faked).
  *  - CPU: analyze() runs in the Worker only on a cached scan under BADGE_CACHE.maxAnalyzeBytes
  *    (src/worker/env.ts); bigger scans get "view report". The result is cached in KV as
- *    "badge:v2:<owner/repo lowercase>" for 24 h, so the engine runs at most once a day per repo.
+ *    "badge:v3:<owner/repo lowercase>" for 24 h, so the engine runs at most once a day per repo.
  *  - No cached scan yet: the Worker starts a scan in the background and answers a short-lived
  *    "scanning…" badge. Errors give an `isError` badge.
  *  - The badge links to the live Provably report, which is the proof.
@@ -598,18 +597,18 @@ export interface ShieldsEndpointBadge {
 
 /**
  * Two kinds of result, kept apart:
- *  - `estimate` (the headline of the page): the chance that 30%+ of the repo was built with AI,
- *    a verdict and its top reasons, from patterns plus proof (see ./estimate).
+ *  - `estimate` (the headline of the page): the AI likelihood (internally: the calibrated chance that
+ *    30%+ of the repo was built with AI) and its top reasons, from patterns plus proof (see ./estimate).
  *  - The declared-AI headlines (proof): count only tier A/B items in `evidence`, through each
  *    item's `counts` field. Config files, tier C agents and patterns never change these %.
- *  - There is no per-person verdict field. Do not add one.
+ *  - There is no per-person result field. Do not add one.
  *  - Human emails never appear anywhere in a Report. A snippet may show only the AI identity
  *    or text that matched; titles must have email-like text redacted.
  */
 export interface Report {
   schemaVersion: number;
   repo: ReportRepo;
-  /** The AI estimate: verdict, chance and the reasons behind it. */
+  /** The AI estimate: the AI likelihood and the reasons behind it. */
   estimate: Estimate;
   /** Two separate proof headlines; the UI always says which one it shows and its sample size. */
   headline: {

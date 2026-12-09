@@ -185,7 +185,7 @@ false flags ~5%.
       logged. Schema `migrations/0001_records.sql`; binding RECORDS commented out in wrangler.jsonc
       until the owner creates the DB (docs/OWNER-SETUP.md "Learning from real scans").
       Export: `npx tsx scripts/records-export.ts` -> .cache/records/*.jsonl (paged, deduped).
-- [ ] 3.2 Report page: post the summary after a NEW scan (cache miss), "Is this right?" control,
+- [x] 3.2 (done below, with step 4) Report page: post the summary after a NEW scan (cache miss), "Is this right?" control,
       engine summary builder (src/engine/record.ts), Privacy page wording.
 
 ## Step 5: one more try at code signals (5.1 started early: its data job takes hours)
@@ -206,5 +206,14 @@ false flags ~5%.
       same-text lines merged), thin (one line under 30 commits), model, signals, measured }. Removed:
       verdict, VERDICT_LABEL/THRESHOLDS, share (AI-share range), hard reasons, kindAccuracy, CANT_TELL
       (THIN in model.ts). aiShare's reason has no percentage any more. depth-check.ts prints the likelihood.
-- [ ] 4.2 Website: verdict card -> "AI likelihood: X%", reasons, proof; home, About, badge, README,
-      CLAUDE.md, idea.md wording.
+- [x] 4.2 Website: report/verdict-card.tsx -> report/likelihood-card.tsx ("AI likelihood: X%", one line of
+      what it means, the thin-data line, "What moved it" up/down, then "Is this right?"); styles renamed
+      .verdict -> .likelihood (blush pill and ring from 50%). Home ("Was this repo built with AI?", "Caught N% of
+      AI-built test repos"), About (the AI likelihood section, held-out caught/flagged numbers), privacy, share
+      panel, index.html meta, badge ("provably · AI likelihood 72%", colours by 70/50; KV key badge:v3),
+      README, docs/idea.md, CLAUDE.md. train.ts keeps round-1 verdict words locally for its old tables only
+      and writes its own models to .cache/ unless ROUND1_WRITE=1 (so it can't overwrite round 2's).
+- [x] 3.2 (with step 4) src/engine/record.ts builds the summary; report.tsx posts it after a cache miss
+      (lazy import); report/feedback.tsx = "Is this right?" (Yes / No, more AI / No, less AI + "I maintain
+      this repo", once per repo+HEAD via localStorage). Privacy page has the required sentence plus what the
+      summary holds.

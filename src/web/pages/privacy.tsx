@@ -31,7 +31,7 @@ export function PrivacyPage() {
       lead={
         <>
           Provably has no accounts, no ads, no analytics and no cookies. It only looks at public GitHub data about the
-          repo you ask for.
+          repo you ask for, and stores nothing about you.
         </>
       }
       sections={SECTIONS}
@@ -62,10 +62,19 @@ export function PrivacyPage() {
       </p>
       <p>
         When the repo gets a new commit, the saved copy is replaced. After 3 days it is deleted automatically. The
-        only other thing saved is the short text of a README badge, for up to 24 hours (see{' '}
-        <a href="#badge">README badges</a>). Nothing else is stored.
+        short text of a README badge is kept for up to 24 hours (see <a href="#badge">README badges</a>).
       </p>
-      <p>The report itself is worked out in your browser and is not sent back to Provably.</p>
+      <p>
+        We keep a small anonymous summary of each public repo scanned, and any feedback you give, to improve accuracy.
+        We don&apos;t store anything about you.
+      </p>
+      <p>
+        The summary holds numbers about the repo (how many commits and pull requests carry AI signatures, the measured
+        patterns and the AI likelihood), the repo&apos;s name, its latest commit id and the day of the scan. It holds no
+        commit messages, names or email addresses. Feedback is the answer you picked (&quot;Yes&quot;, &quot;No, more
+        AI&quot; or &quot;No, less AI&quot;) and whether you ticked &quot;I maintain this repo&quot;. The rest of the
+        report is worked out in your browser and is not sent back to Provably.
+      </p>
 
       <h2 id="shown">What reports show</h2>
       <ul class="article__checks">
@@ -74,7 +83,7 @@ export function PrivacyPage() {
           addresses (like <code>noreply@anthropic.com</code>), and shows only the AI identity that matched.
         </Check>
         <Check>
-          Patterns and questions describe commits and pull requests, never people, and never give a verdict.
+          Patterns and questions describe commits and pull requests, never people, and never judge a person.
         </Check>
         <Check>Every item links to the public page on GitHub it came from.</Check>
       </ul>
@@ -94,17 +103,17 @@ export function PrivacyPage() {
       <h2 id="badge">README badges</h2>
       <p>
         The optional badge is drawn by shields.io, which fetches a small file from Provably. The badge shows the
-        report&apos;s verdict (for example &quot;likely AI-built&quot;), or &quot;view report&quot; when the repo is too
-        big to work out on the server.
+        report&apos;s AI likelihood (for example &quot;AI likelihood 72%&quot;), or &quot;view report&quot; when the repo
+        is too big to work out on the server.
       </p>
       <p>
-        Provably works the verdict out itself, from the public data it saved, and keeps the badge&apos;s text for up to
+        Provably works the likelihood out itself, from the public data it saved, and keeps the badge&apos;s text for up to
         24 hours. The badge contains no personal data.
       </p>
 
       <h2 id="contact">Questions or removal</h2>
       <p>
-        Saved data expires on its own within 3 days. For questions, corrections or removal requests, please open an
+        Cached scans expire on their own within 3 days. For questions, corrections or removal requests, please open an
         issue on{' '}
         <a href={SOURCE_REPO_URL} rel="noopener noreferrer">
           Provably&apos;s GitHub page

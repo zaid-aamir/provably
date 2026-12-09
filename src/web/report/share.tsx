@@ -86,8 +86,8 @@ export function BadgePanel({ id, repo, origin, open }: BadgePanelProps) {
         Add a badge to your README
       </h2>
       <p class="badge__text">
-        The badge shows the verdict (for example &quot;likely AI-built&quot;), or &quot;view report&quot; when the repo
-        is too big to work out on the server. It always links to this report.
+        The badge shows the AI likelihood (for example &quot;AI likelihood 72%&quot;), or &quot;view report&quot; when the
+        repo is too big to work out on the server. It always links to this report.
       </p>
       <div class="badge__fields">
         <CopyField

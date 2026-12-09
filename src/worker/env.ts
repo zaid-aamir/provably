@@ -71,7 +71,7 @@ export function scanCacheKey(nameWithOwner: string): string {
 }
 
 /**
- * Badge cache: "badge:v2:<owner/name lowercase>" (v2: the verdict; v1 held the declared %) -> ShieldsEndpointBadge JSON, 24 h TTL.
+ * Badge cache: "badge:v3:<owner/name lowercase>" (v3: the AI likelihood; v2 held the verdict, v1 the declared %) -> ShieldsEndpointBadge JSON, 24 h TTL.
  * A miss is computed from a cached scan (analyze() in the Worker) only when that scan is small
  * enough to parse well inside the 10 ms CPU limit; bigger scans get a "view report" badge.
  */
@@ -107,5 +107,5 @@ function shortHash(s: string): string {
 }
 
 export function badgeCacheKey(ownerSlashName: string): string {
-  return `badge:v2:${ownerSlashName.toLowerCase()}`;
+  return `badge:v3:${ownerSlashName.toLowerCase()}`;
 }

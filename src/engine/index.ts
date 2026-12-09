@@ -22,3 +22,4 @@ export * from './change';
 export * from './depth';
 export * from './code-style';
 export * from './score-dist';
+export * from './record';

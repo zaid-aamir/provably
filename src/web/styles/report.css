@@ -2,9 +2,9 @@
  * The finished report, from the page head to the Evidence tab (docs/design.md, "Report" 1 to 5):
  *   report/report-header.tsx, share.tsx      the rename note and the badge panel under the page head
  *   report/summary-card.tsx                  the slate card: two readings, their meters, the credits
- *   report/verdict-card.tsx                  the verdict card (the AI estimate) and the "Proof we found" heading
+ *   report/likelihood-card.tsx               the likelihood card (the AI estimate) and the "Proof we found" heading
  *   report/evidence-tab.tsx, evidence-row.tsx  the key, the rows hung on the branch line, config files
- * Class prefixes: report, verdict, reason, proof, summary, reading, meter, credits, key, evidence, ev, badge, files.
+ * Class prefixes: report, likelihood, reason, proof, summary, reading, meter, credits, key, evidence, ev, badge, files.
  * The page head itself (.repohead) is in shell.css, the tab strip in tabs.css, the other three
  * tabs in report-tabs.css. Tier C rows in the Patterns tab are evidence rows too (.evidence, .ev).
  *
@@ -252,10 +252,10 @@
   gap: 6px;
 }
 
-/* The verdict card (report/verdict-card.tsx) ------------------------------------ */
-/* The hero of the report: a white card with the chance ring on the left and the verdict,
-   the claim and "Why we think so" on the right. Stacks on phones. */
-.verdict {
+/* The likelihood card (report/likelihood-card.tsx) ------------------------------- */
+/* The hero of the report: a white card with the likelihood ring on the left and "AI likelihood: X%",
+   one line of what it means and "What moved it" on the right. Stacks on phones. */
+.likelihood {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: clamp(20px, 4vw, 44px);
@@ -268,7 +268,7 @@
   box-shadow: var(--shadow-rest);
 }
 
-.verdict__dial {
+.likelihood__dial {
   position: relative;
   display: grid;
   place-items: center;
@@ -276,14 +276,14 @@
   aspect-ratio: 1;
 }
 
-.verdict__ring {
+.likelihood__ring {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
 
-.verdict__tick {
+.likelihood__tick {
   stroke: var(--c-mist);
   stroke-width: 4;
   stroke-linecap: round;
@@ -291,17 +291,17 @@
   transform-origin: center;
 }
 
-.verdict__tick--on {
+.likelihood__tick--on {
   stroke: var(--c-slate);
   animation: pop 380ms var(--ease-pop) backwards;
   animation-delay: calc(260ms + var(--i, 0) * 22ms);
 }
 
-.verdict--likely-ai .verdict__tick--on {
+.likelihood--high .likelihood__tick--on {
   stroke: var(--c-accent);
 }
 
-.verdict__figure {
+.likelihood__figure {
   display: flex;
   align-items: baseline;
   color: var(--c-text);
@@ -310,20 +310,20 @@
   font-variant-numeric: tabular-nums;
 }
 
-.verdict__unit {
+.likelihood__unit {
   margin-left: 0.03em;
   font-size: 0.5em;
 }
 
-.verdict__eyebrow {
+.likelihood__eyebrow {
   color: var(--c-text-muted);
   font-size: var(--fs-small);
   font-weight: 500;
   letter-spacing: 0.02em;
 }
 
-/* The verdict words, on a pill whose colour follows the verdict. */
-.verdict__title {
+/* "AI likelihood: 72%" on a mist pill (blush from the 50% point). */
+.likelihood__title {
   width: fit-content;
   margin-top: 6px;
   padding: 2px 14px 4px;
@@ -334,42 +334,20 @@
   letter-spacing: -0.02em;
 }
 
-.verdict--likely-ai .verdict__title {
+.likelihood--high .likelihood__title {
   background: var(--c-blush);
 }
 
-.verdict--partly-ai .verdict__title {
-  background: var(--c-blush-tint);
-}
-
-.verdict__claim {
-  max-width: 46ch;
+.likelihood__claim {
+  max-width: 52ch;
   margin-top: var(--s-3);
-  color: var(--c-text);
-  font: 500 var(--fs-lead) / 1.4 var(--font-head);
-  letter-spacing: -0.01em;
+  color: var(--c-text-2);
+  line-height: 1.45;
   text-wrap: pretty;
 }
 
-.verdict__figure--unknown {
-  color: var(--c-text-muted);
-}
-
-.verdict__depth {
-  margin-top: var(--s-2);
-  color: var(--c-text-2);
-  font-size: var(--fs-small);
-}
-
-.verdict__range {
-  margin-top: var(--s-2);
-  color: var(--c-text-2);
-}
-
-/* "Hard to judge because": plain lines with a dashed mist rule (dashed = unknown, see design.md). */
-.verdict__hard {
-  display: grid;
-  gap: 6px;
+/* Too little history: one plain line with a dashed mist rule (dashed = unknown, see design.md). */
+.likelihood__thin {
   margin-top: var(--s-2);
   padding-left: 14px;
   border-left: 2px dashed var(--c-mist);
@@ -377,12 +355,18 @@
   line-height: 1.45;
 }
 
-.verdict__why {
+.likelihood__depth {
+  margin-top: var(--s-2);
+  color: var(--c-text-2);
+  font-size: var(--fs-small);
+}
+
+.likelihood__why {
   margin-top: var(--s-5);
   font: 600 var(--fs-body) / 1.3 var(--font-head);
 }
 
-.verdict__reasons {
+.likelihood__reasons {
   display: grid;
   gap: 8px;
   margin-top: var(--s-2);
@@ -416,22 +400,13 @@
   background: var(--c-mist);
 }
 
-.verdict__accuracy {
-  margin-top: var(--s-4);
-  font-size: var(--fs-small);
-}
-
-.verdict__accuracy a {
-  color: var(--c-text-2);
-}
-
 @media (max-width: 640px) {
-  .verdict {
+  .likelihood {
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
   }
 
-  .verdict__body {
+  .likelihood__body {
     justify-self: stretch;
   }
 }
@@ -843,4 +818,38 @@
   .ev + .ev .ev__go {
     border-top: 0;
   }
+}
+
+/* "Is this right?" under the reasons (report/feedback.tsx). */
+.feedback {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-3);
+  align-items: center;
+  margin-top: var(--s-4);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--c-card-border);
+}
+
+.feedback__title {
+  font: 600 var(--fs-body) / 1.3 var(--font-head);
+}
+
+.feedback__answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.feedback__maintainer {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--c-text-2);
+  font-size: var(--fs-small);
+}
+
+.feedback__thanks {
+  color: var(--c-text-2);
+  font-size: var(--fs-small);
 }

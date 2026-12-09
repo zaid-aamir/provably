@@ -18,7 +18,7 @@ export function PatternsTab({ report }: { report: Report }) {
         Patterns
       </h2>
       <p class="note tabnote">
-        <strong>Patterns drive the verdict.</strong> These are the signals the AI estimate reads, next to the proof
+        <strong>Patterns drive the AI likelihood.</strong> These are the signals the AI estimate reads, next to the proof
         above.
       </p>
 

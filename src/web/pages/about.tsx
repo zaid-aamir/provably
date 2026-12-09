@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { ESTIMATE_SHARE, LOW_PROOF, MODEL, VERDICT_THRESHOLDS } from '../../engine/model';
+import { ESTIMATE_SHARE, LOW_PROOF, MODEL } from '../../engine/model';
 import { SCAN_CAPS } from '../../engine/types';
 import { SOURCE_REPO_URL, SQUASHTRACE_REPORT_URL } from '../site';
 import { RailNode } from '../ui/graph';
@@ -57,7 +57,7 @@ export function Article({ title, lead, sections, children }: ArticleProps) {
 
 const SECTIONS: readonly ArticleSection[] = [
   { id: 'how-it-works', title: 'How it works' },
-  { id: 'estimate', title: 'The AI estimate' },
+  { id: 'estimate', title: 'The AI likelihood' },
   { id: 'estimate-accuracy', title: 'How it was tuned' },
   { id: 'what-counts', title: 'The proof' },
   { id: 'squashtrace', title: 'SquashTrace' },
@@ -79,16 +79,15 @@ export function AboutPage() {
       title="About Provably"
       lead={
         <>
-          Provably tells you how much of a public GitHub repo was <strong>built with AI</strong>, and shows every piece of
-          proof it found.
+          Provably tells you how likely it is that a public GitHub repo was <strong>built with AI</strong>, and shows every
+          piece of proof it found.
         </>
       }
       sections={SECTIONS}
     >
       <p>
-        Every report leads with a verdict: Likely AI-built, Partly AI-built, No clear signs of AI or Can&apos;t tell,
-        with the chance behind it, the estimated share of AI work with its range, and the signals that moved it most. Under the verdict is the proof: each AI signature or declaration
-        found, linked to the commit, pull request or file on GitHub.
+        Every report leads with one number, the AI likelihood, and the signals that moved it most. Under it is the
+        proof: each AI signature or declaration found, linked to the commit, pull request or file on GitHub.
       </p>
 
       <h2 id="how-it-works">How it works</h2>
@@ -123,7 +122,7 @@ export function AboutPage() {
             3
           </span>
           <div class="article__step-body">
-            <h3>Your browser works out the verdict</h3>
+            <h3>Your browser works out the AI likelihood</h3>
             <p>
               The estimate and the detection rules run in your browser and build the report you see. They are open
               source, so anyone can read them.
@@ -132,29 +131,19 @@ export function AboutPage() {
         </li>
       </ol>
 
-      <h2 id="estimate">The AI estimate</h2>
+      <h2 id="estimate">The AI likelihood</h2>
       <p>
-        The big number on a report is the chance that <strong>{pct(ESTIMATE_SHARE)} or more</strong> of the repo was
-        built with AI. It sets the verdict:
+        The big number on a report is the <strong>AI likelihood</strong>: how likely it is that the repo was built with
+        substantial help from AI. It is a chance, not a share of the code: 72% means that out of many repos that look
+        like this one, about 72 in 100 were built with a lot of AI help. It is checked against real repos (see
+        &quot;How it was tuned&quot;), so the number means what it says.
       </p>
-      <ul>
-        <li>
-          <strong>Likely AI-built</strong>: a chance of {pct(VERDICT_THRESHOLDS.likelyAi)} or more.
-        </li>
-        <li>
-          <strong>Partly AI-built</strong>: {pct(VERDICT_THRESHOLDS.partlyAi)} to {pct(VERDICT_THRESHOLDS.likelyAi)}.
-        </li>
-        <li>
-          <strong>No clear signs of AI</strong>: under {pct(VERDICT_THRESHOLDS.partlyAi)}. Finding no signs does not show
-          that a person wrote it, so we do not say &ldquo;human-built&rdquo;.
-        </li>
-        <li>
-          <strong>Can&apos;t tell</strong>: too little history (under 30 commits), or the estimated share of AI work could be
-          well under or well over 30%. The report lists what makes the repo hard to judge: squashed pull requests, too
-          little history, AI from the first commit, templated messages, few pull request descriptions, or signals that
-          disagree.
-        </li>
-      </ul>
+      <p>
+        Under it, &quot;What moved it&quot; lists the 3 to 5 signals that moved it most, each marked up (towards AI) or
+        down (towards human work). When a repo has very little history (under 30 commits), one line says so: the
+        number is still shown, but there was not much to read. A low likelihood does not show that a person wrote the
+        code; it means the patterns did not point to AI.
+      </p>
       <p>It combines two kinds of signal.</p>
       <h3>Patterns in how the code arrived</h3>
       <p>Provably measures how the repo&apos;s commits and pull requests look, across hundreds of them:</p>
@@ -178,21 +167,18 @@ export function AboutPage() {
       <h3>Signatures and declarations</h3>
       <p>
         When {pct(ESTIMATE_SHARE)} or more of the commits or merged pull requests carry an AI tool&apos;s signature or a
-        declaration, the verdict is <strong>Likely AI-built</strong> straight away. Smaller amounts of declared AI use,
+        declaration, the likelihood is <strong>99%</strong> straight away. Smaller amounts of declared AI use,
         internal agents and pull requests from agent-named branches (like <code>claude/…</code> or <code>codex/…</code>)
         raise the chance by set amounts. AI tool config files such as <code>CLAUDE.md</code> add only a little: most big
         projects have one now, and it shows AI tools are allowed, not how much they are used.
       </p>
       {MODEL.lowProofCap && (
         <p>
-          When under {pct(LOW_PROOF.share)} of the commits and pull requests carry AI signatures, a verdict from
-          patterns alone stops at <strong>Partly AI-built</strong>.
+          When under {pct(LOW_PROOF.share)} of the commits and pull requests carry AI signatures, a likelihood from
+          patterns alone stops at <strong>{pct(LOW_PROOF.chance)}</strong>.
         </p>
       )}
-      <p>
-        Under the verdict, &quot;Why we think so&quot; lists the 3 to 5 signals that moved it most, each marked up
-        (towards AI) or down (towards human work). The same repo always gets the same result.
-      </p>
+      <p>The same repo always gets the same result, whatever scan depth you choose.</p>
 
       <h2 id="estimate-accuracy">How it was tuned</h2>
       {tuned ? (
@@ -203,10 +189,25 @@ export function AboutPage() {
             carries AI signatures, and repos in between. A quarter of them were set aside, together with 50 big,
             well-known repos, and never used for tuning.
           </p>
-          <p class="article__stat">
-            On those {MODEL.testRepos} test repos, the patterns alone were right{' '}
-            <strong>{pct(MODEL.accuracy ?? 0)}</strong> of the time.
-          </p>
+          {MODEL.heldOut ? (
+            <>
+              <p class="article__stat">
+                On those {MODEL.testRepos} test repos, judged on patterns alone, an AI likelihood of 50% or more caught{' '}
+                <strong>{pct(MODEL.heldOut.aiCaught)}</strong> of the repos built mostly with AI.
+              </p>
+              <p>
+                The cost: it also reached 50% for {pct(MODEL.heldOut.modernFlagged)} of active modern projects with little
+                declared AI use, and for {pct(MODEL.heldOut.mixedFlagged)} of repos with some. It never did for projects
+                from before AI coding tools. That is why the reasons and the proof sit under the number: read them
+                together.
+              </p>
+            </>
+          ) : (
+            <p class="article__stat">
+              On those {MODEL.testRepos} test repos, the patterns alone were right <strong>{pct(MODEL.accuracy ?? 0)}</strong>{' '}
+              of the time.
+            </p>
+          )}
           <p>
             The full results, the calibration table and every repo used are in{' '}
             <a href={VALIDATION_URL} rel="noopener noreferrer">

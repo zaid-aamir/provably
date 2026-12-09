@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { MODEL } from '../../engine/model';
 import { reportPath } from '../../engine/repo';
-import { ACCURACY_HREF, ACCURACY_TO_SHOW } from '../report/verdict-card';
+import { ACCURACY_HREF } from '../report/likelihood-card';
 import { EXAMPLE_REPOS } from '../site';
 import { stagger } from '../ui/motion';
 import { loadSettings, saveSettings, type ScanSettings } from '../scan-settings';
@@ -23,8 +23,8 @@ const STEPS = [
     text: 'Provably reads up to 500 commits and 200 merged pull requests: their timing, bursts, sizes, message style and pull request templates.',
   },
   {
-    title: 'Get a verdict, with proof',
-    text: 'A clear verdict and the reasons behind it, plus every AI signature found, each linked to GitHub.',
+    title: 'Get the AI likelihood, with proof',
+    text: 'One number, how likely the repo was built with AI, and what moved it, plus every AI signature found, each linked to GitHub.',
   },
 ] as const;
 
@@ -32,8 +32,8 @@ const STEPS = [
  * Home page: the headline, one search box, example repos, the branch drawing and "How it works".
  * The pieces rise in one after another on load (class "rise" with a stagger index).
  */
-/** The estimate's held-out accuracy as a whole percent, when it is worth showing. */
-const accuracy = MODEL.accuracy !== null && MODEL.accuracy >= ACCURACY_TO_SHOW ? Math.round(MODEL.accuracy * 100) : null;
+/** Share of AI-heavy test repos the likelihood caught (50% or more), as a whole percent. */
+const caught = MODEL.heldOut ? Math.round(MODEL.heldOut.aiCaught * 100) : null;
 
 /** The home page's "Scan settings": remembered on this device; the report page reads them. */
 function HomeSettings() {
@@ -56,11 +56,11 @@ export function HomePage() {
       <div class="hero wrap">
         <div class="hero__copy">
           <h1 class="hero__title rise" style={stagger(0)}>
-            How much of this repo was built with AI?
+            Was this repo built with AI?
           </h1>
           <p class="hero__lead lead rise" style={stagger(1)}>
-            Paste a public GitHub repo. Get a verdict on how much was built with AI, from patterns across hundreds of
-            commits and pull requests, plus every piece of proof.
+            Paste a public GitHub repo. Get its AI likelihood: how likely it was built with AI, from patterns across
+            hundreds of commits and pull requests, with the reasons and every piece of proof.
           </p>
 
           <div class="hero__search rise" style={stagger(2)}>
@@ -104,9 +104,9 @@ export function HomePage() {
           ))}
         </ol>
         <p class="steps__limit rise" style={stagger(5 + STEPS.length)}>
-          {accuracy !== null && (
+          {caught !== null && (
             <>
-              <a href={ACCURACY_HREF}>Accurate on {accuracy}% of test repos</a>
+              <a href={ACCURACY_HREF}>Caught {caught}% of AI-built test repos</a>
               <span aria-hidden="true"> · </span>
             </>
           )}

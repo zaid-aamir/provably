@@ -1,6 +1,6 @@
 /**
  * "Scan settings": a small disclosure on the home page (under the search) and on the report page
- * (above the verdict). History depth (Standard, Deep, Max) and the code check. A native
+ * (above the AI likelihood). History depth (Standard, Deep, Max) and the code check. A native
  * <details> element, so it opens with the keyboard and screen readers with no extra code.
  * Styles: ".scan-settings" in styles/home.css.
  */
