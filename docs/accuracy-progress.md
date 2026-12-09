@@ -203,6 +203,9 @@ false flags ~5%.
       both; TEST=1 scores test repos once). Dry run on the first 88 corpus repos (60 with >= 10 samples):
       code signals made OOF worse (AUC 0.88 -> 0.81-0.82, modern-low flagged at 75% caught 20% -> 30-40%);
       no decision until the corpus is complete (~420 repos; REST limit, ~80 repos/hour).
+
+## Step 4: AI likelihood + reasons only
+
 - [x] 4.1 Engine: Estimate = { chance/percent (the AI likelihood), basis, reasons (up to 3 up + 2 down,
       same-text lines merged), thin (one line under 30 commits), model, signals, measured }. Removed:
       verdict, VERDICT_LABEL/THRESHOLDS, share (AI-share range), hard reasons, kindAccuracy, CANT_TELL
