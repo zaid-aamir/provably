@@ -20,3 +20,4 @@ export * from './estimate';
 export * from './text-model';
 export * from './change';
 export * from './depth';
+export * from './code-style';

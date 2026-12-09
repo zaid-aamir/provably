@@ -23,6 +23,7 @@ import { cleanBody } from './detectors';
 import { AGENT_BRANCH, findBursts } from './insights';
 import { maskText, scoreText, STYLE_IDS, styleFeatures, stripSignatureLines, type TextModel, type StyleId } from './text-model';
 import { changeSignals, shareEstimate, type ChangeSignals, type LightCommit, type ShareEstimate } from './change';
+import { codeStyleValues } from './code-style';
 import { adoptionDate } from './config-files';
 import { evidenceByItem } from './counting';
 import type { CommitNode, Report, ScanData } from './types';
@@ -138,7 +139,15 @@ export const FEATURE_IDS = [
   'shiftPace',
   'adoptionShift',
   'aiShare',
+  'codeComments',
+  'codeLineLength',
+  'codeConditionals',
+  'codeBroadCatch',
+  'codeIdentLength',
 ] as const;
+
+/** The code check's signals (null unless the visitor switched the code check on). */
+export const CODE_FEATURES: readonly FeatureId[] = ['codeComments', 'codeLineLength', 'codeConditionals', 'codeBroadCatch', 'codeIdentLength'];
 
 export type FeatureId = (typeof FEATURE_IDS)[number];
 
@@ -172,6 +181,8 @@ export interface Features {
     share: ShareEstimate | null;
     /** AI tools set up from the first commits: no "before" to compare with. */
     bornWithAi: boolean;
+    /** Code samples measured by the code check (0 when it did not run). */
+    codeSamples: number;
   };
 }
 
@@ -481,6 +492,7 @@ export function extractFeatures(scan: ScanData, textModel: TextModel | null = nu
     firstCommitSize: root ? Math.log10(1 + root.additions) : null,
     singleDrop: statsComplete && !scan.limits.hit.commits && totalAdded >= 200 ? maxAdded / totalAdded : null,
     ...derived.values,
+    ...codeStyleValues(scan.codeSamples),
   };
   return {
     values,
@@ -497,6 +509,7 @@ export function extractFeatures(scan: ScanData, textModel: TextModel | null = nu
       firstDate,
       adoptionDate: adoption,
       share: derived.share,
+      codeSamples: (scan.codeSamples ?? []).filter((x) => x.lines >= 5).length,
       bornWithAi: derived.change?.bornWithAi ?? (adoption !== null && firstDate !== null && Date.parse(adoption) - Date.parse(firstDate) <= 14 * 86_400_000),
     },
   };
@@ -686,6 +699,16 @@ function featureText(id: FeatureId, f: Features, high: boolean): string {
       return high ? 'Authors started committing much faster at one point in the history' : 'The pace of commits stayed steady';
     case 'adoptionShift':
       return high ? "Commit messages read more like an AI agent's after the AI config files were added" : 'The writing did not change when AI config files were added';
+    case 'codeComments':
+      return high ? 'Recent code has more comments than older code in this repo' : 'Recent code has no more comments than older code in this repo';
+    case 'codeLineLength':
+      return high ? 'Recent code has longer lines than older code in this repo' : 'Recent code lines are no longer than older ones';
+    case 'codeConditionals':
+      return high ? 'Recent code has more if/else branches per line than older code' : 'Recent code branches no more than older code';
+    case 'codeBroadCatch':
+      return high ? 'Recent code catches all errors broadly more often than older code' : 'Recent code catches errors no more broadly than older code';
+    case 'codeIdentLength':
+      return high ? 'Recent code uses longer names than older code in this repo' : 'Recent code uses names as short as older code';
     case 'aiShare': {
       const sh = f.extra.share;
       return high
