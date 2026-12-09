@@ -269,10 +269,14 @@ class Client {
     this.maxRemaining = this.maxRemaining === null ? r : Math.max(this.maxRemaining, r);
   }
 
-  /** About how many points this client's calls cost (other scans running at the same time blur it). */
+  /**
+   * Points used are NOT measured from the headers: in December 2026 the spread of
+   * x-ratelimit-remaining across one scan's calls was 10-100x the real cost (GitHub's
+   * /rate_limit showed about 8 points for a standard scan, 24 for Deep). Always null; the
+   * depth check (scripts/estimate/depth-check.ts) measures points exactly with /rate_limit.
+   */
   points(): number | null {
-    if (this.minRemaining === null || this.maxRemaining === null) return null;
-    return this.maxRemaining - this.minRemaining + 1;
+    return null;
   }
 
   /** Throw ScanAbort if a parsed GraphQL response reports a rate limit. */

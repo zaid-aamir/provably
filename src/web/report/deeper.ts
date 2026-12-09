@@ -86,7 +86,7 @@ export async function deepen(
     }
     s = mergePart(s, body);
     info.partsDone++;
-    info.points = (info.points ?? 0) + (body.points ?? body.calls);
+    info.points = (info.points ?? 0) + (body.points ?? body.calls); // calls when points are unknown (about 1 point per 4 calls)
     commitsMore = body.commitsMore;
     if (readPrs) prsCursor = body.prsCursor;
   }
