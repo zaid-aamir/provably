@@ -29,8 +29,10 @@ Baseline before this work: 60% (modern-low 75%, mixed 50%, AI-heavy 56%; old-hum
 
 ## Part 2: new signals and honest "can't tell"
 
-- [ ] 2.1 config files (.claude/, GEMINI.md, .windsurfrules, .junie/) + first-added dates (worker, 2 calls) +
-      new trace patterns; backfill dates for training repos
+- [x] 2.1 config files (.claude/, GEMINI.md, .windsurfrules, .junie/) + first-added dates (worker, 2 calls) +
+      new trace patterns (Replit trailers, session-ID trailers, Assisted-by, any ticked "AI was used" box).
+      Backfill: `scripts/estimate/adoption.ts` (resumable, .cache/estimate/adoption/); prepare.ts v2 merges the dates.
+      Commit 22e9b75. **Next: 2.2-2.4 (engine change.ts, estimate.ts share/hard/can't tell, verdict card), then 2.5.**
 - [ ] 2.2 change vs the repo's own past (per author, ratios, CUSUM, adoption alignment)
 - [ ] 2.3 AI-share estimate with a range (adjusted classify-and-count, line-weighted, bootstrap)
 - [ ] 2.4 "can't tell" + hard-to-judge reasons in the engine and the report
