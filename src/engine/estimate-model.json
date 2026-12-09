@@ -123,9 +123,9 @@
       "weight": 0
     },
     "aiShare": {
-      "mean": 0.393,
-      "std": 0.3731,
-      "weight": 0.0876
+      "mean": 0.3931,
+      "std": 0.3733,
+      "weight": 0.0877
     },
     "codeComments": {
       "mean": 0,
@@ -243,9 +243,9 @@
   "trainRepos": 495,
   "lowProofCap": true,
   "calibration": {
-    "t": -0.3201,
-    "lo": 7.4004,
-    "hi": 4.0644
+    "t": -0.3202,
+    "lo": 7.4011,
+    "hi": 4.0641
   },
   "heldOut": {
     "aiCaught": 0.7875,

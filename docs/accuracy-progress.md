@@ -228,10 +228,12 @@ Folded into the steps (new SIGNALS kept only if held-out improves; D, E, F alway
 - [x] A (step 4) "Where to look": src/engine/leads.ts (top 5 unsigned commits / PRs by text-model score,
       reason from the strongest present style traits weighted by the head; placeholder comments from the
       code check). UI: report/leads.tsx, a section between the likelihood card and "Proof we found".
-- [ ] C (step 1) size noise: GitHub's commit history gives only TOTAL additions/deletions per commit (and
+- [x] C (step 1) size noise: GitHub's commit history gives only TOTAL additions/deletions per commit (and
       for big repos none); per-file sizes need one REST call per commit (500+ calls, over the 40-call
       budget). So: dependency / lockfile / generated-file commits are spotted by their MESSAGE and left out
-      of size signals and of the line weighting in aiShare. Retrain once, report.
+      of size signals and of the line weighting in aiShare (src/engine/housekeeping.ts). Retrained once
+      (PU dump + repo model): same config chosen, held-out unchanged (79% / 22% / 35% / 0%); guard rails and
+      depth check unchanged. It matters for small fully-sized repos with big lockfile commits only.
 - [x] D (proof sweep) meta query also reads .gitignore (Worker keeps only lines naming AI tool files, max 20)
       and templateRepository (no extra call); the config-history calls also ask about every known config path
       NOT at HEAD (deleted files: newest commit = delete, oldest = add; same 2 calls, budget now 31/33 <= 40).
