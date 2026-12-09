@@ -22,6 +22,8 @@ import model from './estimate-model.json';
 import { cleanBody } from './detectors';
 import { AGENT_BRANCH, findBursts } from './insights';
 import { maskText, scoreText, STYLE_IDS, styleFeatures, stripSignatureLines, type TextModel, type StyleId } from './text-model';
+import { changeSignals, shareEstimate, type ChangeSignals, type LightCommit, type ShareEstimate } from './change';
+import { adoptionDate } from './config-files';
 import type { CommitNode, Report, ScanData } from './types';
 
 /* ========================================================================================
@@ -35,16 +37,43 @@ export const ESTIMATE_SHARE = 0.3;
 export const VERDICT_THRESHOLDS = {
   /** chance >= likelyAi -> "Likely AI-built". */
   likelyAi: 0.7,
-  /** chance >= partlyAi (and below likelyAi) -> "Partly AI-built"; below -> "Likely human-built". */
+  /** chance >= partlyAi (and below likelyAi) -> "Partly AI-built"; below -> "No clear signs of AI". */
   partlyAi: 0.4,
 } as const;
 
-export type Verdict = 'likely-ai' | 'partly-ai' | 'likely-human';
+/**
+ * 'likely-human' is worded "No clear signs of AI": the absence of signs is not proof a person
+ * wrote it. 'cant-tell': the data cannot support a call (see CANT_TELL).
+ */
+export type Verdict = 'likely-ai' | 'partly-ai' | 'likely-human' | 'cant-tell';
 
 export const VERDICT_LABEL: Readonly<Record<Verdict, string>> = {
   'likely-ai': 'Likely AI-built',
   'partly-ai': 'Partly AI-built',
-  'likely-human': 'Likely human-built',
+  'likely-human': 'No clear signs of AI',
+  'cant-tell': "Can't tell",
+};
+
+/** Why a repo is hard to judge. */
+export type HardId = 'little-history' | 'born-with-ai' | 'squash' | 'templated' | 'few-prs' | 'disagree';
+
+export interface HardReason {
+  id: HardId;
+  /** One plain line. */
+  text: string;
+}
+
+/**
+ * "Can't tell" (only when no proof settles it): too little history, or the estimated AI share's
+ * range spans the 30% line widely (CANT_TELL.width or more).
+ */
+export const CANT_TELL = { minCommits: 30, width: 0.35 } as const;
+
+/** Kinds of repo the measured accuracy is reported for. */
+export type RepoKind = 'small' | 'team';
+export const REPO_KIND_LABEL: Readonly<Record<RepoKind, string>> = {
+  small: 'small projects (under 5 authors)',
+  team: 'team projects (5 or more authors)',
 };
 
 export interface EstimateReason {
@@ -70,6 +99,12 @@ export interface Estimate {
   reasons: EstimateReason[];
   /** Held-out accuracy of the pattern model (null before it is tuned) and its test size. */
   model: { version: number; accuracy: number | null; testRepos: number };
+  /** Estimated share of the work written with AI, with a 10th-90th percentile range (needs the text model). */
+  share: { value: number; low: number; high: number } | null;
+  /** Why this repo is hard to judge, at most 3, one plain line each (empty when nothing stands out). */
+  hard: HardReason[];
+  /** The pattern check's measured accuracy on held-out repos of this kind, or null. */
+  kindAccuracy: { kind: RepoKind; label: string; accuracy: number; repos: number } | null;
 }
 
 /* ========================================================================================
@@ -97,6 +132,11 @@ export const FEATURE_IDS = [
   'singleDrop',
   'textCommits',
   'textPrs',
+  'shiftText',
+  'shiftLength',
+  'shiftPace',
+  'adoptionShift',
+  'aiShare',
 ] as const;
 
 export type FeatureId = (typeof FEATURE_IDS)[number];
@@ -117,6 +157,20 @@ export interface Features {
     rootAdditions: number | null;
     /** Style traits most common among the texts the text model flags, in plain words. */
     textTraits: { commits: string[]; prs: string[] };
+    /** Days between the oldest and newest sampled commit. */
+    spanDays: number;
+    /** Share of sampled commits whose title ends in "(#123)": squash-merged pull requests. */
+    squashShare: number;
+    /** Authors among the sampled commits. */
+    authors: number;
+    /** The first commit's date (root commit, else the oldest sampled), or null. */
+    firstDate: string | null;
+    /** When the first AI config file was added, or null. */
+    adoptionDate: string | null;
+    /** The estimated AI share with its range (needs the text model), or null. */
+    share: ShareEstimate | null;
+    /** AI tools set up from the first commits: no "before" to compare with. */
+    bornWithAi: boolean;
   };
 }
 
@@ -147,19 +201,29 @@ export interface TextSignals {
   commitsFlagged: number | null;
   prsFlagged: number | null;
   traits: { commits: string[]; prs: string[] };
+  /** Every text's score, in input order (empty without a model). */
+  commitScores: number[];
+  prScores: number[];
+  /** Masked length of each commit message. */
+  commitLengths: number[];
 }
 
 function headSignals(model: TextModel, kind: 'commit' | 'pr', texts: readonly string[]) {
-  if (texts.length === 0) return { mean: null, flagged: null, traits: [] as string[] };
+  const scores: number[] = [];
+  const lengths: number[] = [];
+  if (texts.length === 0) return { mean: null, flagged: null, traits: [] as string[], scores, lengths };
   let sum = 0;
   let flagged = 0;
   const traitCounts = new Array<number>(STYLE_IDS.length).fill(0);
   for (const t of texts) {
+    const masked = maskText(t, kind);
     const p = scoreText(model, kind, t);
+    scores.push(p);
+    lengths.push(masked.length);
     sum += p;
     if (p >= model[kind].threshold) {
       flagged++;
-      styleFeatures(maskText(t, kind)).forEach((v, i) => {
+      styleFeatures(masked).forEach((v, i) => {
         if (v >= 1) traitCounts[i] = (traitCounts[i] ?? 0) + 1;
       });
     }
@@ -169,15 +233,92 @@ function headSignals(model: TextModel, kind: 'commit' | 'pr', texts: readonly st
     .sort((a, b) => b.n - a.n || (a.id < b.id ? -1 : 1))
     .slice(0, 2)
     .map((x) => TRAIT_WORDS[x.id] ?? '');
-  return { mean: sum / texts.length, flagged: flagged / texts.length, traits };
+  return { mean: sum / texts.length, flagged: flagged / texts.length, traits, scores, lengths };
 }
 
 /** Text-model signals over commit messages and PR texts (title + description). Pure. */
 export function textSignals(model: TextModel | null | undefined, commitTexts: readonly string[], prTexts: readonly string[]): TextSignals {
-  if (!model) return { commits: null, prs: null, commitsFlagged: null, prsFlagged: null, traits: { commits: [], prs: [] } };
+  if (!model) {
+    return { commits: null, prs: null, commitsFlagged: null, prsFlagged: null, traits: { commits: [], prs: [] }, commitScores: [], prScores: [], commitLengths: [] };
+  }
   const c = headSignals(model, 'commit', commitTexts);
   const p = headSignals(model, 'pr', prTexts);
-  return { commits: c.mean, prs: p.mean, commitsFlagged: c.flagged, prsFlagged: p.flagged, traits: { commits: c.traits, prs: p.traits } };
+  return {
+    commits: c.mean,
+    prs: p.mean,
+    commitsFlagged: c.flagged,
+    prsFlagged: p.flagged,
+    traits: { commits: c.traits, prs: p.traits },
+    commitScores: c.scores,
+    prScores: p.scores,
+    commitLengths: c.lengths,
+  };
+}
+
+/** What the text-dependent signals read, per repo (from a scan, or from training's prepared files). */
+export interface TextInputs {
+  commits: ReadonlyArray<{ text: string; date: string; author: string; lines: number | null }>;
+  /** PR texts (title + description), bot PRs left out. */
+  prs: readonly string[];
+  /** When the first AI config file was added (ISO), or null. */
+  adoption: string | null;
+  /** Date of the first commit (the root commit, else the oldest sampled one), or null. */
+  firstDate: string | null;
+  /** Seed for the share bootstrap (deterministic per repo). */
+  seed: number;
+}
+
+export interface TextDerived {
+  values: Pick<FeatureValues, 'textCommits' | 'textPrs' | 'shiftText' | 'shiftLength' | 'shiftPace' | 'adoptionShift' | 'aiShare'>;
+  traits: { commits: string[]; prs: string[] };
+  share: ShareEstimate | null;
+  change: ChangeSignals | null;
+}
+
+/** Every signal that needs the text model: mean scores, change vs own past, the AI share. Pure. */
+export function textDerived(model: TextModel | null | undefined, input: TextInputs): TextDerived {
+  const t = textSignals(
+    model,
+    input.commits.map((c) => c.text),
+    input.prs,
+  );
+  if (!model) {
+    return {
+      values: { textCommits: null, textPrs: null, shiftText: null, shiftLength: null, shiftPace: null, adoptionShift: null, aiShare: null },
+      traits: t.traits,
+      share: null,
+      change: null,
+    };
+  }
+  const light: LightCommit[] = input.commits.map((c, i) => ({
+    date: c.date,
+    author: c.author,
+    length: t.commitLengths[i] ?? 0,
+    score: t.commitScores[i] ?? 0,
+    lines: c.lines,
+  }));
+  const change = changeSignals(light, input.adoption, input.firstDate);
+  const share = shareEstimate(
+    light.map((c) => ({ score: c.score, lines: c.lines })),
+    t.prScores,
+    { commit: model.commit.threshold, pr: model.pr.threshold },
+    model.rates,
+    input.seed,
+  );
+  return {
+    values: {
+      textCommits: t.commits,
+      textPrs: t.prs,
+      shiftText: change.shiftText,
+      shiftLength: change.shiftLength,
+      shiftPace: change.shiftPace,
+      adoptionShift: change.adoptionShift,
+      aiShare: share ? share.value : null,
+    },
+    traits: t.traits,
+    share,
+    change,
+  };
 }
 
 const BOT_NAME = /\[bot\]$|^(dependabot|renovate|github-actions)\b/i;
@@ -197,6 +338,16 @@ function median(xs: number[]): number {
   const s = [...xs].sort((a, b) => a - b);
   const mid = Math.floor(s.length / 2);
   return s.length % 2 === 1 ? (s[mid] ?? 0) : ((s[mid - 1] ?? 0) + (s[mid] ?? 0)) / 2;
+}
+
+/** FNV-1a of a repo name: the share bootstrap's seed, so a repo always gets the same range. */
+export function seedOf(name: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < name.length; i++) {
+    h ^= name.toLowerCase().charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h;
 }
 
 /** Who wrote a commit: their GitHub login, else their email, else their name. */
@@ -291,11 +442,23 @@ export function extractFeatures(scan: ScanData, textModel: TextModel | null = nu
   const totalAdded = withStats.reduce((s, c) => s + (c.additions ?? 0), 0);
   const maxAdded = withStats.reduce((s, c) => Math.max(s, c.additions ?? 0), 0);
   const root = scan.rootCommit;
-  const text = textSignals(
-    textModel,
-    work.map((c) => c.message),
-    prs.map((p) => `${p.title}\n\n${p.body ?? ''}`),
-  );
+  const times = work.map((c) => parseMs(c.authoredDate)).filter((t) => Number.isFinite(t));
+  const oldest = times.length > 0 ? Math.min(...times) : Number.NaN;
+  const newest = times.length > 0 ? Math.max(...times) : Number.NaN;
+  const firstDate = root?.committedDate ?? (Number.isFinite(oldest) ? new Date(oldest).toISOString() : null);
+  const adoption = adoptionDate(scan);
+  const derived = textDerived(textModel, {
+    commits: work.map((c) => ({
+      text: c.message,
+      date: c.authoredDate,
+      author: authorKey(c),
+      lines: typeof c.additions === 'number' && typeof c.deletions === 'number' ? c.additions + c.deletions : null,
+    })),
+    prs: prs.map((p) => `${p.title}\n\n${p.body ?? ''}`),
+    adoption,
+    firstDate,
+    seed: seedOf(scan.repo.nameWithOwner),
+  });
 
   const values: FeatureValues = {
     quickSuccession: pairs > 0 ? quick / pairs : null,
@@ -316,8 +479,7 @@ export function extractFeatures(scan: ScanData, textModel: TextModel | null = nu
     bigCommits: statsComplete ? share(sizes.filter((s) => s >= 500).length, n) : null,
     firstCommitSize: root ? Math.log10(1 + root.additions) : null,
     singleDrop: statsComplete && !scan.limits.hit.commits && totalAdded >= 200 ? maxAdded / totalAdded : null,
-    textCommits: text.commits,
-    textPrs: text.prs,
+    ...derived.values,
   };
   return {
     values,
@@ -327,7 +489,14 @@ export function extractFeatures(scan: ScanData, textModel: TextModel | null = nu
       bursts: burstCount,
       medianPrChars: Math.round(median(prChars)),
       rootAdditions: root ? root.additions : null,
-      textTraits: text.traits,
+      textTraits: derived.traits,
+      spanDays: Number.isFinite(newest - oldest) ? (newest - oldest) / 86_400_000 : 0,
+      squashShare: n > 0 ? subjects.filter((x) => /\(#\d+\)\s*$/.test(x)).length / n : 0,
+      authors: byAuthor.size,
+      firstDate,
+      adoptionDate: adoption,
+      share: derived.share,
+      bornWithAi: derived.change?.bornWithAi ?? (adoption !== null && firstDate !== null && Date.parse(adoption) - Date.parse(firstDate) <= 14 * 86_400_000),
     },
   };
 }
@@ -356,6 +525,8 @@ export interface EstimateModel {
    * with little declared AI use.
    */
   lowProofCap: boolean;
+  /** Held-out accuracy by kind of repo (patterns alone), shown on the report. */
+  accuracyByKind?: Partial<Record<RepoKind, { accuracy: number; repos: number }>>;
 }
 
 export const MODEL: EstimateModel = model as EstimateModel;
@@ -506,6 +677,20 @@ function featureText(id: FeatureId, f: Features, high: boolean): string {
         ? `Commit messages read like an AI agent's${t.length > 0 ? `: ${t.join(' and ')}` : ''}`
         : "Commit messages read like a person's";
     }
+    case 'shiftText':
+      return high ? "Commit messages started reading more like an AI agent's at one point in the history" : 'The writing style stayed the same over the history';
+    case 'shiftLength':
+      return high ? 'Commit messages got much longer at one point in the history' : 'Commit message length stayed steady over the history';
+    case 'shiftPace':
+      return high ? 'Authors started committing much faster at one point in the history' : 'The pace of commits stayed steady';
+    case 'adoptionShift':
+      return high ? "Commit messages read more like an AI agent's after the AI config files were added" : 'The writing did not change when AI config files were added';
+    case 'aiShare': {
+      const sh = f.extra.share;
+      return high
+        ? `About ${pct(sh?.value ?? v)} of the work reads like an AI agent's (range ${pct(sh?.low ?? v)}–${pct(sh?.high ?? v)})`
+        : `Little of the work reads like an AI agent's (about ${pct(sh?.value ?? v)})`;
+    }
     case 'textPrs': {
       const t = f.extra.textTraits.prs;
       return high
@@ -619,10 +804,15 @@ export function estimateFromParts(f: Features, proof: ProofSummary, m: EstimateM
     };
     chance = LOW_PROOF.chance;
   }
-  const verdict = verdictFor(chance);
+  const share = basis === 'patterns' ? f.extra.share : null;
+  const hard = basis === 'patterns' ? hardReasons(f, p.effects) : [];
+  const tooLittle = f.commitCount < CANT_TELL.minCommits;
+  const spans = share !== null && share.low < ESTIMATE_SHARE && share.high > ESTIMATE_SHARE && share.high - share.low >= CANT_TELL.width;
+  const verdict: Verdict = basis === 'patterns' && (tooLittle || spans) ? 'cant-tell' : verdictFor(chance);
 
   // Strongest first; keep 3-5, preferring reasons that agree with the verdict.
-  const agrees = (r: EstimateReason) => (verdict === 'likely-human' ? r.direction === 'down' : r.direction === 'up');
+  const agrees = (r: EstimateReason) =>
+    verdict === 'likely-human' || (verdict === 'cant-tell' && chance < 0.5) ? r.direction === 'down' : r.direction === 'up';
   const ranked = [...reasons].sort((a, b) => Math.abs(b.effect) - Math.abs(a.effect) || (a.id < b.id ? -1 : 1));
   const primary = ranked.filter(agrees);
   const other = ranked.filter((r) => !agrees(r));
@@ -647,5 +837,60 @@ export function estimateFromParts(f: Features, proof: ProofSummary, m: EstimateM
     basis,
     reasons: shown,
     model: { version: m.version, accuracy: m.accuracy, testRepos: m.testRepos },
+    share: share ? { value: share.value, low: share.low, high: share.high } : null,
+    hard,
+    kindAccuracy: kindAccuracyFor(f, m),
   };
+}
+
+function kindAccuracyFor(f: Features, m: EstimateModel): Estimate['kindAccuracy'] {
+  const kind: RepoKind = f.extra.authors >= 5 ? 'team' : 'small';
+  const a = m.accuracyByKind?.[kind];
+  return a ? { kind, label: REPO_KIND_LABEL[kind], accuracy: a.accuracy, repos: a.repos } : null;
+}
+
+const TEXT_IDS: ReadonlySet<FeatureId> = new Set(['textCommits', 'textPrs', 'aiShare', 'shiftText', 'adoptionShift']);
+
+/** Why this repo is hard to judge (patterns basis), most important first, at most 3. Pure. */
+export function hardReasons(f: Features, effects: Partial<Record<FeatureId, number>>): HardReason[] {
+  const out: HardReason[] = [];
+  const days = Math.round(f.extra.spanDays);
+  if (f.commitCount < 50 || f.extra.spanDays < 21) {
+    out.push({
+      id: 'little-history',
+      text: `Only ${String(f.commitCount)} commit${f.commitCount === 1 ? '' : 's'} over ${String(days)} day${days === 1 ? '' : 's'}: not enough history to compare patterns.`,
+    });
+  }
+  if (f.extra.bornWithAi) {
+    out.push({ id: 'born-with-ai', text: 'AI tools were set up from the first commits, so there is no "before" to compare with.' });
+  }
+  const sh = f.extra.share;
+  if (sh && sh.low < ESTIMATE_SHARE && sh.high > ESTIMATE_SHARE) {
+    out.push({ id: 'disagree', text: `The estimated AI share (${pct(sh.low)}–${pct(sh.high)}) spans the 30% line.` });
+  } else {
+    let text = 0;
+    let other = 0;
+    for (const [id, e] of Object.entries(effects) as Array<[FeatureId, number]>) {
+      if (TEXT_IDS.has(id)) text += e;
+      else other += e;
+    }
+    if ((text >= 0.4 && other <= -0.4) || (text <= -0.4 && other >= 0.4)) {
+      out.push({
+        id: 'disagree',
+        text: text > 0 ? "Signals point different ways: the writing reads like an agent's, the timing like a person's." : "Signals point different ways: the timing looks like an agent's, the writing like a person's.",
+      });
+    }
+  }
+  if (f.extra.squashShare >= 0.6 && f.prCount > 0) {
+    out.push({ id: 'squash', text: 'Pull requests are squashed into single commits, which hides how the work was done.' });
+  }
+  const conv = f.values.conventional ?? 0;
+  const uni = f.values.subjectUniformity ?? 0;
+  if ((conv >= 0.8 || uni >= 0.85) && f.extra.authors >= 3) {
+    out.push({ id: 'templated', text: 'Commit messages follow a template, which hides how they were written.' });
+  }
+  if (f.prCount < 10 || f.extra.medianPrChars < 40) {
+    out.push({ id: 'few-prs', text: 'Few pull request descriptions to read.' });
+  }
+  return out.slice(0, 3);
 }

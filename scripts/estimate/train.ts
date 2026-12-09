@@ -33,7 +33,8 @@ import {
   LOW_PROOF,
   MODEL as PUBLISHED,
   patternChance,
-  textSignals,
+  seedOf,
+  textDerived,
   VERDICT_LABEL,
   VERDICT_THRESHOLDS,
   type Estimate,
@@ -90,7 +91,10 @@ const FOLDS = 5;
 const CAP_OFF_ACCURACY = 0.85;
 const TEAM_CORR_MAX = 0.4;
 const MIN_TO_CHECK = 8;
+/** Part 1's text signals. */
 const TEXT_FEATURES: readonly FeatureId[] = ['textCommits', 'textPrs'];
+/** Part 2's signals: change vs own past and the AI share. */
+const PART2_FEATURES: readonly FeatureId[] = ['shiftText', 'shiftLength', 'shiftPace', 'adoptionShift', 'aiShare'];
 /** Per repo, at most this many items of each label and kind go into text training. */
 const ITEM_CAP: Record<'commit' | 'pr', number> = { commit: 150, pr: 80 };
 const TIME_TRAIN_BEFORE = '2026-07-01';
@@ -275,22 +279,42 @@ function textTrainingItems(train: Row[], aidev: TextItem[], heldOwners: Readonly
   return [...own, ...ext];
 }
 
-/** Fill a row's text features from a text model (reads its texts from disk). */
+/** Fill a row's text-dependent features from a text model (reads its texts from disk). Same code as the site. */
 function withText(r: Row, model: TextModel): Row {
   const p = readPrepared(r.file);
-  const s = textSignals(
-    model,
-    p.commits.map((c) => c.text),
-    p.prs.filter((x) => !x.bot).map((x) => x.text),
-  );
+  const d = textDerived(model, {
+    commits: p.commits.map((c) => ({ text: c.text, date: c.date, author: c.author, lines: c.additions !== null && c.deletions !== null ? c.additions + c.deletions : null })),
+    prs: p.prs.filter((x) => !x.bot).map((x) => x.text),
+    adoption: p.features.extra.adoptionDate,
+    firstDate: p.features.extra.firstDate,
+    seed: seedOf(p.name),
+  });
   return {
     ...r,
     features: {
       ...r.features,
-      values: { ...r.features.values, textCommits: s.commits, textPrs: s.prs },
-      extra: { ...r.features.extra, textTraits: s.traits },
+      values: { ...r.features.values, ...d.values },
+      extra: { ...r.features.extra, textTraits: d.traits, share: d.share, bornWithAi: d.change?.bornWithAi ?? r.features.extra.bornWithAi },
     },
   };
+}
+
+/** The threshold that best separates AI and human texts (Youden's J), from out-of-fold scores. */
+function youden(pos: number[], neg: number[]): number {
+  let best = 0.5;
+  let bestJ = -1;
+  for (let t = 0.2; t <= 0.8001; t += 0.02) {
+    const r = balancedAt(pos, neg, t);
+    if (r.tpr - r.fpr > bestJ) {
+      bestJ = r.tpr - r.fpr;
+      best = t;
+    }
+  }
+  return Math.round(best * 100) / 100;
+}
+
+function withRates(t: TextModel, thresholds: Record<'commit' | 'pr', number>, rates: TextModel['rates']): TextModel {
+  return { ...t, commit: { ...t.commit, threshold: thresholds.commit }, pr: { ...t.pr, threshold: thresholds.pr }, rates };
 }
 
 /* ======================================================================================
@@ -597,24 +621,36 @@ function main(): void {
   const owners = [...new Set(train.map((r) => r.owner))].sort((a, b) => hash(a) - hash(b) || a.localeCompare(b));
   const foldOf = new Map(owners.map((o, i) => [o, i % FOLDS]));
   const trainRows: Row[] = [];
+  const foldModels: TrainedText[] = [];
   const oofPos: Record<'commit' | 'pr', number[]> = { commit: [], pr: [] };
   const oofNeg: Record<'commit' | 'pr', number[]> = { commit: [], pr: [] };
   for (let k = 0; k < FOLDS; k++) {
     const held = new Set(owners.filter((o) => foldOf.get(o) === k));
     for (const o of testOwners) held.add(o);
     const tt = trainText(`fold${String(k)}`, textTrainingItems(train, aidevTrainable, held), TEXT_OPTS);
+    foldModels.push(tt);
     const fold = train.filter((r) => foldOf.get(r.owner) === k);
-    for (const r of fold) trainRows.push(withText(r, tt.model));
-    // Out-of-fold item scores: the text model's measured flag rates (used by part 2's share estimate).
+    // Out-of-fold item scores: the text model's measured flag rates (for the share estimate).
     for (const it of repoItems(fold, {}, true)) {
-      const s = headScore(it.kind === 'commit' ? tt.commit : tt.pr, it, TEXT_OPTS);
-      (it.label === 1 ? oofPos : oofNeg)[it.kind].push(s);
+      const sc = headScore(it.kind === 'commit' ? tt.commit : tt.pr, it, TEXT_OPTS);
+      (it.label === 1 ? oofPos : oofNeg)[it.kind].push(sc);
     }
   }
+  // Flag thresholds and their error rates, from training repos only (out of fold).
+  const thresholds = { commit: youden(oofPos.commit, oofNeg.commit), pr: youden(oofPos.pr, oofNeg.pr) };
   const rates = {
-    commit: balancedAt(oofPos.commit, oofNeg.commit, 0.5),
-    pr: balancedAt(oofPos.pr, oofNeg.pr, 0.5),
+    commit: balancedAt(oofPos.commit, oofNeg.commit, thresholds.commit),
+    pr: balancedAt(oofPos.pr, oofNeg.pr, thresholds.pr),
   };
+  const modelRates = {
+    commit: { tpr: Math.round(rates.commit.tpr * 1000) / 1000, fpr: Math.round(rates.commit.fpr * 1000) / 1000 },
+    pr: { tpr: Math.round(rates.pr.tpr * 1000) / 1000, fpr: Math.round(rates.pr.fpr * 1000) / 1000 },
+  };
+  for (let k = 0; k < FOLDS; k++) {
+    const tt = foldModels[k];
+    if (!tt) continue;
+    for (const r of train.filter((x) => foldOf.get(x.owner) === k)) trainRows.push(withText(r, withRates(tt.model, thresholds, modelRates)));
+  }
   // Model selection on TRAINING repos only: out-of-fold item AUC, and repo-level out-of-fold
   // balanced accuracy (repo model refit per fold).
   const oofRepo = (ids: readonly FeatureId[]) => {
@@ -632,23 +668,32 @@ function main(): void {
     };
     return { bal: meanOf(HEADLINE_GROUPS.map(g)), ml: g('modern-low'), mx: g('mixed'), ai: g('ai-heavy') };
   };
-  const oofOld = oofRepo(FEATURE_IDS.filter((id) => !TEXT_FEATURES.includes(id)));
+  const oldIds = FEATURE_IDS.filter((id) => !TEXT_FEATURES.includes(id) && !PART2_FEATURES.includes(id));
+  const part1Ids = FEATURE_IDS.filter((id) => !PART2_FEATURES.includes(id));
+  const oofOld = oofRepo(oldIds);
+  const oofPart1 = oofRepo(part1Ids);
   const oofNew = oofRepo(FEATURE_IDS);
   const fmt = (o: ReturnType<typeof oofRepo>) => `${pct(o.bal)} (modern-low ${pct(o.ml)}, mixed ${pct(o.mx)}, ai-heavy ${pct(o.ai)})`;
-  console.log(`OOF (training repos): commit AUC ${f3(auc(oofPos.commit, oofNeg.commit))}, PR AUC ${f3(auc(oofPos.pr, oofNeg.pr))}`);
-  console.log(`OOF repo balanced: old signals ${fmt(oofOld)}; with text ${fmt(oofNew)}`);
+  console.log(`OOF (training repos): commit AUC ${f3(auc(oofPos.commit, oofNeg.commit))}, PR AUC ${f3(auc(oofPos.pr, oofNeg.pr))}; thresholds ${String(thresholds.commit)} / ${String(thresholds.pr)}`);
+  console.log(`OOF repo balanced: old signals ${fmt(oofOld)}; + text ${fmt(oofPart1)}; + part 2 ${fmt(oofNew)}`);
+  // Part 2 signals are kept only if they help out of fold on the training repos.
+  const usePart2 = process.env.PART2 === '0' ? false : process.env.PART2 === '1' ? true : oofNew.bal > oofPart1.bal;
+  const afterIds = usePart2 ? FEATURE_IDS : part1Ids;
+  console.log(`part 2 signals ${usePart2 ? 'ON' : 'off'}`);
   if (process.env.EXPERIMENT === '1') return;
 
   /* ---- 2. the final text model: every training repo; scores the test repos ---- */
   const finalItems = textTrainingItems(train, aidevTrainable, testOwners);
   const finalText = trainText('final', finalItems, TEXT_OPTS);
-  const testText = test.map((r) => withText(r, finalText.model));
+  const finalModel = withRates(finalText.model, thresholds, modelRates);
+  const testText = test.map((r) => withText(r, finalModel));
 
   /* ---- 3. repo-level models: before (old signals, retrained the same way) and after ---- */
-  const oldIds = FEATURE_IDS.filter((id) => !TEXT_FEATURES.includes(id));
-  const before = trainRepoModel(trainRows, oldIds, 3);
-  const after = trainRepoModel(trainRows, FEATURE_IDS, 3);
+  const before = trainRepoModel(trainRows, oldIds, 4);
+  const part1 = trainRepoModel(trainRows, part1Ids, 4);
+  const after = trainRepoModel(trainRows, afterIds, 4);
   const beforeScores = score(testText, before.model);
+  const part1Scores = score(testText, part1.model);
   const afterScores = score(testText, after.model);
   const trainScores = score(trainRows, after.model);
   const publishedScores = score(
@@ -657,6 +702,8 @@ function main(): void {
   );
   const gBefore = perGroup(beforeScores);
   const gAfter = perGroup(afterScores);
+  const gPart1 = perGroup(part1Scores);
+  const balPart1 = balancedOf(gPart1);
   const gPublished = perGroup(publishedScores);
   const balBefore = balancedOf(gBefore);
   const balAfter = balancedOf(gAfter);
@@ -667,14 +714,24 @@ function main(): void {
   const modernLow = afterScores.filter((x) => x.r.group === 'modern-low');
   const modernLowSiteAcc = modernLow.filter((x) => right(0, x.site.chance)).length / Math.max(1, modernLow.length);
   const capOn = modernLow.length < 15 || modernLowSiteAcc < CAP_OFF_ACCURACY;
-  const model: EstimateModel = { ...after.model, lowProofCap: capOn, accuracy: Math.round(balAfter * 1000) / 1000, testRepos: test.length };
+  // Accuracy by kind of repo (held-out, patterns alone), shown on reports.
+  const byKind = (kind: 'small' | 'team') => {
+    const xs = afterScores.filter((x) => (x.r.features.extra.authors >= 5 ? 'team' : 'small') === kind && x.r.group !== 'old-human');
+    return { accuracy: Math.round((xs.filter((x) => right(x.r.label, x.p)).length / Math.max(1, xs.length)) * 100) / 100, repos: xs.length };
+  };
+  const model: EstimateModel = {
+    ...after.model,
+    lowProofCap: capOn,
+    accuracy: Math.round(balAfter * 1000) / 1000,
+    testRepos: test.length,
+    accuracyByKind: { small: byKind('small'), team: byKind('team') },
+  };
   writeFileSync('src/engine/estimate-model.json', `${JSON.stringify(model, null, 2)}\n`);
   const textFile: TextModelFile = {
     ...finalText.file,
-    rates: {
-      commit: { tpr: Math.round(rates.commit.tpr * 1000) / 1000, fpr: Math.round(rates.commit.fpr * 1000) / 1000 },
-      pr: { tpr: Math.round(rates.pr.tpr * 1000) / 1000, fpr: Math.round(rates.pr.fpr * 1000) / 1000 },
-    },
+    commit: { ...finalText.file.commit, threshold: thresholds.commit },
+    pr: { ...finalText.file.pr, threshold: thresholds.pr },
+    rates: modelRates,
   };
   writeFileSync('src/engine/text-model.json', `${JSON.stringify(textFile)}\n`);
   const textBytes = Buffer.byteLength(JSON.stringify(textFile));
@@ -754,10 +811,26 @@ function main(): void {
     return { repo, row, inGroup: Boolean(x), b: beforeOf.get(repo.toLowerCase()), after: est };
   });
   const label = (v: Verdict | undefined, p: number | undefined) => (v && p !== undefined ? `${VERDICT_LABEL[v]} (${String(p)}%)` : '–');
+  const rangeOf = (e: Estimate | null) => (e?.share ? ` [share ${pct(e.share.low)}–${pct(e.share.high)}]` : '');
   const tally = (pick: (x: (typeof checkAfter)[number]) => Verdict | undefined) =>
-    (['likely-ai', 'partly-ai', 'likely-human'] as const).map((k) => `${String(checkAfter.filter((x) => pick(x) === k).length)} ${VERDICT_LABEL[k]}`).join(', ');
+    (['likely-ai', 'partly-ai', 'likely-human', 'cant-tell'] as const).map((k) => `${String(checkAfter.filter((x) => pick(x) === k).length)} ${VERDICT_LABEL[k]}`).join(', ');
 
   /* ---- 6. the document ---- */
+  const cantTellTable = [
+    '| Group | Test repos | Site says "Can\'t tell" | Right when it does call it (patterns alone) | Range covers the declared share |',
+    '|---|---|---|---|---|',
+    ...GROUPS.map((g) => {
+      const xs = afterScores.filter((x) => x.r.group === g);
+      const ct = xs.filter((x) => (capOn ? x.capped : x.site).verdict === 'cant-tell');
+      const called = xs.filter((x) => (capOn ? x.capped : x.site).verdict !== 'cant-tell');
+      const ranged = xs.filter((x) => x.r.features.extra.share !== null);
+      const covers = ranged.filter((x) => {
+        const sh = x.r.features.extra.share;
+        return sh !== null && x.r.declared >= sh.low - 1e-9 && x.r.declared <= sh.high + 1e-9;
+      });
+      return `| ${g} | ${String(xs.length)} | ${String(ct.length)} (${xs.length > 0 ? pct(ct.length / xs.length) : '–'}) | ${called.length > 0 ? pct(called.filter((x) => right(x.r.label, x.p)).length / called.length) : '–'} | ${ranged.length > 0 ? pct(covers.length / ranged.length) : '–'} |`;
+    }),
+  ].join('\n');
   const groupRow = (name: string, g: Record<Group, GroupResult>, bal: number) =>
     `| ${name} | ${pct(g['old-human'].acc)} | ${pct(g['modern-low'].acc)} | ${pct(g.mixed.acc)} | ${pct(g['ai-heavy'].acc)} | **${pct(bal)}** |`;
   const shown = (x: Scored) => (capOn ? x.capped : x.site);
@@ -765,7 +838,7 @@ function main(): void {
     const xs = afterScores.filter((x) => x.r.group === g);
     const fromCheck = xs.filter((x) => x.r.source === 'check').length;
     const v = (k: Verdict) => String(xs.filter((x) => shown(x).verdict === k).length);
-    return `| ${g} | ${String(xs.length)}${fromCheck > 0 ? ` (${String(fromCheck)} from the 50-repo check)` : ''} | ${pct(gAfter[g].acc)} | ${xs.length > 0 ? pct(xs.filter((x) => right(x.r.label, shown(x).chance)).length / xs.length) : '–'} | ${v('likely-ai')} | ${v('partly-ai')} | ${v('likely-human')} |`;
+    return `| ${g} | ${String(xs.length)}${fromCheck > 0 ? ` (${String(fromCheck)} from the 50-repo check)` : ''} | ${pct(gAfter[g].acc)} | ${xs.length > 0 ? pct(xs.filter((x) => right(x.r.label, shown(x).chance)).length / xs.length) : '–'} | ${v('likely-ai')} | ${v('partly-ai')} | ${v('likely-human')} | ${v('cant-tell')} |`;
   }).join('\n');
   const lvl = (name: string, r: LevelResult) => `| ${name} | ${String(r.pos)} / ${String(r.neg)} | ${f3(r.auc)} | ${pct(r.balanced)} | ${pct(r.tpr)} | ${pct(r.fpr)} |`;
   const signalTable = after.signals.map((s) => `| ${s.id} | ${sgn(s.aiSeparation)} | ${sgn(s.eraShift)} | ${sgn(s.teamCorr)} | ${s.why} |`).join('\n');
@@ -776,7 +849,7 @@ function main(): void {
   const checkTable = checkAfter
     .map((x) => {
       const reasons = (x.after?.reasons.slice(0, 2).map((r) => `${r.direction === 'up' ? '↑' : '↓'} ${r.text}`) ?? []).join('; ');
-      return `| ${x.repo} | ${x.row ? pct(x.row.declared) : '–'} | ${x.inGroup && x.row ? x.row.group : 'not used'} | ${label(x.b?.verdict, x.b?.percent)} | ${label(x.after?.verdict, x.after?.percent)} | ${reasons} |`;
+      return `| ${x.repo} | ${x.row ? pct(x.row.declared) : '–'} | ${x.inGroup && x.row ? x.row.group : 'not used'} | ${label(x.b?.verdict, x.b?.percent)} | ${label(x.after?.verdict, x.after?.percent)}${rangeOf(x.after)} | ${reasons} |`;
     })
     .join('\n');
   const repoLine = (x: Scored | null, r: Row, side: string) =>
@@ -807,7 +880,15 @@ repo is AI-heavy. The pre-2021 group (old-human) is reported but does not count.
 | As published before (Dec 2026 doc: its own test set) | 100% | 75% | 50% | 56% | 60% |
 | Published model, on this test set | ${pct(gPublished['old-human'].acc)} | ${pct(gPublished['modern-low'].acc)} | ${pct(gPublished.mixed.acc)} | ${pct(gPublished['ai-heavy'].acc)} | ${pct(balPublished)} |
 ${groupRow('Before: old signals, retrained the same way', gBefore, balBefore)}
-${groupRow('After: old signals + text model', gAfter, balAfter)}
+${groupRow('Part 1: old signals + text model', gPart1, balPart1)}
+${groupRow(`After: part 1 + change vs own past + AI share${usePart2 ? '' : ' (part 2 signals did not help out of fold: off)'}`, gAfter, balAfter)}
+
+Out of fold on the training repos (used to decide what to keep): old signals ${fmt(oofOld)};
++ text ${fmt(oofPart1)}; + part 2 ${fmt(oofNew)}.
+
+### "Can't tell" and the AI-share range (test repos, after)
+
+${cantTellTable}
 
 Test repos: ${counts(test)} (${String(test.filter((r) => r.source === 'check').length)} of them from the 50-repo check).
 Training repos: ${counts(train)}. Training accuracy (after): ${pct(trainAcc)}.
@@ -818,8 +899,8 @@ The published model's row is only roughly comparable: some of these test repos w
 Verdict thresholds: Likely AI-built at ${pct(VERDICT_THRESHOLDS.likelyAi)} or more, Partly AI-built from ${pct(VERDICT_THRESHOLDS.partlyAi)}, else Likely human-built.
 Low-proof cap **${capOn ? 'ON' : 'off'}** (modern-low site accuracy without it: ${pct(modernLowSiteAcc)}, n=${String(modernLow.length)}; it switches off at ${pct(CAP_OFF_ACCURACY)}).
 
-| Group | Test repos | Right, patterns alone | Right, site | Site: Likely AI-built | Partly AI-built | Likely human-built |
-|---|---|---|---|---|---|---|
+| Group | Test repos | Right, patterns alone | Right, site | Site: Likely AI-built | Partly AI-built | No clear signs of AI | Can't tell |
+|---|---|---|---|---|---|---|---|
 ${siteTable}
 
 ## Commit and PR level (test repos only)
@@ -944,8 +1025,9 @@ ${[...test.map((r) => repoLine(afterScores.find((x) => x.r.name === r.name) ?? n
 `;
   writeFileSync('docs/estimate-validation.md', doc);
 
-  console.log(`Balanced accuracy: ${pct(balAfter)} (before ${pct(balBefore)}, published ${pct(balPublished)})`);
-  for (const [n, g] of [['before', gBefore], ['after', gAfter]] as const) {
+  console.log(`Balanced accuracy: ${pct(balAfter)} (part 1 ${pct(balPart1)}, old signals ${pct(balBefore)}, published ${pct(balPublished)})`);
+  console.log(cantTellTable);
+  for (const [n, g] of [['before', gBefore], ['part1', gPart1], ['after', gAfter]] as const) {
     console.log(`  ${n}: ${GROUPS.map((k) => `${k} ${pct(g[k].acc)} (n=${String(g[k].n)})`).join(', ')}`);
   }
   console.log(`  commit AUC ${f3(commitLevel.before.auc)} -> ${f3(commitLevel.after.auc)}; PR AUC ${f3(prLevel.before.auc)} -> ${f3(prLevel.after.auc)}`);
@@ -953,7 +1035,7 @@ ${[...test.map((r) => repoLine(afterScores.find((x) => x.r.name === r.name) ?? n
   console.log(`  text model ${(textBytes / 1024).toFixed(0)} KB; cap ${capOn ? 'ON' : 'off'}; 50-repo after: ${tally((x) => x.after?.verdict)}`);
   for (const r of ['kubernetes/kubernetes', 'nodejs/node', 'angular/angular', 'django/django', 'facebook/react', 'microsoft/vscode', 'oven-sh/bun', 'fastapi/fastapi']) {
     const x = checkAfter.find((a) => a.repo === r);
-    console.log(`  ${r}: ${label(x?.b?.verdict, x?.b?.percent)} -> ${label(x?.after?.verdict, x?.after?.percent)}`);
+    console.log(`  ${r}: ${label(x?.b?.verdict, x?.b?.percent)} -> ${label(x?.after?.verdict, x?.after?.percent)}${rangeOf(x?.after ?? null)}`);
   }
 }
 

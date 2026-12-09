@@ -43,7 +43,8 @@ export function errorBadge(message: string): ShieldsEndpointBadge {
 export const BADGE_VERDICT: Readonly<Record<Verdict, { message: string; color: string }>> = {
   'likely-ai': { message: 'likely AI-built', color: 'blueviolet' },
   'partly-ai': { message: 'partly AI-built', color: 'blue' },
-  'likely-human': { message: 'likely human-built', color: 'lightgrey' },
+  'likely-human': { message: 'no clear AI signs', color: 'lightgrey' },
+  'cant-tell': { message: "can't tell", color: 'lightgrey' },
 };
 
 /** The report's verdict as a badge: "provably · likely AI-built". */

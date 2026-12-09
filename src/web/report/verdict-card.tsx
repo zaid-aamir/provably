@@ -27,10 +27,29 @@ export function accuracyLine(estimate: Estimate): string | null {
   return `Accurate on ${String(Math.round(a * 100))}% of test repos`;
 }
 
+const pc = (x: number) => `${String(Math.round(x * 100))}%`;
+
+/** "About 35% of the work reads like AI (likely 20–50%)", or null without the text model. */
+export function shareLine(estimate: Estimate): string | null {
+  const s = estimate.share;
+  if (!s) return null;
+  return `About ${pc(s.value)} of the work reads like an AI agent's (likely ${pc(s.low)}–${pc(s.high)}).`;
+}
+
+/** "Right on 78% of team projects (5 or more authors) we tested", or null. */
+export function kindAccuracyLine(estimate: Estimate): string | null {
+  const k = estimate.kindAccuracy;
+  if (!k || k.repos < 10 || estimate.basis === 'declared') return null;
+  return `The pattern check was right on ${pc(k.accuracy)} of the ${String(k.repos)} ${k.label} we tested it on.`;
+}
+
 export function VerdictCard({ estimate }: { estimate: Estimate }) {
-  const on = Math.round((estimate.percent / 100) * RING_TICKS);
+  const cantTell = estimate.verdict === 'cant-tell';
+  const on = cantTell ? 0 : Math.round((estimate.percent / 100) * RING_TICKS);
   const share = `${String(Math.round(ESTIMATE_SHARE * 100))}%`;
   const accuracy = accuracyLine(estimate);
+  const range = shareLine(estimate);
+  const kindLine = kindAccuracyLine(estimate);
   return (
     <section class={`verdict verdict--${estimate.verdict} rise`} aria-labelledby="verdict-title">
       <div class="verdict__dial" aria-hidden="true">
@@ -48,10 +67,14 @@ export function VerdictCard({ estimate }: { estimate: Estimate }) {
             </g>
           ))}
         </svg>
-        <p class="verdict__figure nums">
-          <CountUp value={estimate.percent} durationMs={1200} delayMs={300} />
-          <span class="verdict__unit">%</span>
-        </p>
+        {cantTell ? (
+          <p class="verdict__figure verdict__figure--unknown">?</p>
+        ) : (
+          <p class="verdict__figure nums">
+            <CountUp value={estimate.percent} durationMs={1200} delayMs={300} />
+            <span class="verdict__unit">%</span>
+          </p>
+        )}
       </div>
 
       <div class="verdict__body">
@@ -59,11 +82,29 @@ export function VerdictCard({ estimate }: { estimate: Estimate }) {
         <h2 id="verdict-title" class="verdict__title">
           {VERDICT_LABEL[estimate.verdict]}
         </h2>
-        <p class="verdict__claim">
-          <strong class="nums">{estimate.percent}% chance</strong> that {share} or more of this repo was built with AI.
-        </p>
+        {cantTell ? (
+          <p class="verdict__claim">The history we could read doesn&apos;t say clearly whether {share} or more was built with AI.</p>
+        ) : (
+          <p class="verdict__claim">
+            <strong class="nums">{estimate.percent}% chance</strong> that {share} or more of this repo was built with AI.
+          </p>
+        )}
+        {range && <p class="verdict__range nums">{range}</p>}
 
-        <h3 class="verdict__why">Why we think so</h3>
+        {estimate.hard.length > 0 && (
+          <>
+            <h3 class="verdict__why">Hard to judge because</h3>
+            <ul class="verdict__hard">
+              {estimate.hard.map((h) => (
+                <li key={h.id} class="hard-reason">
+                  {h.text}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+
+        <h3 class="verdict__why">{cantTell ? 'What we did see' : 'Why we think so'}</h3>
         <ul class="verdict__reasons">
           {estimate.reasons.map((r, i) => (
             <li key={r.id} class={`reason reason--${r.direction} fade-in`} style={stagger(i + 4)}>
@@ -76,9 +117,9 @@ export function VerdictCard({ estimate }: { estimate: Estimate }) {
           ))}
         </ul>
 
-        {accuracy && (
+        {(accuracy ?? kindLine) && (
           <p class="verdict__accuracy">
-            <a href={ACCURACY_HREF}>{accuracy}</a>
+            <a href={ACCURACY_HREF}>{kindLine ?? accuracy}</a>
           </p>
         )}
       </div>

@@ -86,8 +86,8 @@ export function AboutPage() {
       sections={SECTIONS}
     >
       <p>
-        Every report leads with a verdict: Likely AI-built, Partly AI-built or Likely human-built, with the chance
-        behind it and the signals that moved it most. Under the verdict is the proof: each AI signature or declaration
+        Every report leads with a verdict: Likely AI-built, Partly AI-built, No clear signs of AI or Can&apos;t tell,
+        with the chance behind it, the estimated share of AI work with its range, and the signals that moved it most. Under the verdict is the proof: each AI signature or declaration
         found, linked to the commit, pull request or file on GitHub.
       </p>
 
@@ -145,7 +145,14 @@ export function AboutPage() {
           <strong>Partly AI-built</strong>: {pct(VERDICT_THRESHOLDS.partlyAi)} to {pct(VERDICT_THRESHOLDS.likelyAi)}.
         </li>
         <li>
-          <strong>Likely human-built</strong>: under {pct(VERDICT_THRESHOLDS.partlyAi)}.
+          <strong>No clear signs of AI</strong>: under {pct(VERDICT_THRESHOLDS.partlyAi)}. Finding no signs is not proof
+          that a person wrote it, so we do not say &ldquo;human-built&rdquo;.
+        </li>
+        <li>
+          <strong>Can&apos;t tell</strong>: too little history (under 30 commits), or the estimated share of AI work could be
+          well under or well over 30%. The report lists what makes the repo hard to judge: squashed pull requests, too
+          little history, AI from the first commit, templated messages, few pull request descriptions, or signals that
+          disagree.
         </li>
       </ul>
       <p>It combines two kinds of signal.</p>
