@@ -1,0 +1,132 @@
+/**
+ * `npx tsx scripts/estimate/depth-check.ts`: part 3's check of the scan depths on 5 real repos.
+ * Runs the REAL Worker routes (handleRequest, in-memory KV, fresh for every run so each is a
+ * cache miss) and the REAL browser loading code (src/web/report/deeper.ts), then analyzes with
+ * the shipped models. Records time, GitHub calls and points, and the verdict per depth, and
+ * writes the "Scan depth check" section of docs/estimate-validation.md (between markers).
+ * Live GitHub calls: needs the token in .dev.vars (never printed).
+ */
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { analyze, decodeTextModel, VERDICT_LABEL, type ScanData, type TextModelFile } from '../../src/engine/index';
+import { handleRequest } from '../../src/worker/index';
+import { MemoryKV } from '../../src/worker/memory-kv';
+import { createLimiters } from '../../src/worker/ratelimit';
+import { deepen } from '../../src/web/report/deeper';
+import type { ScanSettings } from '../../src/web/scan-settings';
+import { parseDevVars } from '../dev-node';
+
+const REPOS = ['fastapi/fastapi', 'astral-sh/uv', 'facebook/react', 'sst/opencode', 'oven-sh/bun'];
+const RUNS: Array<{ label: string; settings: ScanSettings }> = [
+  { label: 'Standard', settings: { depth: 'standard', code: false } },
+  { label: 'Deep', settings: { depth: 'deep', code: false } },
+  { label: 'Max', settings: { depth: 'max', code: false } },
+  { label: 'Deep + code check', settings: { depth: 'deep', code: true } },
+];
+const DOC = 'docs/estimate-validation.md';
+const START = '<!-- depth-check:start -->';
+const END = '<!-- depth-check:end -->';
+
+interface Row {
+  repo: string;
+  run: string;
+  seconds: number;
+  commits: number;
+  prs: number;
+  calls: number;
+  points: number | null;
+  restCalls: number;
+  codeSamples: number;
+  stopped: string | null;
+  verdict: string;
+  share: string;
+}
+
+async function main(): Promise<void> {
+  const vars = parseDevVars(readFileSync('.dev.vars', 'utf8'));
+  if (!vars.GITHUB_TOKEN) throw new Error('No GITHUB_TOKEN in .dev.vars');
+  const textModel = decodeTextModel(JSON.parse(readFileSync('src/engine/text-model.json', 'utf8')) as TextModelFile);
+  const rows: Row[] = [];
+  for (const repo of REPOS) {
+    for (const run of RUNS) {
+      const env = { REPORTS: new MemoryKV().asKV(), GITHUB_TOKEN: vars.GITHUB_TOKEN } as unknown as Parameters<typeof handleRequest>[1];
+      const pending: Array<Promise<unknown>> = [];
+      const ctx = { waitUntil: (p: Promise<unknown>) => pending.push(p), passThroughOnException() {} } as unknown as ExecutionContext;
+      const limiters = createLimiters();
+      let restCalls = 0;
+      const fetchImpl = async (input: string, init?: RequestInit) => {
+        if (input.startsWith('/api/code')) restCalls += new URL(`http://local${input}`).searchParams.get('shas')?.split(',').length ?? 0;
+        return handleRequest(new Request(`http://local${input}`, { ...init, headers: { ...(init?.headers as Record<string, string>), 'cf-connecting-ip': '127.0.0.1' } }), env, ctx, { limiters });
+      };
+      const t0 = Date.now();
+      const res = await fetchImpl(`/api/scan?repo=${encodeURIComponent(repo)}`);
+      if (!res.ok) {
+        console.log(`${repo} ${run.label}: scan failed ${String(res.status)}`);
+        continue;
+      }
+      const base = (await res.json()) as ScanData;
+      const scan = await deepen(base, run.settings, fetchImpl, new AbortController().signal, () => undefined);
+      const seconds = (Date.now() - t0) / 1000;
+      await Promise.all(pending);
+      const report = analyze(scan, { textModel });
+      const e = report.estimate;
+      const points = (base.limits.points ?? base.limits.githubCalls) + (scan.depth?.points ?? 0);
+      const row: Row = {
+        repo,
+        run: run.label,
+        seconds,
+        commits: scan.commits.length,
+        prs: scan.prs.length,
+        calls: scan.limits.githubCalls,
+        points,
+        restCalls,
+        codeSamples: (scan.codeSamples ?? []).length,
+        stopped: scan.depth?.stopped ?? null,
+        verdict: `${VERDICT_LABEL[e.verdict]} (${String(e.percent)}%)`,
+        share: e.share ? `${String(Math.round(e.share.low * 100))}–${String(Math.round(e.share.high * 100))}%` : '–',
+      };
+      rows.push(row);
+      console.log(
+        `${repo} | ${run.label} | ${seconds.toFixed(1)} s | ${String(row.commits)} commits, ${String(row.prs)} PRs | ${String(row.calls)} calls, ~${String(points)} points${restCalls ? `, ${String(restCalls)} REST` : ''} | ${row.verdict} ${row.share}${row.stopped ? ` | stopped: ${row.stopped}` : ''}`,
+      );
+    }
+  }
+  writeFileSync('.cache/estimate/depth-check.json', JSON.stringify(rows, null, 1));
+
+  const avg = (run: string, f: (r: Row) => number) => {
+    const xs = rows.filter((r) => r.run === run);
+    return xs.length > 0 ? xs.reduce((s, r) => s + f(r), 0) / xs.length : Number.NaN;
+  };
+  const summary = RUNS.map(
+    (r) =>
+      `| ${r.label} | ${avg(r.label, (x) => x.seconds).toFixed(0)} s | ${avg(r.label, (x) => x.commits).toFixed(0)} | ${avg(r.label, (x) => x.points ?? 0).toFixed(0)} | ${avg(r.label, (x) => x.restCalls).toFixed(0)} | ${String(Math.floor(5000 / Math.max(1, avg(r.label, (x) => x.points ?? 0))))} |`,
+  ).join('\n');
+  const table = rows
+    .map((r) => `| ${r.repo} | ${r.run} | ${r.seconds.toFixed(0)} s | ${String(r.commits)} / ${String(r.prs)} | ${String(r.calls)} / ~${String(r.points)} | ${r.codeSamples > 0 ? String(r.codeSamples) : '–'} | ${r.verdict} | ${r.share} |`)
+    .join('\n');
+  const section = `${START}
+## Scan depth check (part 3, ${new Date().toISOString().slice(0, 10)})
+
+Five real repos, each scanned fresh (empty cache) at every depth through the real Worker routes and the
+browser's loading code, then analysed with the shipped models. Points = GitHub GraphQL points (the token has
+5,000 an hour); the code check also uses 12 REST requests (a separate 5,000 an hour).
+
+| Depth | Mean time | Mean commits read | Mean GraphQL points | REST requests | Scans like this per hour on one token |
+|---|---|---|---|---|---|
+${summary}
+
+| Repo | Depth | Time | Commits / PRs | Calls / points | Code samples | Verdict | AI-share range |
+|---|---|---|---|---|---|---|---|
+${table}
+${END}`;
+  let doc = existsSync(DOC) ? readFileSync(DOC, 'utf8') : '';
+  const a = doc.indexOf(START);
+  const b = doc.indexOf(END);
+  doc = a >= 0 && b > a ? doc.slice(0, a) + section + doc.slice(b + END.length) : `${doc.trimEnd()}\n\n${section}\n`;
+  writeFileSync(DOC, doc);
+  console.log(`wrote the depth check into ${DOC}`);
+}
+
+main().catch((e: unknown) => {
+  console.error(e instanceof Error ? e.message : 'failed');
+  process.exit(1);
+});

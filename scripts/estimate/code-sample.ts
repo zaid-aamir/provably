@@ -42,7 +42,11 @@ async function main(): Promise<void> {
   const files = readdirSync(PREPARED_DIR).filter((f) => f.endsWith('.json'));
   let done = 0;
   let fetched = 0;
-  for (const base of files) {
+  let nextFile = 0;
+  // Three repos at a time (12 diffs each, 6 at a time): about the token's 5,000 requests an hour.
+  const worker = async () => {
+  while (nextFile < files.length) {
+    const base = files[nextFile++] ?? '';
     done++;
     const out = codeFile(base);
     if (existsSync(out)) continue;
@@ -74,6 +78,8 @@ async function main(): Promise<void> {
     fetched++;
     if (fetched % 25 === 0) console.log(`measured ${String(fetched)} repos (${String(done)}/${String(files.length)} checked)`);
   }
+  };
+  await Promise.all([worker(), worker(), worker()]);
   console.log(`done: ${String(fetched)} repos measured`);
 }
 

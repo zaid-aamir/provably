@@ -35,6 +35,9 @@ import {
   patternChance,
   seedOf,
   textDerived,
+  codeStyleValues,
+  CODE_FEATURES,
+  type CodeSample,
   VERDICT_LABEL,
   VERDICT_THRESHOLDS,
   type Estimate,
@@ -46,6 +49,7 @@ import {
   type TextModelFile,
   type Verdict,
 } from '../../src/engine/index';
+import { CODE_DIR } from './code-sample';
 import { CACHE_DIR, RESEARCH_DIR } from './collect';
 import { checkRepos, PREPARED_DIR, type Prepared, type Source } from './prepare';
 import {
@@ -140,6 +144,16 @@ function loadRows(): Row[] {
     const p = readPrepared(file);
     const group = groupFor(p);
     if (!group || p.features.commitCount < 20) continue;
+    // The code check's measurements (scripts/estimate/code-sample.ts), when they exist.
+    const codeFile = join(CODE_DIR, f);
+    if (existsSync(codeFile)) {
+      const samples = JSON.parse(readFileSync(codeFile, 'utf8')) as CodeSample[];
+      p.features = {
+        ...p.features,
+        values: { ...p.features.values, ...codeStyleValues(samples) },
+        extra: { ...p.features.extra, codeSamples: samples.length },
+      };
+    }
     rows.push({
       name: p.name,
       owner: p.owner,
@@ -669,18 +683,26 @@ function main(): void {
     };
     return { bal: meanOf(HEADLINE_GROUPS.map(g)), ml: g('modern-low'), mx: g('mixed'), ai: g('ai-heavy') };
   };
-  const oldIds = FEATURE_IDS.filter((id) => !TEXT_FEATURES.includes(id) && !PART2_FEATURES.includes(id));
-  const part1Ids = FEATURE_IDS.filter((id) => !PART2_FEATURES.includes(id));
+  const noCode = FEATURE_IDS.filter((id) => !CODE_FEATURES.includes(id));
+  const oldIds = noCode.filter((id) => !TEXT_FEATURES.includes(id) && !PART2_FEATURES.includes(id));
+  const part1Ids = noCode.filter((id) => !PART2_FEATURES.includes(id));
   const oofOld = oofRepo(oldIds);
   const oofPart1 = oofRepo(part1Ids);
-  const oofNew = oofRepo(FEATURE_IDS);
+  const oofNew = oofRepo(noCode);
   const fmt = (o: ReturnType<typeof oofRepo>) => `${pct(o.bal)} (modern-low ${pct(o.ml)}, mixed ${pct(o.mx)}, ai-heavy ${pct(o.ai)})`;
   console.log(`OOF (training repos): commit AUC ${f3(auc(oofPos.commit, oofNeg.commit))}, PR AUC ${f3(auc(oofPos.pr, oofNeg.pr))}; thresholds ${String(thresholds.commit)} / ${String(thresholds.pr)}`);
   console.log(`OOF repo balanced: old signals ${fmt(oofOld)}; + text ${fmt(oofPart1)}; + part 2 ${fmt(oofNew)}`);
   // Part 2 signals are kept only if they help out of fold on the training repos.
   const usePart2 = process.env.PART2 === '0' ? false : process.env.PART2 === '1' ? true : oofNew.bal > oofPart1.bal;
-  const afterIds = usePart2 ? FEATURE_IDS : part1Ids;
+  const baseIds = usePart2 ? noCode : part1Ids;
   console.log(`part 2 signals ${usePart2 ? 'ON' : 'off'}`);
+  // Part 3: the code check's signals, kept only if they help out of fold (training repos with code samples).
+  const withCodeRows = trainRows.filter((r) => CODE_FEATURES.some((id) => r.features.values[id] !== null)).length;
+  const oofBase = usePart2 ? oofNew : oofPart1;
+  const oofCode = oofRepo([...baseIds, ...CODE_FEATURES]);
+  const useCode = process.env.CODE === '0' ? false : process.env.CODE === '1' ? true : withCodeRows >= 100 && oofCode.bal > oofBase.bal;
+  const afterIds = useCode ? [...baseIds, ...CODE_FEATURES] : baseIds;
+  console.log(`code check: ${String(withCodeRows)} training repos measured; OOF ${fmt(oofBase)} -> with code ${fmt(oofCode)}; ${useCode ? 'ON' : 'off'}`);
   if (process.env.EXPERIMENT === '1') return;
 
   /* ---- 2. the final text model: every training repo; scores the test repos ---- */
@@ -696,6 +718,15 @@ function main(): void {
   const beforeScores = score(testText, before.model);
   const part1Scores = score(testText, part1.model);
   const afterScores = score(testText, after.model);
+  // Code check on vs off for the same test repos (the site's default is off: code signals null).
+  const codeModel = trainRepoModel(trainRows, [...baseIds, ...CODE_FEATURES], 4);
+  const codeOnScores = score(testText, codeModel.model);
+  const stripCode = (r: Row): Row => ({
+    ...r,
+    features: { ...r.features, values: { ...r.features.values, ...Object.fromEntries(CODE_FEATURES.map((id) => [id, null])) } },
+  });
+  const baseScores = score(testText, trainRepoModel(trainRows, baseIds, 4).model);
+  const afterNoCodeScores = score(testText.map(stripCode), after.model);
   const trainScores = score(trainRows, after.model);
   const publishedScores = score(
     testText.map((r) => ({ ...r, features: { ...r.features, values: { ...r.features.values, textCommits: null, textPrs: null } } })),
@@ -709,6 +740,10 @@ function main(): void {
   const balBefore = balancedOf(gBefore);
   const balAfter = balancedOf(gAfter);
   const balPublished = balancedOf(gPublished);
+  const gCodeOn = perGroup(codeOnScores);
+  const gBase = perGroup(baseScores);
+  const gAfterNoCode = perGroup(afterNoCodeScores);
+  const testWithCode = testText.filter((r) => CODE_FEATURES.some((id) => r.features.values[id] !== null)).length;
   const trainAcc = trainScores.filter((x) => right(x.r.label, x.p)).length / Math.max(1, trainScores.length);
 
   // Low-proof cap: switched off only if modern-low repos are right often enough without it.
@@ -899,6 +934,12 @@ ${groupRow('Before: old signals, retrained the same way', gBefore, balBefore)}
 ${groupRow('Part 1: old signals + text model', gPart1, balPart1)}
 ${groupRow(`After: part 1 + change vs own past + AI share${usePart2 ? '' : ' (part 2 signals did not help out of fold: off)'}`, gAfter, balAfter)}
 
+${groupRow('Without the code check (part 2 model, retrained)', gBase, balancedOf(gBase))}
+${groupRow(`With the code check signals (${String(testWithCode)} of ${String(testText.length)} test repos measured)`, gCodeOn, balancedOf(gCodeOn))}
+${groupRow(`Published model, code check off (the site default)${useCode ? '' : ': same as After'}`, gAfterNoCode, balancedOf(gAfterNoCode))}
+
+Code check: kept ${useCode ? 'ON' : 'OFF'} by the out-of-fold rule (training repos: ${fmt(oofBase)} without, ${fmt(oofCode)} with).
+
 Out of fold on the training repos (used to decide what to keep): old signals ${fmt(oofOld)};
 + text ${fmt(oofPart1)}; + part 2 ${fmt(oofNew)}.
 
@@ -1044,10 +1085,17 @@ Intercept: ${model.intercept.toFixed(3)}
 |---|---|---|---|---|---|---|---|
 ${[...test.map((r) => repoLine(afterScores.find((x) => x.r.name === r.name) ?? null, r, r.source === 'check' ? 'test (check)' : 'test')), ...train.map((r) => repoLine(null, r, 'train'))].join('\n')}
 `;
-  writeFileSync('docs/estimate-validation.md', doc);
+  // Keep the scan depth check (scripts/estimate/depth-check.ts writes it between these markers).
+  const old = existsSync('docs/estimate-validation.md') ? readFileSync('docs/estimate-validation.md', 'utf8') : '';
+  const kept = /<!-- depth-check:start -->[sS]*<!-- depth-check:end -->/.exec(old)?.[0];
+  writeFileSync('docs/estimate-validation.md', kept ? `${doc.trimEnd()}
+
+${kept}
+` : doc);
 
   console.log(`Balanced accuracy: ${pct(balAfter)} (part 1 ${pct(balPart1)}, old signals ${pct(balBefore)}, published ${pct(balPublished)})`);
   console.log(cantTellTable);
+  console.log(`code check on test repos: without ${pct(balancedOf(gBase))}, with ${pct(balancedOf(gCodeOn))}; published with code off ${pct(balancedOf(gAfterNoCode))}`);
   for (const [n, g] of [['before', gBefore], ['part1', gPart1], ['after', gAfter]] as const) {
     console.log(`  ${n}: ${GROUPS.map((k) => `${k} ${pct(g[k].acc)} (n=${String(g[k].n)})`).join(', ')}`);
   }
