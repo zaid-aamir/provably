@@ -12,9 +12,11 @@ Baseline before this work: 60% (modern-low 75%, mixed 50%, AI-heavy 56%; old-hum
 - [x] 1.1 Collector second round: `npx tsx scripts/estimate/collect.ts --more` (more modern repos by
       language, more AI-signed repos; list in `.cache/estimate/candidates-more.json`; resumable, scans
       in `.cache/estimate/scans/`). Log: `.cache/collect-more.log`.
-- [ ] 1.2 AIDev download (streamed, sampled, resumable) -> `.cache/estimate/aidev/`
-- [ ] 1.3 prepare step: one scan at a time -> small per-repo files in `.cache/estimate/prepared/`
-- [ ] 1.4 text model in the engine (masking, hashed n-grams, style features, scoring)
+- [x] 1.2 AIDev download: `npx tsx scripts/estimate/aidev.ts` (30 pages x 100 PRs per agent, plus those PRs'
+      commits; resumable; log `.cache/aidev.log`) -> `.cache/estimate/aidev/`
+- [x] 1.3 prepare step: `npx tsx scripts/estimate/prepare.ts` (one scan at a time -> `.cache/estimate/prepared/`;
+      re-run after collection adds scans; bump PREP_VERSION to redo all)
+- [x] 1.4 text model in the engine: `src/engine/text-model.ts` (masking, hashed n-grams, style features, scoring)
 - [ ] 1.5 training + honest evaluation (size-matched, unseen tool, newest months)
 - [ ] 1.6 plug into the estimate, reasons, lazy loading in the browser
 - [ ] 1.7 run, write docs/estimate-validation.md, tests for the text model
