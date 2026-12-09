@@ -121,7 +121,11 @@ false flags ~5%.
       history: the model was trained on standard scans, so a longer baseline would shift those
       signals in a way no test covers and could flip results again. Deeper history feeds the
       proof lists.
-- [ ] 0.2 Re-run the 5-repo depth check (`scripts/estimate/depth-check.ts`), React must agree.
+- [x] 0.2 Depth check re-run live (Standard/Deep/Max, 5 repos; scans saved in .cache/estimate/depth-scans/,
+      `REANALYZE=1` re-scores them without GitHub). First run: all equal except opencode Max (17% -> 27%):
+      an older PR read only by Max credited proof to a commit inside the window. Fixed (proof found
+      through a PR counts only if that PR is in the window). Now identical at every depth:
+      fastapi 10%, uv 42%, **react 79% / 79% / 79%** (was 79% -> 39%), opencode 17%, bun 99%.
 
 ## Step 3: learning from real scans (3.1 done early, while step 1's data job ran)
 

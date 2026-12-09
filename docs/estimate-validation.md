@@ -1003,39 +1003,38 @@ Intercept: -1.069
 | zoedsoupe/anubis-mcp | train | mixed | 11% | 354 | 47 | – | – |
 
 <!-- depth-check:start -->
-## Scan depth check (part 3, 2026-12-09)
+## Scan depth check (2026-12-09)
 
 Five real repos, each scanned fresh (empty cache) at every depth through the real Worker routes and the
 browser's loading code, then analysed with the shipped models. Points = GitHub GraphQL points (the token has
-5,000 an hour); the code check also uses 12 REST requests (a separate 5,000 an hour).
+5,000 an hour); the code check also uses 12 REST requests (a separate 5,000 an hour). Since round 2 the
+estimate reads only the newest 500 commits / 200 PRs at every depth, so it should not change with depth.
 
 | Depth | Mean time | Mean commits read | Mean GraphQL points | REST requests | Scans like this per hour on one token |
 |---|---|---|---|---|---|
-| Standard | 11 s | 500 | 8 | 0 | 625 |
-| Deep | 32 s | 2000 | 24 | 0 | 210 |
-| Max | 61 s | 5000 | 43 | 0 | 115 |
-| Deep + code check | 34 s | 2000 | 22 | 12 | 229 |
+| Standard | 9 s | 500 | 8 | 0 | 609 |
+| Deep | 33 s | 2000 | 21 | 0 | 238 |
+| Max | 67 s | 5000 | 40 | 0 | 124 |
 
 | Repo | Depth | Time | Commits / PRs | Calls / points | Code samples | Verdict | AI-share range |
 |---|---|---|---|---|---|---|---|
-| fastapi/fastapi | Standard | 9 s | 500 / 200 | 29 / 12 | – | No clear signs of AI (10%) | 0–0% |
-| fastapi/fastapi | Deep | 27 s | 2000 / 600 | 88 / 23 | – | No clear signs of AI (15%) | 0–0% |
-| fastapi/fastapi | Max | 56 s | 5000 / 1000 | 162 / 44 | – | No clear signs of AI (14%) | 0–0% |
-| fastapi/fastapi | Deep + code check | 39 s | 2000 / 600 | 88 / 21 | 5 | No clear signs of AI (15%) | 0–0% |
-| astral-sh/uv | Standard | 13 s | 500 / 200 | 31 / 8 | – | Partly AI-built (41%) | 16–22% |
-| astral-sh/uv | Deep | 31 s | 2000 / 600 | 90 / 23 | – | Partly AI-built (42%) | 24–27% |
-| astral-sh/uv | Max | 57 s | 5000 / 1000 | 164 / 41 | – | No clear signs of AI (33%) | 13–15% |
-| astral-sh/uv | Deep + code check | 29 s | 2000 / 600 | 90 / 26 | 8 | Partly AI-built (42%) | 24–27% |
-| facebook/react | Standard | 12 s | 500 / 200 | 31 / 7 | – | Likely AI-built (79%) | 25–30% |
-| facebook/react | Deep | 33 s | 2000 / 600 | 90 / 21 | – | No clear signs of AI (39%) | 1–3% |
-| facebook/react | Max | 59 s | 5000 / 1000 | 164 / 36 | – | No clear signs of AI (27%) | 0–0% |
-| facebook/react | Deep + code check | 37 s | 2000 / 600 | 90 / 19 | 4 | No clear signs of AI (39%) | 1–3% |
-| sst/opencode | Standard | 8 s | 500 / 200 | 31 / 5 | – | No clear signs of AI (16%) | 32–40% |
-| sst/opencode | Deep | 30 s | 2000 / 600 | 90 / 28 | – | No clear signs of AI (24%) | 30–35% |
-| sst/opencode | Max | 56 s | 5000 / 1000 | 164 / 52 | – | No clear signs of AI (25%) | 32–36% |
-| sst/opencode | Deep + code check | 29 s | 2000 / 600 | 90 / 22 | 3 | No clear signs of AI (24%) | 30–35% |
-| oven-sh/bun | Standard | 11 s | 500 / 200 | 31 / 8 | – | Likely AI-built (99%) | – |
-| oven-sh/bun | Deep | 37 s | 2000 / 600 | 90 / 24 | – | Likely AI-built (99%) | – |
-| oven-sh/bun | Max | 78 s | 5000 / 1000 | 164 / 44 | – | Likely AI-built (99%) | – |
-| oven-sh/bun | Deep + code check | 37 s | 2000 / 600 | 90 / 21 | 6 | Likely AI-built (99%) | – |
+| fastapi/fastapi | Standard | 8 s | 500 / 200 | 29 / 7 | – | No clear signs of AI (10%) | 0–0% |
+| fastapi/fastapi | Deep | 24 s | 2000 / 600 | 88 / 17 | – | No clear signs of AI (10%) | 0–0% |
+| fastapi/fastapi | Max | 51 s | 5000 / 1000 | 162 / 38 | – | No clear signs of AI (10%) | 0–0% |
+| astral-sh/uv | Standard | 8 s | 500 / 200 | 31 / 6 | – | Partly AI-built (42%) | 16–22% |
+| astral-sh/uv | Deep | 27 s | 2000 / 600 | 90 / 27 | – | Partly AI-built (42%) | 16–22% |
+| astral-sh/uv | Max | 78 s | 5000 / 1000 | 164 / 50 | – | Partly AI-built (42%) | 16–22% |
+| facebook/react | Standard | 12 s | 500 / 200 | 31 / 11 | – | Likely AI-built (79%) | 25–30% |
+| facebook/react | Deep | 42 s | 2000 / 600 | 90 / 20 | – | Likely AI-built (79%) | 25–30% |
+| facebook/react | Max | 60 s | 5000 / 1000 | 164 / 42 | – | Likely AI-built (79%) | 25–30% |
+| sst/opencode | Standard | 8 s | 500 / 200 | 31 / 9 | – | No clear signs of AI (17%) | 32–40% |
+| sst/opencode | Deep | 28 s | 2000 / 600 | 90 / 19 | – | No clear signs of AI (17%) | 32–40% |
+| sst/opencode | Max | 55 s | 5000 / 1000 | 164 / 40 | – | No clear signs of AI (27%) | 32–40% |
+| oven-sh/bun | Standard | 10 s | 500 / 200 | 31 / 8 | – | Likely AI-built (99%) | – |
+| oven-sh/bun | Deep | 45 s | 2000 / 600 | 90 / 22 | – | Likely AI-built (99%) | – |
+| oven-sh/bun | Max | 90 s | 5000 / 1000 | 164 / 31 | – | Likely AI-built (99%) | – |
+After this run one fix was made (proof found through an older pull request that only a deeper scan
+reads no longer counts towards the estimate); re-analysing the same saved scans
+(`REANALYZE=1 npx tsx scripts/estimate/depth-check.ts`) gives the same estimate at every depth for all
+five repos: fastapi 10%, uv 42%, react 79%, opencode 17%, bun 99%.
 <!-- depth-check:end -->

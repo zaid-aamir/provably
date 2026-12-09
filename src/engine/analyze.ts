@@ -334,9 +334,13 @@ function windowEstimate(scan: ScanData, report: Pick<Report, 'headline' | 'repoE
   if (win === scan) return estimate({ scan, report }, MODEL, textModel);
   const shas = new Set(win.commits.filter(isPresent).map((c) => c.sha));
   const numbers = new Set(win.prs.filter(isPresent).map((p) => p.number));
-  const inWindow = <T extends Pick<Evidence, 'counts'>>(e: T): T | null => {
+  // Proof found through a PR exists only if that PR is in the window: an older PR read by a deeper
+  // scan may credit a commit inside the window (PRs are ordered by creation, commits by date).
+  const inWindow = <T extends Pick<Evidence, 'counts' | 'source'>>(e: T): T | null => {
+    const prIn = e.counts.pr !== null && numbers.has(e.counts.pr);
+    if (e.source !== 'commit' && !prIn) return null;
     const commit = e.counts.commit !== null && shas.has(e.counts.commit) ? e.counts.commit : null;
-    const pr = e.counts.pr !== null && numbers.has(e.counts.pr) ? e.counts.pr : null;
+    const pr = prIn ? e.counts.pr : null;
     return commit === null && pr === null ? null : { ...e, counts: { commit, pr } };
   };
   const evidence = report.evidence.map(inWindow).filter(isPresent);
