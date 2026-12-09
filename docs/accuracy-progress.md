@@ -168,3 +168,15 @@ false flags ~5%.
       Export: `npx tsx scripts/records-export.ts` -> .cache/records/*.jsonl (paged, deduped).
 - [ ] 3.2 Report page: post the summary after a NEW scan (cache miss), "Is this right?" control,
       engine summary builder (src/engine/record.ts), Privacy page wording.
+
+## Step 5: one more try at code signals (5.1 started early: its data job takes hours)
+
+- [x] 5.1 Corpus + measures. `scripts/estimate/code-corpus.ts` (resumable, REST, waits for the hourly
+      reset): 50 diffs spread over each repo's history, for the 420 grouped repos the part-3 check could
+      measure; keeps added TS/JS/Python lines only (tests, lockfiles, generated, vendored and
+      formatter-only changes skipped) -> .cache/estimate/code-corpus/. Log .cache/code-corpus.log.
+      `scripts/estimate/code-structure.ts`: tree-sitter (web-tree-sitter 0.22.6 + tree-sitter-wasms,
+      devDependencies, offline only for now): fnLines, nesting, control, tryShare, shapeRepeat,
+      comments, commentGap, docShare, docUniform, placeholder, textbook; per repo recent half minus
+      older half. No perplexity / language-model scoring.
+- [ ] 5.2 Evaluate (OOF on training repos, then held-out); keep only if held-out improves.
