@@ -32,13 +32,34 @@ Baseline before this work: 60% (modern-low 75%, mixed 50%, AI-heavy 56%; old-hum
 - [x] 2.1 config files (.claude/, GEMINI.md, .windsurfrules, .junie/) + first-added dates (worker, 2 calls) +
       new trace patterns (Replit trailers, session-ID trailers, Assisted-by, any ticked "AI was used" box).
       Backfill: `scripts/estimate/adoption.ts` (resumable, .cache/estimate/adoption/); prepare.ts v2 merges the dates.
-      Commit 22e9b75. **Next: 2.2-2.4 (engine change.ts, estimate.ts share/hard/can't tell, verdict card), then 2.5.**
-- [ ] 2.2 change vs the repo's own past (per author, ratios, CUSUM, adoption alignment)
-- [ ] 2.3 AI-share estimate with a range (adjusted classify-and-count, line-weighted, bootstrap)
-- [ ] 2.4 "can't tell" + hard-to-judge reasons in the engine and the report
-- [ ] 2.5 retrain, evaluation, 50-repo check, docs
+      Commit 22e9b75.
+- [x] 2.2 change vs the repo's own past (src/engine/change.ts: per author, CUSUM split of the text score,
+      length/pace log ratios, shift at the adoption date). Commit 62c5b6e.
+- [x] 2.3 AI-share estimate with a range (adjusted classify-and-count, line-weighted when sizes are known,
+      seeded bootstrap 10th-90th percentile; thresholds by Youden's J on out-of-fold training scores). 62c5b6e.
+- [x] 2.4 "Can't tell" (under 30 commits, or range across 30% at least 35 points wide) + up to 3 hard-to-judge
+      lines; "Likely human-built" renamed "No clear signs of AI"; verdict card shows range and accuracy by kind. 62c5b6e.
+- [x] 2.5 retrain, evaluation, 50-repo check, docs. Commit 8b0d25e.
+
+**Part 2 result: balanced accuracy 76% (target 70%).** modern-low 95%, mixed 85%, AI-heavy 48%, old-human 100%.
+The new proof patterns relabelled some repos, so the test set changed (60 / 62 / 80): on it the part 1 model
+scores 77% and old signals 77%. Part 2 signals were kept by the out-of-fold rule (training repos: 75% -> 76%),
+not by test results. "Can't tell": 2 of 217 test repos, 0 of the 50-repo check. Guard rails all pass.
+
+**Next: part 3, step 3.1** (scan depth settings: Standard / Deep / Max, paged scanning in the Worker).
 
 ## Decisions
+
+- Owner decision (2026-12-09): a disclosure that AI helped without saying how much (ticked "If AI tools were
+  used" box; also applied to "Assisted-by:" / "AI-assisted: yes" lines, same meaning) is a weaker tier B kind,
+  `disclosure`: declared AI use with links, but only full declarations ("used to write the patch", "generated
+  by") count toward the 30%-declared rule. Django (40% of PRs disclose, 9% say AI wrote code) is no longer a
+  zero-proof guard rail; rust-lang/rust (0% proof) replaced it.
+- The low-proof cap is pinned on (part 1 brief: keep the safety cap); the old auto-off rule read test repos.
+- Long scripts run with NODE_OPTIONS=--max-old-space-size=3072 (owner's laptop ran low on memory).
+- Known weakness: the AI-share range only reflects sampling, not how the text model's error varies by repo,
+  so it is narrow (covers the declared share for 38% of modern-low, 6% of mixed, 18% of AI-heavy test repos)
+  and "Can't tell" rarely fires.
 
 - Text model settings picked by EXPERIMENT=1 on training repos (out-of-fold): word shapes ON, L2 1e-6, 4 epochs,
   AdaGrad lr 0.3, 2^16 buckets. OOF repo balanced 76% vs 74-75% for the others.
