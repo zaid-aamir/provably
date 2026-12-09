@@ -38,7 +38,7 @@
       },
       {
         "id": "hourSpread",
-        "text": "Commits keep to regular hours",
+        "text": "Authors keep to regular hours",
         "direction": "down",
         "effect": -0.4
       }

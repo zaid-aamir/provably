@@ -95,8 +95,16 @@ docs/            idea, plan, owner setup guide, design.md (the look: read before
   Likely human-built (< 40%). Declared AI ≥ 30% of commits or merged PRs → Likely AI-built at 99%.
 - Pattern model: logistic regression, weights in `src/engine/estimate-model.json`, runs in the browser,
   deterministic, no AI service. Signatures/declarations are stripped from messages before measuring patterns.
+  Timing signals are per author (a big team is not one fast agent).
+- Training groups: old human (pre-2021), **modern low-AI** (recent repos found without searching for AI, < 5%
+  declared), mixed, AI-heavy. The 50 big repos in `../research/state-of-ai-2026-12` are test only, never trained on.
+  train.ts switches off signals that track team size or project era (signal check in the validation doc).
+- Big modern projects must not come out "Likely AI-built" without proof (the launch blocker of Dec 2026):
+  config files add little (+0.25), agent branches count by their share of PRs, and while `lowProofCap` is on,
+  under 5% declared and under 10% agent-branch PRs caps the verdict at "Partly AI-built".
 - Re-tune: `npx tsx scripts/estimate/collect.ts` (needs the token in .dev.vars; resumable, caches in .cache/),
-  then `npx tsx scripts/estimate/train.ts` (writes the model JSON and `docs/estimate-validation.md`).
+  then `npx tsx scripts/estimate/train.ts` (writes the model JSON and `docs/estimate-validation.md`, with the
+  per-group results and the 50-repo before/after table).
 
 ## Design ("Mist & blush": full rules in `docs/design.md`)
 - Exactly the owner's 15 colours, as tokens in `src/web/styles/tokens.css`; no colour values anywhere else.

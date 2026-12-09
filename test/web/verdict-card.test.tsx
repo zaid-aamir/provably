@@ -23,7 +23,7 @@ describe('verdict card', () => {
     const items = screen.getAllByRole('listitem');
     expect(items).toHaveLength(4);
     expect(items[0]).toHaveTextContent("Points to AI: 66% of merged pull requests carry an AI tool's signature or a declaration");
-    expect(items[3]).toHaveTextContent('Points to human work: Commits keep to regular hours');
+    expect(items[3]).toHaveTextContent('Points to human work: Authors keep to regular hours');
     expect(items[0]).toHaveClass('reason--up');
     expect(items[3]).toHaveClass('reason--down');
   });

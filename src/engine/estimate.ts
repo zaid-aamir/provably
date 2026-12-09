@@ -6,16 +6,21 @@
  *  1. PATTERNS: a logistic regression over signals from the commits and pull requests
  *     (timing, bursts, sizes, message and PR style). AI signatures and declarations are removed
  *     from every message before these signals are measured, so the patterns learned to spot
- *     AI-heavy repos without seeing the proof. Weights live in ./estimate-model.json, written by
- *     scripts/estimate/train.ts from real repos (results: docs/estimate-validation.md).
+ *     AI-heavy repos without seeing the proof. Timing is measured per author, so a big team
+ *     committing around the clock does not look like one fast agent. Weights live in
+ *     ./estimate-model.json, written by scripts/estimate/train.ts from real repos, including
+ *     modern projects with little declared AI (results: docs/estimate-validation.md). Signals
+ *     that mostly measured project era or team size are switched off there (weight 0).
  *  2. PROOF: what the scan found on the record. Declared AI use of 30% or more settles it
  *     ("Likely AI-built", near-certain). Smaller declared shares, AI config files, unverified
  *     agents and agent-named PR branches add fixed, hand-set amounts (EVIDENCE_WEIGHTS). They are
  *     rules, not learned, because the training labels themselves come from signatures.
+ *     With almost no AI on the record, a patterns-only verdict is capped at "Partly AI-built"
+ *     while the model's `lowProofCap` is on (LOW_PROOF).
  */
 import model from './estimate-model.json';
 import { cleanBody, detectText } from './detectors';
-import { findBursts } from './insights';
+import { AGENT_BRANCH, findBursts } from './insights';
 import type { CommitNode, Report, ScanData } from './types';
 
 /* ========================================================================================
@@ -136,6 +141,12 @@ function median(xs: number[]): number {
   return s.length % 2 === 1 ? (s[mid] ?? 0) : ((s[mid - 1] ?? 0) + (s[mid] ?? 0)) / 2;
 }
 
+/** Who wrote a commit: their GitHub login, else their email, else their name. */
+function authorKey(c: CommitNode): string {
+  const a = c.author;
+  return (a?.user?.login ?? a?.email ?? a?.name ?? '?').toLowerCase();
+}
+
 function isWork(c: CommitNode | null | undefined): c is CommitNode {
   if (!c || c.parents.totalCount >= 2) return false;
   const name = c.author?.name ?? '';
@@ -155,23 +166,48 @@ export function extractFeatures(scan: ScanData): Features {
       .filter((l) => l.trim() !== ''),
   );
 
-  // Timing
-  const times = work
-    .map((c) => parseMs(c.authoredDate))
-    .filter((t) => Number.isFinite(t))
-    .sort((a, b) => a - b);
+  // Timing, measured PER AUTHOR: in a big project many people commit at once and around the
+  // clock, which says nothing about AI. One person's commits minutes apart, in long bursts or at
+  // every hour of the day is the signal.
+  const byAuthor = new Map<string, CommitNode[]>();
+  for (const c of work) {
+    const key = authorKey(c);
+    const list = byAuthor.get(key);
+    if (list) list.push(c);
+    else byAuthor.set(key, [c]);
+  }
   let quick = 0;
-  for (let i = 1; i < times.length; i++) if ((times[i] ?? 0) - (times[i - 1] ?? 0) <= 10 * 60_000) quick++;
-  const bursts = findBursts(work);
-  const inBursts = bursts.reduce((s, b) => s + b.commits.length, 0);
-  const days = new Set(times.map((t) => new Date(t).toISOString().slice(0, 10)));
-  const hours = new Array<number>(24).fill(0);
-  for (const t of times) hours[new Date(t).getUTCHours()] = (hours[new Date(t).getUTCHours()] ?? 0) + 1;
-  let entropy = 0;
-  for (const h of hours) {
-    if (h === 0 || times.length === 0) continue;
-    const p = h / times.length;
-    entropy -= p * Math.log2(p);
+  let pairs = 0;
+  let timed = 0;
+  let inBursts = 0;
+  let burstCount = 0;
+  const authorDays = new Set<string>();
+  let entropySum = 0;
+  let entropyWeight = 0;
+  for (const [key, commits] of byAuthor) {
+    const times = commits
+      .map((c) => parseMs(c.authoredDate))
+      .filter((t) => Number.isFinite(t))
+      .sort((a, b) => a - b);
+    timed += times.length;
+    for (let i = 1; i < times.length; i++) if ((times[i] ?? 0) - (times[i - 1] ?? 0) <= 10 * 60_000) quick++;
+    pairs += Math.max(0, times.length - 1);
+    const bursts = findBursts(commits);
+    burstCount += bursts.length;
+    inBursts += bursts.reduce((s, b) => s + b.commits.length, 0);
+    for (const t of times) authorDays.add(`${key}|${new Date(t).toISOString().slice(0, 10)}`);
+    if (times.length >= 5) {
+      const hours = new Array<number>(24).fill(0);
+      for (const t of times) hours[new Date(t).getUTCHours()] = (hours[new Date(t).getUTCHours()] ?? 0) + 1;
+      let entropy = 0;
+      for (const h of hours) {
+        if (h === 0) continue;
+        const p = h / times.length;
+        entropy -= p * Math.log2(p);
+      }
+      entropySum += (entropy / Math.log2(24)) * times.length;
+      entropyWeight += times.length;
+    }
   }
 
   // Message style
@@ -195,10 +231,10 @@ export function extractFeatures(scan: ScanData): Features {
   const root = scan.rootCommit;
 
   const values: FeatureValues = {
-    quickSuccession: times.length > 1 ? quick / (times.length - 1) : null,
+    quickSuccession: pairs > 0 ? quick / pairs : null,
     burstShare: share(inBursts, n),
-    commitsPerDay: days.size > 0 ? Math.log2(1 + times.length / days.size) : null,
-    hourSpread: times.length > 1 ? entropy / Math.log2(24) : null,
+    commitsPerDay: authorDays.size > 0 ? Math.log2(1 + timed / authorDays.size) : null,
+    hourSpread: entropyWeight > 0 ? entropySum / entropyWeight : null,
     bodyShare: share(bodies.filter((b) => b.length > 0).length, n),
     bulletBodies: share(bodies.filter((b) => b.filter((l) => BULLET.test(l)).length >= 2).length, n),
     bodyLines: n > 0 ? Math.log2(1 + bodies.reduce((s, b) => s + b.length, 0) / n) : null,
@@ -218,7 +254,7 @@ export function extractFeatures(scan: ScanData): Features {
     values,
     commitCount: n,
     prCount: m,
-    extra: { bursts: bursts.length, medianPrChars: Math.round(median(prChars)), rootAdditions: root ? root.additions : null },
+    extra: { bursts: burstCount, medianPrChars: Math.round(median(prChars)), rootAdditions: root ? root.additions : null },
   };
 }
 
@@ -240,6 +276,12 @@ export interface EstimateModel {
   accuracy: number | null;
   testRepos: number;
   trainRepos: number;
+  /**
+   * Cap pattern-only verdicts at "Partly AI-built" when there is almost no AI on the record (see
+   * LOW_PROOF). train.ts turns it on while the model is not yet accurate enough on modern repos
+   * with little declared AI use.
+   */
+  lowProofCap: boolean;
 }
 
 export const MODEL: EstimateModel = model;
@@ -291,16 +333,41 @@ export const EVIDENCE_WEIGHTS = {
   declaredAny: 0.6,
   /** ...plus this much per whole share declared (10% declared -> +0.6). */
   declaredPerShare: 6,
-  /** An AI tool config file (CLAUDE.md, AGENTS.md, .cursor/, ...) in the repo. */
-  configFiles: 1.0,
+  /**
+   * An AI tool config file (CLAUDE.md, AGENTS.md, .cursor/, ...) in the repo. Small: most big
+   * projects now have one (42 of 50 in the December 2026 check), often as an AI policy. It shows
+   * AI tools are allowed, not how much they are used.
+   */
+  configFiles: 0.25,
   /** An unverified (tier C) coding agent in the history. */
   unverifiedAgents: 0.5,
-  /** Pull requests from agent-named branches (claude/..., codex/...). */
-  agentBranches: 0.5,
+  /**
+   * Merged pull requests from agent-named branches (claude/..., codex/...): this much per whole
+   * share of PRs (10% -> +0.4), up to agentBranchesMax, and nothing below agentBranchesMinShare
+   * (one agent PR among 200 says little).
+   */
+  agentBranchesPerShare: 4,
+  agentBranchesMax: 1.0,
+  agentBranchesMinShare: 0.02,
 } as const;
 
 /** Chance shown when declared AI use alone reaches ESTIMATE_SHARE. */
 export const DECLARED_CHANCE = 0.99;
+
+/**
+ * The low-proof cap (on while MODEL.lowProofCap is true): when under `share` of sampled commits
+ * and of merged PRs carry AI signatures or declarations, and under `branchShare` of PRs come from
+ * agent-named branches, the verdict rests on patterns alone, so the chance is held at `chance`
+ * ("Partly AI-built" at most).
+ */
+export const LOW_PROOF = { share: 0.05, branchShare: 0.1, chance: 0.69 } as const;
+
+/** Share of merged PRs (bots included: copilot-swe-agent opens its own) from agent-named branches. */
+export function agentBranchShare(scan: ScanData): { share: number; count: number } {
+  const prs = scan.prs.filter((p) => p !== null);
+  const count = prs.filter((p) => AGENT_BRANCH.test(p.headRefName)).length;
+  return { share: prs.length > 0 ? count / prs.length : 0, count };
+}
 
 export function verdictFor(chance: number): Verdict {
   if (chance >= VERDICT_THRESHOLDS.likelyAi) return 'likely-ai';
@@ -315,18 +382,22 @@ function featureText(id: FeatureId, f: Features, high: boolean): string {
   const v = f.values[id] ?? 0;
   switch (id) {
     case 'quickSuccession':
-      return high ? `${pct(v)} of commits came within 10 minutes of the one before` : 'Commits are spread out over time';
+      return high
+        ? `${pct(v)} of commits came within 10 minutes of the same author's previous one`
+        : "Each author's commits are spread out over time";
     case 'burstShare':
-      if (!high) return f.extra.bursts === 0 ? 'No big bursts of commits' : 'Few commits arrived in bursts';
+      if (!high) return f.extra.bursts === 0 ? 'No big bursts of commits from one author' : 'Few commits arrived in bursts';
       return v >= 0.5
-        ? `Most commits arrived in ${String(f.extra.bursts)} burst${f.extra.bursts === 1 ? '' : 's'}`
-        : `${pct(v)} of commits arrived in bursts of 10 or more within 3 hours`;
+        ? `Most commits arrived in ${String(f.extra.bursts)} burst${f.extra.bursts === 1 ? '' : 's'} (10 or more from one author within 3 hours)`
+        : `${pct(v)} of commits arrived in bursts of 10 or more from one author within 3 hours`;
     case 'commitsPerDay': {
       const perDay = Math.round(2 ** v - 1);
-      return high ? `About ${String(perDay)} commits on each active day` : `A steady pace of about ${String(Math.max(1, perDay))} commits per active day`;
+      return high
+        ? `About ${String(perDay)} commits per author on each day they work`
+        : `A steady pace of about ${String(Math.max(1, perDay))} commits per author on each day they work`;
     }
     case 'hourSpread':
-      return high ? 'Commits land at all hours of the day' : 'Commits keep to regular hours';
+      return high ? 'Each author commits at all hours of the day' : 'Authors keep to regular hours';
     case 'bodyShare':
       return high ? `${pct(v)} of commit messages have a detailed body` : 'Most commit messages are a single line';
     case 'bulletBodies':
@@ -402,9 +473,16 @@ export function estimate({ scan, report }: EstimateInputs, m: EstimateModel = MO
     reasons.push({ id: 'unverified-agents', text: 'A coding agent appears in the history', direction: 'up', effect: EVIDENCE_WEIGHTS.unverifiedAgents });
     logit += EVIDENCE_WEIGHTS.unverifiedAgents;
   }
-  if (report.patterns.some((x) => x.kind === 'agent-branch-names')) {
-    reasons.push({ id: 'agent-branches', text: 'Pull requests come from AI agent branches', direction: 'up', effect: EVIDENCE_WEIGHTS.agentBranches });
-    logit += EVIDENCE_WEIGHTS.agentBranches;
+  const branches = agentBranchShare(scan);
+  if (branches.count >= 2 && branches.share >= EVIDENCE_WEIGHTS.agentBranchesMinShare) {
+    const effect = Math.min(EVIDENCE_WEIGHTS.agentBranchesMax, EVIDENCE_WEIGHTS.agentBranchesPerShare * branches.share);
+    reasons.push({
+      id: 'agent-branches',
+      text: `${String(Math.floor(branches.share * 100))}% of merged pull requests come from AI agent branches (like "claude/…" or "codex/…")`,
+      direction: 'up',
+      effect,
+    });
+    logit += effect;
   }
 
   for (const id of FEATURE_IDS) {
@@ -415,7 +493,18 @@ export function estimate({ scan, report }: EstimateInputs, m: EstimateModel = MO
   }
 
   const basis = declared >= ESTIMATE_SHARE ? 'declared' : 'patterns';
-  const chance = basis === 'declared' ? DECLARED_CHANCE : sigmoid(logit);
+  let chance = basis === 'declared' ? DECLARED_CHANCE : sigmoid(logit);
+  let capReason: EstimateReason | null = null;
+  if (m.lowProofCap && basis === 'patterns' && declared < LOW_PROOF.share && branches.share < LOW_PROOF.branchShare && chance > LOW_PROOF.chance) {
+    const capped = Math.log(LOW_PROOF.chance / (1 - LOW_PROOF.chance));
+    capReason = {
+      id: 'low-proof',
+      text: `Little AI use on the record: under ${pct(LOW_PROOF.share)} of commits and pull requests carry AI signatures`,
+      direction: 'down',
+      effect: capped - logit,
+    };
+    chance = LOW_PROOF.chance;
+  }
   const verdict = verdictFor(chance);
 
   // Strongest first; keep 3-5, preferring reasons that agree with the verdict.
@@ -430,13 +519,19 @@ export function estimate({ scan, report }: EstimateInputs, m: EstimateModel = MO
   }
   // Up to one counter-signal, if room, so the reasons are not one-sided.
   if (top.length < 5 && other[0] && !top.includes(other[0]) && Math.abs(other[0].effect) >= 0.3) top.push(other[0]);
+  // The cap always says why the verdict stopped at "Partly AI-built".
+  const shown = top.slice(0, 5);
+  if (capReason) {
+    if (shown.length >= 5) shown.pop();
+    shown.push(capReason);
+  }
 
   return {
     verdict,
     chance,
     percent: Math.max(1, Math.min(99, Math.round(chance * 100))),
     basis,
-    reasons: top.slice(0, 5),
+    reasons: shown,
     model: { version: m.version, accuracy: m.accuracy, testRepos: m.testRepos },
   };
 }

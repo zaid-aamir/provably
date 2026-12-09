@@ -8,6 +8,13 @@
  *   ai     recent repos found by GitHub commit search for AI tool signatures
  *          (kept as AI-heavy when >= 30% of sampled commits or merged PRs carry tier A/B proof)
  *   mixed  recent repos from the same searches with a little declared AI use (0% < share < 30%)
+ *   modern recent, active repos of every size found by plain repository search (pushed in the last
+ *          weeks, 40+ commits since mid-2025), NOT by AI signatures. Most turn out to have little or
+ *          no declared AI use: the "modern, mostly human" group that keeps the model from learning
+ *          "looks like a 2025 project" instead of "looks AI-built". Kept in candidates-modern.json.
+ *
+ * The 50 big repos in ../research/state-of-ai-2026-12 (and their owners) are never collected here:
+ * train.ts uses them for testing only.
  *
  * Every scan uses the real scan code (src/worker/scan.ts), so it stays inside the 40-call budget.
  */
@@ -18,10 +25,13 @@ import { parseDevVars } from '../dev-node';
 export const CACHE_DIR = resolve('.cache/estimate');
 export const SCANS_DIR = join(CACHE_DIR, 'scans');
 export const CANDIDATES_FILE = join(CACHE_DIR, 'candidates.json');
+export const MODERN_FILE = join(CACHE_DIR, 'candidates-modern.json');
+/** The 50-repo check (test only). Lives next to the repo, outside it. */
+export const RESEARCH_DIR = resolve('../research/state-of-ai-2026-12');
 
 export interface Candidate {
   nameWithOwner: string;
-  group: 'human' | 'ai';
+  group: 'human' | 'ai' | 'modern';
   stars: number;
   commits: number | null;
 }
@@ -174,6 +184,78 @@ async function aiCandidates(t: string): Promise<Candidate[]> {
   return out;
 }
 
+/* ---------- modern candidates (plain repository search) ---------- */
+
+/** Repository searches by size, so big team projects and small new ones are both in the group. */
+const MODERN_QUERIES: ReadonlyArray<{ q: string; take: number }> = [
+  { q: 'stars:>15000 pushed:>2026-11-15 fork:false archived:false', take: 30 },
+  { q: 'stars:3000..15000 pushed:>2026-11-15 fork:false archived:false', take: 35 },
+  { q: 'stars:500..3000 pushed:>2026-11-15 fork:false archived:false', take: 35 },
+  { q: 'stars:60..500 pushed:>2026-11-01 created:>2024-01-01 fork:false archived:false', take: 35 },
+  { q: 'stars:10..60 pushed:>2026-11-01 created:>2025-01-01 fork:false archived:false', take: 35 },
+];
+
+function researchRepos(): string[] {
+  const file = join(RESEARCH_DIR, 'repos.txt');
+  if (!existsSync(file)) return [];
+  return readFileSync(file, 'utf8')
+    .split(/\r?\n/)
+    .map((l) => l.trim().split(/\s+/)[1] ?? '')
+    .filter((r) => r.includes('/'));
+}
+
+interface ModernNode {
+  nameWithOwner?: string;
+  stargazerCount?: number;
+  primaryLanguage?: { name: string } | null;
+  description?: string | null;
+  isFork?: boolean;
+  defaultBranchRef?: { target?: { recent?: { totalCount: number } } } | null;
+}
+
+async function modernCandidates(t: string, excludeOwners: ReadonlySet<string>): Promise<Candidate[]> {
+  const buckets: Candidate[][] = [];
+  for (const { q, take } of MODERN_QUERIES) {
+    const found: Candidate[] = [];
+    let after: string | null = null;
+    for (let page = 0; page < 3 && found.length < take * 2; page++) {
+      const data: { search: { nodes: ModernNode[]; pageInfo: { hasNextPage: boolean; endCursor: string | null } } } = await graphql(
+        t,
+        `query($q: String!, $after: String) { search(query: $q, type: REPOSITORY, first: 50, after: $after) {
+          pageInfo { hasNextPage endCursor }
+          nodes { ... on Repository { nameWithOwner stargazerCount isFork primaryLanguage { name } description
+            defaultBranchRef { target { ... on Commit { recent: history(since: "2025-06-01T00:00:00Z") { totalCount } } } } } } } }`,
+        { q, after },
+      );
+      for (const n of data.search.nodes) {
+        if (!n.nameWithOwner || !n.primaryLanguage || n.isFork) continue;
+        if (NOT_SOFTWARE.test(n.nameWithOwner) || NOT_SOFTWARE.test(n.description ?? '')) continue;
+        const owner = (n.nameWithOwner.split('/')[0] ?? '').toLowerCase();
+        if (excludeOwners.has(owner)) continue;
+        const recent = n.defaultBranchRef?.target?.recent?.totalCount ?? 0;
+        if (recent < 40) continue;
+        found.push({ nameWithOwner: n.nameWithOwner, group: 'modern', stars: n.stargazerCount ?? 0, commits: recent });
+      }
+      if (!data.search.pageInfo.hasNextPage) break;
+      after = data.search.pageInfo.endCursor;
+    }
+    buckets.push(spreadOwners(found, 1).slice(0, take));
+  }
+  // Round-robin across sizes, so a partial run still has every size in it.
+  const out: Candidate[] = [];
+  const seen = new Set<string>();
+  for (let i = 0; buckets.some((b) => i < b.length); i++) {
+    for (const b of buckets) {
+      const c = b[i];
+      const owner = (c?.nameWithOwner.split('/')[0] ?? '').toLowerCase();
+      if (!c || seen.has(owner)) continue;
+      seen.add(owner);
+      out.push(c);
+    }
+  }
+  return out;
+}
+
 /** At most `perOwner` repos per owner, most-starred first, so no single owner dominates. */
 export function spreadOwners(list: Candidate[], perOwner: number): Candidate[] {
   const seen = new Map<string, number>();
@@ -203,7 +285,18 @@ async function main(): Promise<void> {
     candidates = [...human, ...ai];
     writeFileSync(CANDIDATES_FILE, JSON.stringify(candidates, null, 1));
   }
-  console.log(`candidates: ${String(candidates.filter((c) => c.group === 'human').length)} human, ${String(candidates.filter((c) => c.group === 'ai').length)} ai`);
+  if (existsSync(MODERN_FILE)) {
+    candidates = [...candidates, ...(JSON.parse(readFileSync(MODERN_FILE, 'utf8')) as Candidate[])];
+  } else {
+    const exclude = new Set(
+      [...candidates.map((c) => c.nameWithOwner), ...researchRepos()].map((n) => (n.split('/')[0] ?? '').toLowerCase()),
+    );
+    const modern = await modernCandidates(t, exclude);
+    writeFileSync(MODERN_FILE, JSON.stringify(modern, null, 1));
+    candidates = [...candidates, ...modern];
+  }
+  const count = (g: Candidate['group']) => String(candidates.filter((c) => c.group === g).length);
+  console.log(`candidates: ${count('human')} human, ${count('ai')} ai, ${count('modern')} modern`);
 
   const scanModule = await load<ScanModule>('../../src/worker/scan.ts');
   let done = 0;

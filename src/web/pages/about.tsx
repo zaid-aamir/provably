@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { ESTIMATE_SHARE, MODEL, VERDICT_THRESHOLDS } from '../../engine/estimate';
+import { ESTIMATE_SHARE, LOW_PROOF, MODEL, VERDICT_THRESHOLDS } from '../../engine/estimate';
 import { SCAN_CAPS } from '../../engine/types';
 import { SOURCE_REPO_URL, SQUASHTRACE_REPORT_URL } from '../site';
 import { RailNode } from '../ui/graph';
@@ -152,7 +152,9 @@ export function AboutPage() {
       <h3>Patterns in how the code arrived</h3>
       <p>Provably measures how the repo&apos;s commits and pull requests look, across hundreds of them:</p>
       <ul>
-        <li>timing: commits minutes apart, bursts of commits, commits at every hour of the day;</li>
+        <li>
+          timing, for each author: commits minutes apart, long bursts of commits, commits at every hour of the day;
+        </li>
         <li>size: very large commits, a huge first commit, most of the code arriving at once;</li>
         <li>
           commit messages: detailed bullet-point bodies, uniform titles, the &quot;feat: / fix:&quot; style, words AI
@@ -162,15 +164,24 @@ export function AboutPage() {
       </ul>
       <p>
         A simple model (logistic regression) weighs these signals. It learned its weights from real repos with every AI
-        signature hidden, so the patterns alone had to tell AI-heavy repos apart.
+        signature hidden, so the patterns alone had to tell AI-heavy repos apart. Busy modern projects with little
+        declared AI were part of its lessons, so a big team&apos;s style does not read as AI, and signals that turned out
+        to measure team size or project age are switched off.
       </p>
       <h3>Signatures and declarations</h3>
       <p>
         When {pct(ESTIMATE_SHARE)} or more of the commits or merged pull requests carry an AI tool&apos;s signature or a
         declaration, the verdict is <strong>Likely AI-built</strong> straight away. Smaller amounts of declared AI use,
-        AI tool config files such as <code>CLAUDE.md</code>, internal agents and agent-named pull request branches each
-        raise the chance by a set amount.
+        internal agents and pull requests from agent-named branches (like <code>claude/…</code> or <code>codex/…</code>)
+        raise the chance by set amounts. AI tool config files such as <code>CLAUDE.md</code> add only a little: most big
+        projects have one now, and it shows AI tools are allowed, not how much they are used.
       </p>
+      {MODEL.lowProofCap && (
+        <p>
+          When under {pct(LOW_PROOF.share)} of the commits and pull requests carry AI signatures, a verdict from
+          patterns alone stops at <strong>Partly AI-built</strong>.
+        </p>
+      )}
       <p>
         Under the verdict, &quot;Why we think so&quot; lists the 3 to 5 signals that moved it most, each marked up
         (towards AI) or down (towards human work). The same repo always gets the same result.
@@ -181,8 +192,9 @@ export function AboutPage() {
         <>
           <p>
             The model was tuned on {MODEL.trainRepos + MODEL.testRepos} real GitHub repos: well-known projects from before
-            AI coding tools, recent repos where much of the work carries AI signatures, and recent repos with a little
-            declared AI use. A quarter of them were set aside and never used for tuning.
+            AI coding tools, active modern projects with little declared AI use, recent repos where much of the work
+            carries AI signatures, and repos in between. A quarter of them were set aside, together with 50 big,
+            well-known repos, and never used for tuning.
           </p>
           <p class="article__stat">
             On those {MODEL.testRepos} test repos, the patterns alone were right{' '}

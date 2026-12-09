@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { analyze } from '../../src/engine/analyze';
 import {
+  agentBranchShare,
   DECLARED_CHANCE,
   estimate,
   EVIDENCE_WEIGHTS,
+  LOW_PROOF,
   extractFeatures,
   FEATURE_IDS,
   MODEL,
@@ -21,21 +23,21 @@ import sampleScan from '../fixtures/sample-scan.json';
 
 const HUMAN = { name: 'Sam Doe', email: 'sam@example.com', user: { login: 'samdoe' } };
 
-function commit(i: number, message: string, minutesApart = 1): CommitNode {
-  const t = Date.UTC(2026, 0, 5, 9, 0) + i * minutesApart * 60_000;
+function commit(i: number, message: string, minutesApart = 1, author = HUMAN, offsetMinutes = 0): CommitNode {
+  const t = Date.UTC(2026, 0, 5, 9, 0) + (i * minutesApart + offsetMinutes) * 60_000;
   const iso = new Date(t).toISOString().replace('.000', '');
   return {
-    sha: i.toString(16).padStart(40, '0'),
+    sha: `${author.user.login}-${i.toString(16)}`.padStart(40, '0'),
     message,
     authoredDate: iso,
     committedDate: iso,
-    author: HUMAN,
-    committer: HUMAN,
+    author,
+    committer: author,
     parents: { totalCount: 1 },
   };
 }
 
-function pr(n: number, body: string): PullRequestNode {
+function pr(n: number, body: string, headRefName = `feature-${String(n)}`): PullRequestNode {
   return {
     prId: `PR_${String(n)}`,
     number: n,
@@ -43,7 +45,7 @@ function pr(n: number, body: string): PullRequestNode {
     body,
     createdAt: '2026-01-05T09:00:00Z',
     mergedAt: '2026-01-05T10:00:00Z',
-    headRefName: `feature-${String(n)}`,
+    headRefName,
     author: { __typename: 'User', login: 'samdoe' },
     mergeCommit: null,
   };
@@ -69,7 +71,7 @@ function testModel(): EstimateModel {
   const features = Object.fromEntries(FEATURE_IDS.map((id) => [id, { mean: 0, std: 1, weight: 0 }])) as EstimateModel['features'];
   features.quickSuccession = { mean: 0.2, std: 0.2, weight: 2 };
   features.bulletBodies = { mean: 0.1, std: 0.2, weight: 1 };
-  return { version: 99, intercept: -1, features, accuracy: 0.9, testRepos: 20, trainRepos: 60 };
+  return { version: 99, intercept: -1, features, accuracy: 0.9, testRepos: 20, trainRepos: 60, lowProofCap: false };
 }
 
 const run = (scan: ScanData, m = testModel()) => estimate({ scan, report: analyze(scan) }, m);
@@ -128,6 +130,20 @@ describe('signals', () => {
     expect(f.values.firstCommitSize).toBeNull();
   });
 
+  it('measures timing per author, so a team committing at once is not one fast agent', () => {
+    const ann = { name: 'Ann Lee', email: 'ann@example.com', user: { login: 'annlee' } };
+    // Two people, each committing every 15 minutes, one minute apart from each other.
+    const commits = [
+      ...Array.from({ length: 12 }, (_, i) => commit(i, `Sam change ${String(i)}`, 15)),
+      ...Array.from({ length: 12 }, (_, i) => commit(i, `Ann change ${String(i)}`, 15, ann, 1)),
+    ].sort((a, b) => (a.authoredDate < b.authoredDate ? -1 : 1));
+    const f = extractFeatures(scanWith(commits));
+    expect(f.commitCount).toBe(24);
+    expect(f.values.quickSuccession).toBe(0);
+    // 24 commits by 2 authors on 1 day each: 12 per author per day.
+    expect(f.values.commitsPerDay).toBeCloseTo(Math.log2(13), 10);
+  });
+
   it('skips bot commits and bot pull requests', () => {
     const bot = { ...commit(50, 'Bump lodash'), author: { name: 'dependabot[bot]', email: null, user: null } };
     const botPr = { ...pr(9, '## Summary\n\n## Test plan'), author: { __typename: 'Bot', login: 'dependabot' } };
@@ -163,7 +179,7 @@ describe('estimate', () => {
     expect(e.verdict).toBe('likely-human');
     expect(e.reasons[0]?.id).toBe('quickSuccession');
     expect(e.reasons[0]?.direction).toBe('down');
-    expect(e.reasons[0]?.text).toBe('Commits are spread out over time');
+    expect(e.reasons[0]?.text).toBe("Each author's commits are spread out over time");
   });
 
   it('shows the strongest reasons first, in plain words, marked up or down', () => {
@@ -172,7 +188,7 @@ describe('estimate', () => {
     expect(e.reasons.length).toBeGreaterThanOrEqual(1);
     expect(e.reasons.length).toBeLessThanOrEqual(5);
     expect(e.reasons.map((r) => r.id)).toEqual(['quickSuccession', 'bulletBodies']);
-    expect(e.reasons[0]?.text).toBe('100% of commits came within 10 minutes of the one before');
+    expect(e.reasons[0]?.text).toBe("100% of commits came within 10 minutes of the same author's previous one");
     expect(e.reasons[1]?.text).toBe("Commit messages read like an AI agent's: 100% have bullet-point bodies");
     expect(e.reasons.every((r) => r.direction === 'up')).toBe(true);
     const sizes = e.reasons.map((r) => Math.abs(r.effect));
@@ -204,8 +220,57 @@ describe('estimate', () => {
     const logit = (p: number) => Math.log(p / (1 - p));
     const added = EVIDENCE_WEIGHTS.declaredAny + EVIDENCE_WEIGHTS.declaredPerShare * (1 / 30) + EVIDENCE_WEIGHTS.configFiles;
     expect(logit(e.chance) - logit(base.chance)).toBeCloseTo(added, 6);
-    expect(e.reasons.map((r) => r.id)).toContain('config-files');
-    expect(e.reasons.find((r) => r.id === 'config-files')?.text).toBe('CLAUDE.md in the repo (AI tool instructions)');
+    // A config file is a small push: it shows AI tools are allowed, not how much they are used.
+    expect(EVIDENCE_WEIGHTS.configFiles).toBeLessThanOrEqual(0.25);
+    expect(e.reasons.find((r) => r.id === 'config-files')?.text ?? 'CLAUDE.md in the repo (AI tool instructions)').toBe(
+      'CLAUDE.md in the repo (AI tool instructions)',
+    );
+  });
+
+  it('scales agent branches with their share of pull requests, and ignores a stray one', () => {
+    const plain = Array.from({ length: 30 }, (_, i) => commit(i, `Tweak ${String(i)}`, 60 * 26));
+    const prs = (agent: number) =>
+      Array.from({ length: 50 }, (_, i) => pr(i + 1, 'Small fix', i < agent ? `codex/change-${String(i)}` : `feature-${String(i)}`));
+    const logit = (p: number) => Math.log(p / (1 - p));
+    const base = run(scanWith(plain, prs(0)));
+
+    // One agent branch among 50 pull requests: no push, no reason.
+    const one = run(scanWith(plain, prs(1)));
+    expect(agentBranchShare(scanWith(plain, prs(1)))).toEqual({ share: 0.02, count: 1 });
+    expect(one.chance).toBeCloseTo(base.chance, 10);
+    expect(one.reasons.map((r) => r.id)).not.toContain('agent-branches');
+
+    // 10 of 50 (20%): 4 x 0.2 = +0.8.
+    const many = run(scanWith(plain, prs(10)));
+    expect(logit(many.chance) - logit(base.chance)).toBeCloseTo(EVIDENCE_WEIGHTS.agentBranchesPerShare * 0.2, 6);
+    const reason = estimate({ scan: scanWith(plain, prs(10)), report: analyze(scanWith(plain, prs(10))) }, { ...testModel(), intercept: 3 }).reasons.find(
+      (r) => r.id === 'agent-branches',
+    );
+    expect(reason?.text).toBe('20% of merged pull requests come from AI agent branches (like "claude/…" or "codex/…")');
+
+    // All of them: capped.
+    const all = run(scanWith(plain, prs(50)));
+    expect(logit(all.chance) - logit(base.chance)).toBeCloseTo(EVIDENCE_WEIGHTS.agentBranchesMax, 6);
+  });
+
+  it('caps a patterns-only verdict at "Partly AI-built" when almost nothing is on the record', () => {
+    const fast = Array.from({ length: 30 }, (_, i) => commit(i, `Add part ${String(i)}\n\n- one\n- two`));
+    const capped = run(scanWith(fast), { ...testModel(), lowProofCap: true });
+    expect(capped.chance).toBe(LOW_PROOF.chance);
+    expect(capped.percent).toBe(69);
+    expect(capped.verdict).toBe('partly-ai');
+    const last = capped.reasons[capped.reasons.length - 1];
+    expect(last).toMatchObject({ id: 'low-proof', direction: 'down', text: 'Little AI use on the record: under 5% of commits and pull requests carry AI signatures' });
+    expect(capped.reasons.length).toBeLessThanOrEqual(5);
+
+    // The same repo without the cap is "Likely AI-built".
+    expect(run(scanWith(fast)).verdict).toBe('likely-ai');
+
+    // With 10% declared, the cap does not apply.
+    const signed = fast.map((c, i) => (i < 3 ? { ...c, message: `${c.message}\n\nCo-Authored-By: Claude <noreply@anthropic.com>` } : c));
+    const declared = run(scanWith(signed), { ...testModel(), lowProofCap: true });
+    expect(declared.verdict).toBe('likely-ai');
+    expect(declared.reasons.map((r) => r.id)).not.toContain('low-proof');
   });
 
   it('keeps the shown percent between 1 and 99', () => {

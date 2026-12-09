@@ -47,7 +47,7 @@ export const SERIES_DAY_MAX_DAYS = 62;
 export const SERIES_WEEK_MAX_DAYS = 732;
 
 /** Branch prefixes agents use for their PR branches. */
-const AGENT_BRANCH = /^(claude|copilot|codex|cursor|devin|jules)\//i;
+export const AGENT_BRANCH = /^(claude|copilot|codex|cursor|devin|jules)\//i;
 
 const DAY_MS = 86_400_000;
 
