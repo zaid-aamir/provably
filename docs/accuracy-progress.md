@@ -225,8 +225,9 @@ false flags ~5%.
 ## Round 2 additions (docs/plan/accuracy-round2-additions.md, received 2026-12-10 01:23)
 
 Folded into the steps (new SIGNALS kept only if held-out improves; D, E, F always ship):
-- [ ] A (step 4) "Where to look": src/engine/leads.ts (top 5 unsigned commits / PRs by text-model score,
-      reason from the strongest present style traits; placeholder comments from the code check). UI pending.
+- [x] A (step 4) "Where to look": src/engine/leads.ts (top 5 unsigned commits / PRs by text-model score,
+      reason from the strongest present style traits weighted by the head; placeholder comments from the
+      code check). UI: report/leads.tsx, a section between the likelihood card and "Proof we found".
 - [ ] C (step 1) size noise: GitHub's commit history gives only TOTAL additions/deletions per commit (and
       for big repos none); per-file sizes need one REST call per commit (500+ calls, over the 40-call
       budget). So: dependency / lockfile / generated-file commits are spotted by their MESSAGE and left out

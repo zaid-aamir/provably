@@ -853,3 +853,69 @@
   color: var(--c-text-2);
   font-size: var(--fs-small);
 }
+
+/* "Where to look" (report/leads.tsx): two plain lists under the likelihood card. */
+.leads {
+  margin-top: var(--s-7);
+}
+
+.leads__title-main {
+  font: 600 var(--fs-h2) / 1.2 var(--font-head);
+  letter-spacing: -0.02em;
+}
+
+.leads__lede {
+  max-width: var(--measure);
+  margin-top: 4px;
+  color: var(--c-text-2);
+}
+
+.leads__lists {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: var(--s-4) var(--s-6);
+  margin-top: var(--s-4);
+}
+
+.leads__heading {
+  font: 600 var(--fs-body) / 1.3 var(--font-head);
+}
+
+.leads__list {
+  display: grid;
+  gap: var(--s-3);
+  margin-top: var(--s-2);
+}
+
+.leads__item {
+  padding-left: 14px;
+  border-left: 2px solid var(--c-blush);
+}
+
+.leads__subject {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  min-width: 0;
+}
+
+.leads__ref {
+  flex: none;
+  font-weight: 600;
+}
+
+.leads__title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--c-text);
+}
+
+.leads__why {
+  margin-top: 2px;
+  color: var(--c-text-2);
+  font-size: var(--fs-small);
+}
+
+.leads__date {
+  color: var(--c-text-muted);
+}

@@ -33,6 +33,7 @@ import {
 import { ScanTab } from './scan-tab';
 import { SummaryCard } from './summary-card';
 import { Feedback } from './feedback';
+import { WhereToLook } from './leads';
 import { LikelihoodCard } from './likelihood-card';
 
 export { badgeMarkdown } from './share';
@@ -145,6 +146,7 @@ export function ReportView({ report, requested, cache, origin, settingsControl }
         <LikelihoodCard estimate={report.estimate} depth={depthLine(report)} depthStopped={depthStoppedLine(report.source.depth)}>
           <Feedback report={report} />
         </LikelihoodCard>
+        <WhereToLook report={report} />
         <section class="proof" aria-labelledby="proof-title">
           <h2 id="proof-title" class="proof__title">
             Proof we found

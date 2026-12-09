@@ -10,6 +10,7 @@
  * Read the "WHY" notes before changing a shape: several look odd on purpose.
  */
 import type { Estimate } from './estimate';
+import type { Leads } from './leads';
 
 /* ========================================================================================
  * Caps and budget (CLAUDE.md: free plan = 50 subrequests and 10 ms CPU per Worker request)
@@ -612,6 +613,11 @@ export interface Report {
   repo: ReportRepo;
   /** The AI estimate: the AI likelihood and the reasons behind it. */
   estimate: Estimate;
+  /**
+   * "Where to look": the unsigned commits and PRs that read most like an AI agent's, up to 5 each
+   * (src/engine/leads.ts). A place to start checking, never proof; empty without the text model.
+   */
+  leads?: Leads;
   /** Two separate proof headlines; the UI always says which one it shows and its sample size. */
   headline: {
     commits: Headline;
