@@ -18,6 +18,11 @@ export interface Env {
    */
   REPORTS: KVNamespace;
   /**
+   * Anonymous scan summaries and "Is this right?" answers (Cloudflare D1, schema in migrations/;
+   * see src/worker/records.ts). Optional: without it nothing is recorded and scans work as before.
+   */
+  RECORDS?: D1Database;
+  /**
    * Read-only GitHub token (secret). Local dev: `.dev.vars`; production: `wrangler pages secret put
    * GITHUB_TOKEN --project-name provably` run by the owner. Missing => ApiError "server_not_configured".
    */

@@ -122,3 +122,18 @@ false flags ~5%.
       signals in a way no test covers and could flip results again. Deeper history feeds the
       proof lists.
 - [ ] 0.2 Re-run the 5-repo depth check (`scripts/estimate/depth-check.ts`), React must agree.
+
+## Step 3: learning from real scans (3.1 done early, while step 1's data job ran)
+
+- [x] 3.1 Server side. Storage: Cloudflare D1 (free: 100,000 row writes/day, 5M reads/day, 500 MB per
+      database, 5 GB per account; KV only has 1,000 writes/day and the scan cache uses them).
+      `src/worker/records.ts` + `records-route.ts`: on a cache miss the Worker inserts (repo, HEAD,
+      day) (`noteNewScan`, in waitUntil, errors swallowed); POST /api/record fills that row's summary
+      once (first write wins, only rows this server created); POST /api/feedback stores an answer
+      only for a known (repo, HEAD). Anonymous: no IP/user agent stored, day-only dates; in-memory
+      limit 20 writes / 10 min per visitor. Stops recording past 400 MB (D1 `meta.size_after`),
+      logged. Schema `migrations/0001_records.sql`; binding RECORDS commented out in wrangler.jsonc
+      until the owner creates the DB (docs/OWNER-SETUP.md "Learning from real scans").
+      Export: `npx tsx scripts/records-export.ts` -> .cache/records/*.jsonl (paged, deduped).
+- [ ] 3.2 Report page: post the summary after a NEW scan (cache miss), "Is this right?" control,
+      engine summary builder (src/engine/record.ts), Privacy page wording.

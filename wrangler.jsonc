@@ -22,6 +22,14 @@
     { "binding": "REPORTS", "id": "cb9b8b0276f746bc88130c9dece46d2a" }
   ]
 
+  // Anonymous scan summaries + "Is this right?" answers (Cloudflare D1, src/worker/records.ts).
+  // Off until the owner creates the database (docs/OWNER-SETUP.md, "Learning from real scans"):
+  // then remove the two // below, put the id `wrangler d1 create` printed, and apply migrations/.
+  // Without it the site works exactly as before; nothing is recorded.
+  // ,"d1_databases": [
+  //   { "binding": "RECORDS", "database_name": "provably-records", "database_id": "PASTE-ID-HERE", "migrations_dir": "migrations" }
+  // ]
+
   // No "ratelimits" here: Pages does not support the Rate Limiting binding. The per-visitor limits
   // (10 scans a minute, 3 fresh scans a minute) then come from the in-memory fallback in
   // src/worker/ratelimit.ts, which is approximate (per Cloudflare server).

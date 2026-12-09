@@ -16,6 +16,7 @@ import type { Env } from './env';
 import { SITE_SECURITY_HEADERS, withHeaders } from './headers';
 import { createLimiters, type Limiters } from './ratelimit';
 import { errorResponse } from './respond';
+import { handleFeedback, handleRecord } from './records-route';
 import { handleScan } from './scan-route';
 
 export type { Env } from './env';
@@ -69,6 +70,10 @@ export async function handleRequest(
   if (pathname === '/api/code') {
     if (!isRead) return errorResponse('method_not_allowed', 'Use GET.');
     return handleCode(request, env, ctx, routeDeps);
+  }
+  if (pathname === '/api/record' || pathname === '/api/feedback') {
+    if (request.method !== 'POST') return errorResponse('method_not_allowed', 'Use POST.');
+    return pathname === '/api/record' ? handleRecord(request, env, routeDeps.now()) : handleFeedback(request, env, routeDeps.now());
   }
   if (pathname.startsWith('/badge/')) {
     if (!isRead) return errorResponse('method_not_allowed', 'Use GET.');

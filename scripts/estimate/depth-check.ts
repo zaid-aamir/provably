@@ -5,19 +5,27 @@
  * the shipped models. Records time, GitHub calls and points, and the verdict per depth, and
  * writes the "Scan depth check" section of docs/estimate-validation.md (between markers).
  * Live GitHub calls: needs the token in .dev.vars (never printed).
+ *
+ * Every scan is saved in .cache/estimate/depth-scans/. `REANALYZE=1` re-analyzes those saved scans
+ * with the current models (no GitHub calls) and prints the estimate per depth, e.g. after retraining.
+ * `RUNS=Standard,Deep,Max` limits the runs.
  */
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { analyze, decodeTextModel, VERDICT_LABEL, type ScanData, type TextModelFile } from '../../src/engine/index';
 import type { ScanSettings } from '../../src/web/scan-settings';
 import { parseDevVars } from '../dev-node';
 
 const REPOS = ['fastapi/fastapi', 'astral-sh/uv', 'facebook/react', 'sst/opencode', 'oven-sh/bun'];
-const RUNS: Array<{ label: string; settings: ScanSettings }> = [
+const ALL_RUNS: Array<{ label: string; settings: ScanSettings }> = [
   { label: 'Standard', settings: { depth: 'standard', code: false } },
   { label: 'Deep', settings: { depth: 'deep', code: false } },
   { label: 'Max', settings: { depth: 'max', code: false } },
   { label: 'Deep + code check', settings: { depth: 'deep', code: true } },
 ];
+const RUNS = process.env.RUNS ? ALL_RUNS.filter((r) => (process.env.RUNS ?? '').split(',').includes(r.label)) : ALL_RUNS;
+const SCANS_DIR = '.cache/estimate/depth-scans';
+const scanFile = (repo: string, run: string) => join(SCANS_DIR, `${repo.replace('/', '__')}__${run.replace(/\W+/g, '-')}.json`);
 const DOC = 'docs/estimate-validation.md';
 const START = '<!-- depth-check:start -->';
 const END = '<!-- depth-check:end -->';
@@ -61,7 +69,26 @@ async function load<T>(relative: string): Promise<T> {
   return (await import(path)) as T;
 }
 
+/** Re-analyze the saved scans with the current models (no GitHub calls). */
+function reanalyze(): void {
+  const textModel = decodeTextModel(JSON.parse(readFileSync('src/engine/text-model.json', 'utf8')) as TextModelFile);
+  const out: Array<{ repo: string; run: string; commits: number; percent: number; reasons: string[] }> = [];
+  for (const f of readdirSync(SCANS_DIR).filter((x) => x.endsWith('.json')).sort()) {
+    const scan = JSON.parse(readFileSync(join(SCANS_DIR, f), 'utf8')) as ScanData;
+    const e = analyze(scan, { textModel }).estimate;
+    const [owner, name, run] = f.replace(/\.json$/, '').split('__');
+    out.push({ repo: `${owner ?? ''}/${name ?? ''}`, run: run ?? '', commits: scan.commits.length, percent: e.percent, reasons: e.reasons.map((r) => `${r.direction === 'up' ? '+' : '-'} ${r.text}`) });
+    console.log(`${owner ?? ''}/${name ?? ''} | ${run ?? ''} | ${String(scan.commits.length)} commits | ${String(e.percent)}%`);
+  }
+  writeFileSync('.cache/estimate/depth-reanalyze.json', JSON.stringify(out, null, 1));
+}
+
 async function main(): Promise<void> {
+  if (process.env.REANALYZE === '1') {
+    reanalyze();
+    return;
+  }
+  mkdirSync(SCANS_DIR, { recursive: true });
   const { handleRequest } = await load<Pick<Modules, 'handleRequest'>>('../../src/worker/index.ts');
   const { MemoryKV } = await load<Pick<Modules, 'MemoryKV'>>('../../src/worker/memory-kv.ts');
   const { createLimiters } = await load<Pick<Modules, 'createLimiters'>>('../../src/worker/ratelimit.ts');
@@ -99,6 +126,7 @@ async function main(): Promise<void> {
       const scan = await deepen(base, run.settings, fetchImpl, new AbortController().signal, () => undefined);
       const seconds = (Date.now() - t0) / 1000;
       await Promise.all(pending);
+      writeFileSync(scanFile(repo, run.label), JSON.stringify(scan));
       const report = analyze(scan, { textModel });
       const e = report.estimate;
       const after = await graphqlLeft(vars.GITHUB_TOKEN);
@@ -138,11 +166,12 @@ async function main(): Promise<void> {
     .map((r) => `| ${r.repo} | ${r.run} | ${r.seconds.toFixed(0)} s | ${String(r.commits)} / ${String(r.prs)} | ${String(r.calls)} / ${r.points === null ? '?' : String(r.points)} | ${r.codeSamples > 0 ? String(r.codeSamples) : '–'} | ${r.verdict} | ${r.share} |`)
     .join('\n');
   const section = `${START}
-## Scan depth check (part 3, ${new Date().toISOString().slice(0, 10)})
+## Scan depth check (${new Date().toISOString().slice(0, 10)})
 
 Five real repos, each scanned fresh (empty cache) at every depth through the real Worker routes and the
 browser's loading code, then analysed with the shipped models. Points = GitHub GraphQL points (the token has
-5,000 an hour); the code check also uses 12 REST requests (a separate 5,000 an hour).
+5,000 an hour); the code check also uses 12 REST requests (a separate 5,000 an hour). Since round 2 the
+estimate reads only the newest 500 commits / 200 PRs at every depth, so it should not change with depth.
 
 | Depth | Mean time | Mean commits read | Mean GraphQL points | REST requests | Scans like this per hour on one token |
 |---|---|---|---|---|---|

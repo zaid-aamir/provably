@@ -10,6 +10,7 @@
 import { API_HEADERS, SCAN_QUERY_PARAM, type CacheStatus } from '../engine/types';
 import { parseRepoInput } from '../engine/repo';
 import { SCAN_CACHE, scanCacheKey, type Env, type ScanCacheMetadata } from './env';
+import { noteNewScan } from './records';
 import { allow, RATE_LIMIT_RETRY_SECONDS, visitorKey, type Limiters } from './ratelimit';
 import { apiErrorResponse, errorResponse, JSON_HEADERS } from './respond';
 import { createSession, fetchMeta, MESSAGES, requestedPrefix, scanWithMeta, type ScanDeps, type ScanResult } from './scan';
@@ -126,5 +127,7 @@ export async function handleScan(request: Request, env: Env, ctx: ExecutionConte
   const result = await scanWithMeta(session, meta);
   if (!result.ok) return apiErrorResponse(result.status, result.error);
   const { status, bytes } = storeScan(env, ctx, result, meta.requested, kvUsable);
+  // A new scan: remember it, so the report page may add its anonymous summary (records.ts).
+  noteNewScan(env, ctx, result.nameWithOwner, result.headSha, deps.now());
   return new Response(bytes, { status: 200, headers: scanHeaders(status) });
 }

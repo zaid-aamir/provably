@@ -48,6 +48,7 @@ import {
   type TextModel,
   type TextModelFile,
   type Verdict,
+  textSignals,
 } from '../../src/engine/index';
 import { CODE_DIR } from './code-sample';
 import { CACHE_DIR, RESEARCH_DIR } from './collect';
@@ -616,6 +617,44 @@ interface BeforeRow {
   percent?: number;
 }
 
+/** Where DUMP=1 writes each repo's item scores (scripts/estimate/repo-level.ts reads them). */
+const ITEMSCORES_DIR = join(CACHE_DIR, 'itemscores');
+
+/**
+ * DUMP=1: each repo's text-model score per commit and per PR (out of fold for training repos, the
+ * final model for test repos), with the repo's other signals and proof, one small file per repo.
+ * Item labels (proof on the item) are stored for analysis only; no repo-level signal may read them.
+ */
+function dumpItemScores(list: Array<{ r: Row; split: 'train' | 'test'; model: TextModel }>, foldOf: Map<string, number>, thresholds: Record<'commit' | 'pr', number>): void {
+  mkdirSync(ITEMSCORES_DIR, { recursive: true });
+  const r3 = (x: number) => Math.round(x * 1000) / 1000;
+  for (const { r, split, model } of list) {
+    const p = readPrepared(r.file);
+    const prs = p.prs.filter((x) => !x.bot);
+    const t = textSignals(model, p.commits.map((c) => c.text), prs.map((x) => x.text));
+    const out = {
+      name: r.name,
+      owner: r.owner,
+      source: r.source,
+      group: r.group,
+      label: r.label,
+      declared: r.declared,
+      authors: r.authors,
+      split,
+      fold: split === 'train' ? (foldOf.get(r.owner) ?? -1) : -1,
+      features: r.features,
+      proof: r.proof,
+      // [score, date, author, lines, masked length, item label]
+      commits: p.commits.map((c, i) => [r3(t.commitScores[i] ?? 0), c.date, c.author, c.additions !== null && c.deletions !== null ? c.additions + c.deletions : null, t.commitLengths[i] ?? 0, c.label]),
+      // [score, date, item label, branch]
+      prs: prs.map((x, i) => [r3(t.prScores[i] ?? 0), x.date, x.label, x.branch]),
+    };
+    writeFileSync(join(ITEMSCORES_DIR, `${r.name.replace('/', '__')}.json`), JSON.stringify(out));
+  }
+  writeFileSync(join(ITEMSCORES_DIR, '_meta.json'), JSON.stringify({ thresholds, written: list.length }));
+  console.log(`wrote item scores for ${String(list.length)} repos to ${ITEMSCORES_DIR}`);
+}
+
 function main(): void {
   if (!existsSync(PREPARED_DIR)) throw new Error('No prepared repos: run scripts/estimate/prepare.ts first.');
   const all = loadRows();
@@ -710,6 +749,14 @@ function main(): void {
   const finalText = trainText('final', finalItems, TEXT_OPTS);
   const finalModel = withRates(finalText.model, thresholds, modelRates);
   const testText = test.map((r) => withText(r, finalModel));
+  if (process.env.DUMP === '1') {
+    const foldModel = (r: Row) => {
+      const tt = foldModels[foldOf.get(r.owner) ?? 0];
+      return tt ? withRates(tt.model, thresholds, modelRates) : finalModel;
+    };
+    dumpItemScores([...trainRows.map((r) => ({ r, split: 'train' as const, model: foldModel(r) })), ...testText.map((r) => ({ r, split: 'test' as const, model: finalModel }))], foldOf, thresholds);
+    return;
+  }
 
   /* ---- 3. repo-level models: before (old signals, retrained the same way) and after ---- */
   const before = trainRepoModel(trainRows, oldIds, 4);
