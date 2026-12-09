@@ -773,6 +773,13 @@ function main(): void {
       return tt ? withRates(tt.model, thresholds, modelRates) : finalModel;
     };
     dumpItemScores([...trainRows.map((r) => ({ r, split: 'train' as const, model: foldModel(r) })), ...testText.map((r) => ({ r, split: 'test' as const, model: finalModel }))], foldOf, thresholds);
+    if (process.env.WRITE_TEXT === '1') {
+      // Round 2: the repo model is written by repo-level.ts; here only the text model the site loads.
+      const tf: TextModelFile = { ...finalText.file, commit: { ...finalText.file.commit, threshold: thresholds.commit }, pr: { ...finalText.file.pr, threshold: thresholds.pr }, rates: modelRates };
+      writeFileSync('src/engine/text-model.json', `${JSON.stringify(tf)}
+`);
+      console.log(`wrote src/engine/text-model.json (${(Buffer.byteLength(JSON.stringify(tf)) / 1024).toFixed(0)} KB)`);
+    }
     return;
   }
 

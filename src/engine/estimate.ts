@@ -1,6 +1,7 @@
 /**
- * The AI estimate: "N% chance that 30% or more of this repo was built with AI", with a verdict
- * and the reasons that moved it most.
+ * The AI estimate: one number, the AI LIKELIHOOD (the calibrated chance that this repo was built with
+ * substantial AI help; internally: that 30% or more of it was), with the reasons that moved it most,
+ * up and down. No verdict labels and no "X% of the code is AI" figure (round 2).
  *
  * Two layers, both deterministic (no clock, no randomness, no AI service):
  *  1. PATTERNS: a logistic regression over signals from the commits and pull requests
@@ -12,11 +13,11 @@
  *     modern projects with little declared AI (results: docs/estimate-validation.md). Signals
  *     that mostly measured project era or team size are switched off there (weight 0).
  *  2. PROOF: what the scan found on the record. Declared AI use of 30% or more settles it
- *     ("Likely AI-built", near-certain). Smaller declared shares, AI config files, unverified
+ *     (99%). Smaller declared shares, AI config files, unverified
  *     agents and agent-named PR branches add fixed, hand-set amounts (EVIDENCE_WEIGHTS). They are
  *     rules, not learned, because the training labels themselves come from signatures.
- *     With almost no AI on the record, a patterns-only verdict is capped at "Partly AI-built"
- *     while the model's `lowProofCap` is on (LOW_PROOF).
+ *     With almost no AI on the record, a patterns-only likelihood is capped at 69% while the
+ *     model's `lowProofCap` is on (LOW_PROOF).
  */
 import { cleanBody } from './detectors';
 import { AGENT_BRANCH, findBursts } from './insights';
@@ -27,37 +28,15 @@ import { DIST_IDS, scoreDistribution, type ScoreDistribution } from './score-dis
 import { adoptionDate } from './config-files';
 import { evidenceByItem } from './counting';
 import type { CommitNode, Report, ScanData } from './types';
-import { ESTIMATE_SHARE, FEATURE_IDS, LOW_PROOF, MODEL, VERDICT_THRESHOLDS } from './model';
-import type { EstimateModel, FeatureId, FeatureWeights, Verdict } from './model';
-export { CODE_FEATURES, codeCheckAvailable, ESTIMATE_SHARE, FEATURE_IDS, LOW_PROOF, MODEL, VERDICT_LABEL, VERDICT_THRESHOLDS } from './model';
-export type { EstimateModel, FeatureId, FeatureWeights, Verdict } from './model';
+import { ESTIMATE_SHARE, FEATURE_IDS, LOW_PROOF, MODEL, THIN } from './model';
+import type { EstimateModel, FeatureId, FeatureWeights } from './model';
+export { CODE_FEATURES, codeCheckAvailable, ESTIMATE_SHARE, FEATURE_IDS, LOW_PROOF, MODEL, THIN } from './model';
+export type { EstimateModel, FeatureId, FeatureWeights } from './model';
 
 /* ========================================================================================
  * Public shapes
  * ======================================================================================== */
 
-
-/** Why a repo is hard to judge. */
-export type HardId = 'little-history' | 'born-with-ai' | 'squash' | 'templated' | 'few-prs' | 'disagree';
-
-export interface HardReason {
-  id: HardId;
-  /** One plain line. */
-  text: string;
-}
-
-/**
- * "Can't tell" (only when no proof settles it): too little history, or the estimated AI share's
- * range spans the 30% line widely (CANT_TELL.width or more).
- */
-export const CANT_TELL = { minCommits: 30, width: 0.35 } as const;
-
-/** Kinds of repo the measured accuracy is reported for. */
-export type RepoKind = 'small' | 'team';
-export const REPO_KIND_LABEL: Readonly<Record<RepoKind, string>> = {
-  small: 'small projects (under 5 authors)',
-  team: 'team projects (5 or more authors)',
-};
 
 export interface EstimateReason {
   /** Stable id: a feature id, or "declared", "config-files", "unverified-agents", "agent-branches". */
@@ -71,23 +50,22 @@ export interface EstimateReason {
 }
 
 export interface Estimate {
-  verdict: Verdict;
-  /** Chance (0..1) that ESTIMATE_SHARE or more of the repo was built with AI. */
+  /** The AI likelihood (0..1): calibrated chance that ESTIMATE_SHARE or more of the repo was built with AI. */
   chance: number;
-  /** The chance as a whole percent for display, 1..99. */
+  /** The likelihood as a whole percent for display, 1..99. */
   percent: number;
   /** 'declared': the proof alone settles it (declared share >= ESTIMATE_SHARE). Else 'patterns'. */
   basis: 'declared' | 'patterns';
-  /** The 3-5 signals that moved the estimate most, strongest first. */
+  /** The 3-5 signals that moved the estimate most, strongest first, both directions. */
   reasons: EstimateReason[];
+  /** One short line when there is too little history to judge well (e.g. "Too little history to judge: ..."), else null. */
+  thin: string | null;
   /** Held-out accuracy of the pattern model (null before it is tuned) and its test size. */
   model: { version: number; accuracy: number | null; testRepos: number };
-  /** Estimated share of the work written with AI, with a 10th-90th percentile range (needs the text model). */
-  share: { value: number; low: number; high: number } | null;
-  /** Why this repo is hard to judge, at most 3, one plain line each (empty when nothing stands out). */
-  hard: HardReason[];
-  /** The pattern check's measured accuracy on held-out repos of this kind, or null. */
-  kindAccuracy: { kind: RepoKind; label: string; accuracy: number; repos: number } | null;
+  /** The signals measured (raw values), for the anonymous training record (src/engine/record.ts). */
+  signals: Partial<Record<FeatureId, number | null>>;
+  /** Commits and PRs measured, and authors. */
+  measured: { commits: number; prs: number; authors: number };
 }
 
 /* ========================================================================================
@@ -536,6 +514,13 @@ export const EVIDENCE_WEIGHTS = {
   /** ...plus this much per whole share declared (10% declared -> +0.6). */
   declaredPerShare: 6,
   /**
+   * ...but items whose only proof is a disclosure (AI helped, how much not said: a ticked "AI was
+   * used" box, "Assisted-by:") count this much per share instead: weaker proof (owner decision,
+   * December 2026). Without it nodejs/node (25% disclosures, under 1% saying the AI wrote code)
+   * read 80% in round 2.
+   */
+  disclosedPerShare: 3,
+  /**
    * An AI tool config file (CLAUDE.md, AGENTS.md, .cursor/, ...) in the repo. Small: most big
    * projects now have one (42 of 50 in the December 2026 check), often as an AI policy. It shows
    * AI tools are allowed, not how much they are used.
@@ -562,12 +547,6 @@ export function agentBranchShare(scan: ScanData): { share: number; count: number
   const prs = scan.prs.filter((p) => p !== null);
   const count = prs.filter((p) => AGENT_BRANCH.test(p.headRefName)).length;
   return { share: prs.length > 0 ? count / prs.length : 0, count };
-}
-
-export function verdictFor(chance: number): Verdict {
-  if (chance >= VERDICT_THRESHOLDS.likelyAi) return 'likely-ai';
-  if (chance >= VERDICT_THRESHOLDS.partlyAi) return 'partly-ai';
-  return 'likely-human';
 }
 
 const pct = (x: number) => `${String(Math.round(x * 100))}%`;
@@ -645,12 +624,8 @@ function featureText(id: FeatureId, f: Features, high: boolean): string {
       return high ? 'Recent code catches all errors broadly more often than older code' : 'Recent code catches errors no more broadly than older code';
     case 'codeIdentLength':
       return high ? 'Recent code uses longer names than older code in this repo' : 'Recent code uses names as short as older code';
-    case 'aiShare': {
-      const sh = f.extra.share;
-      return high
-        ? `About ${pct(sh?.value ?? v)} of the work reads like an AI agent's (range ${pct(sh?.low ?? v)}–${pct(sh?.high ?? v)})`
-        : `Little of the work reads like an AI agent's (about ${pct(sh?.value ?? v)})`;
-    }
+    case 'aiShare':
+      return high ? "Much of the work reads like an AI agent's" : "Little of the work reads like an AI agent's";
     case 'cMedian':
     case 'cP75':
     case 'cP90':
@@ -751,7 +726,7 @@ export function estimateFromParts(f: Features, proof: ProofSummary, m: EstimateM
   let logit = p.logit;
 
   if (declared > 0) {
-    const effect = EVIDENCE_WEIGHTS.declaredAny + EVIDENCE_WEIGHTS.declaredPerShare * declared;
+    const effect = EVIDENCE_WEIGHTS.declaredAny + EVIDENCE_WEIGHTS.declaredPerShare * strong + EVIDENCE_WEIGHTS.disclosedPerShare * (declared - strong);
     reasons.push({
       id: 'declared',
       text: `${declared < 0.01 ? 'Under 1%' : `${String(Math.floor(declared * 100))}%`} of ${declaredOn} carry an AI tool's signature or a declaration${
@@ -809,93 +784,45 @@ export function estimateFromParts(f: Features, proof: ProofSummary, m: EstimateM
     };
     chance = LOW_PROOF.chance;
   }
-  const share = basis === 'patterns' ? f.extra.share : null;
-  const hard = basis === 'patterns' ? hardReasons(f, p.effects) : [];
-  const tooLittle = f.commitCount < CANT_TELL.minCommits;
-  const spans = share !== null && share.low < ESTIMATE_SHARE && share.high > ESTIMATE_SHARE && share.high - share.low >= CANT_TELL.width;
-  const verdict: Verdict = basis === 'patterns' && (tooLittle || spans) ? 'cant-tell' : verdictFor(chance);
+  const thin =
+    basis === 'patterns' && f.commitCount < THIN.minCommits
+      ? `Too little history to judge well: only ${String(f.commitCount)} commit${f.commitCount === 1 ? '' : 's'} to read.`
+      : null;
 
-  // Strongest first; keep 3-5, preferring reasons that agree with the verdict.
-  const agrees = (r: EstimateReason) =>
-    verdict === 'likely-human' || (verdict === 'cant-tell' && chance < 0.5) ? r.direction === 'down' : r.direction === 'up';
-  const ranked = [...reasons].sort((a, b) => Math.abs(b.effect) - Math.abs(a.effect) || (a.id < b.id ? -1 : 1));
-  const primary = ranked.filter(agrees);
-  const other = ranked.filter((r) => !agrees(r));
-  const top = [...primary.slice(0, 5)];
-  for (const r of other) {
-    if (top.length >= 3) break;
-    top.push(r);
+  // Several signals can say the same thing in plain words (e.g. two measures of the same scores):
+  // one line each, with their pushes added up.
+  const merged = new Map<string, EstimateReason>();
+  for (const r of reasons) {
+    const key = `${r.direction}|${r.text}`;
+    const had = merged.get(key);
+    merged.set(key, had ? { ...had, effect: had.effect + r.effect } : r);
   }
-  // Up to one counter-signal, if room, so the reasons are not one-sided.
-  if (top.length < 5 && other[0] && !top.includes(other[0]) && Math.abs(other[0].effect) >= 0.3) top.push(other[0]);
-  // The cap always says why the verdict stopped at "Partly AI-built".
-  const shown = top.slice(0, 5);
+  // Strongest first, both directions: up to 3 towards AI and up to 2 against (any that matter),
+  // filled up to 5 by strength.
+  const ranked = [...merged.values()].sort((a, b) => Math.abs(b.effect) - Math.abs(a.effect) || (a.id < b.id ? -1 : 1));
+  const ups = ranked.filter((r) => r.direction === 'up');
+  const downs = ranked.filter((r) => r.direction === 'down');
+  const top = [...ups.slice(0, 3), ...downs.slice(0, 2)].filter((r) => Math.abs(r.effect) >= 0.05);
+  for (const r of ranked) {
+    if (top.length >= 5) break;
+    if (!top.includes(r)) top.push(r);
+  }
+  const shown = top.sort((a, b) => Math.abs(b.effect) - Math.abs(a.effect) || (a.id < b.id ? -1 : 1)).slice(0, 5);
+  // The cap always says why the likelihood stopped at 69%.
   if (capReason) {
     if (shown.length >= 5) shown.pop();
     shown.push(capReason);
   }
 
+  const r4 = (x: number | null) => (x === null || !Number.isFinite(x) ? null : Math.round(x * 10000) / 10000);
   return {
-    verdict,
     chance,
     percent: Math.max(1, Math.min(99, Math.round(chance * 100))),
     basis,
     reasons: shown,
+    thin,
     model: { version: m.version, accuracy: m.accuracy, testRepos: m.testRepos },
-    share: share ? { value: share.value, low: share.low, high: share.high } : null,
-    hard,
-    kindAccuracy: kindAccuracyFor(f, m),
+    signals: Object.fromEntries(FEATURE_IDS.map((id) => [id, r4(f.values[id])])),
+    measured: { commits: f.commitCount, prs: f.prCount, authors: f.extra.authors },
   };
-}
-
-function kindAccuracyFor(f: Features, m: EstimateModel): Estimate['kindAccuracy'] {
-  const kind: RepoKind = f.extra.authors >= 5 ? 'team' : 'small';
-  const a = m.accuracyByKind?.[kind];
-  return a ? { kind, label: REPO_KIND_LABEL[kind], accuracy: a.accuracy, repos: a.repos } : null;
-}
-
-const TEXT_IDS: ReadonlySet<FeatureId> = new Set(['textCommits', 'textPrs', 'aiShare', 'shiftText', 'adoptionShift']);
-
-/** Why this repo is hard to judge (patterns basis), most important first, at most 3. Pure. */
-export function hardReasons(f: Features, effects: Partial<Record<FeatureId, number>>): HardReason[] {
-  const out: HardReason[] = [];
-  const days = Math.round(f.extra.spanDays);
-  if (f.commitCount < 50 || f.extra.spanDays < 21) {
-    out.push({
-      id: 'little-history',
-      text: `Only ${String(f.commitCount)} commit${f.commitCount === 1 ? '' : 's'} over ${String(days)} day${days === 1 ? '' : 's'}: not enough history to compare patterns.`,
-    });
-  }
-  if (f.extra.bornWithAi) {
-    out.push({ id: 'born-with-ai', text: 'AI tools were set up from the first commits, so there is no "before" to compare with.' });
-  }
-  const sh = f.extra.share;
-  if (sh && sh.low < ESTIMATE_SHARE && sh.high > ESTIMATE_SHARE) {
-    out.push({ id: 'disagree', text: `The estimated AI share (${pct(sh.low)}–${pct(sh.high)}) spans the 30% line.` });
-  } else {
-    let text = 0;
-    let other = 0;
-    for (const [id, e] of Object.entries(effects) as Array<[FeatureId, number]>) {
-      if (TEXT_IDS.has(id)) text += e;
-      else other += e;
-    }
-    if ((text >= 0.4 && other <= -0.4) || (text <= -0.4 && other >= 0.4)) {
-      out.push({
-        id: 'disagree',
-        text: text > 0 ? "Signals point different ways: the writing reads like an agent's, the timing like a person's." : "Signals point different ways: the timing looks like an agent's, the writing like a person's.",
-      });
-    }
-  }
-  if (f.extra.squashShare >= 0.6 && f.prCount > 0) {
-    out.push({ id: 'squash', text: 'Pull requests are squashed into single commits, which hides how the work was done.' });
-  }
-  const conv = f.values.conventional ?? 0;
-  const uni = f.values.subjectUniformity ?? 0;
-  if ((conv >= 0.8 || uni >= 0.85) && f.extra.authors >= 3) {
-    out.push({ id: 'templated', text: 'Commit messages follow a template, which hides how they were written.' });
-  }
-  if (f.prCount < 10 || f.extra.medianPrChars < 40) {
-    out.push({ id: 'few-prs', text: 'Few pull request descriptions to read.' });
-  }
-  return out.slice(0, 3);
 }

@@ -12,7 +12,7 @@
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { analyze, decodeTextModel, VERDICT_LABEL, type ScanData, type TextModelFile } from '../../src/engine/index';
+import { analyze, decodeTextModel, type ScanData, type TextModelFile } from '../../src/engine/index';
 import type { ScanSettings } from '../../src/web/scan-settings';
 import { parseDevVars } from '../dev-node';
 
@@ -41,8 +41,8 @@ interface Row {
   restCalls: number;
   codeSamples: number;
   stopped: string | null;
+  /** The AI likelihood shown. */
   verdict: string;
-  share: string;
 }
 
 /** GraphQL points left and the reset time, from GitHub's /rate_limit (free: it costs no points). */
@@ -143,12 +143,11 @@ async function main(): Promise<void> {
         restCalls,
         codeSamples: (scan.codeSamples ?? []).length,
         stopped: scan.depth?.stopped ?? null,
-        verdict: `${VERDICT_LABEL[e.verdict]} (${String(e.percent)}%)`,
-        share: e.share ? `${String(Math.round(e.share.low * 100))}–${String(Math.round(e.share.high * 100))}%` : '–',
+        verdict: `${String(e.percent)}%`,
       };
       rows.push(row);
       console.log(
-        `${repo} | ${run.label} | ${seconds.toFixed(1)} s | ${String(row.commits)} commits, ${String(row.prs)} PRs | ${String(row.calls)} calls, ${points === null ? '?' : String(points)} points${restCalls ? `, ${String(restCalls)} REST` : ''} | ${row.verdict} ${row.share}${row.stopped ? ` | stopped: ${row.stopped}` : ''}`,
+        `${repo} | ${run.label} | ${seconds.toFixed(1)} s | ${String(row.commits)} commits, ${String(row.prs)} PRs | ${String(row.calls)} calls, ${points === null ? '?' : String(points)} points${restCalls ? `, ${String(restCalls)} REST` : ''} | AI likelihood ${row.verdict}${row.stopped ? ` | stopped: ${row.stopped}` : ''}`,
       );
     }
   }
@@ -163,7 +162,7 @@ async function main(): Promise<void> {
       `| ${r.label} | ${avg(r.label, (x) => x.seconds).toFixed(0)} s | ${avg(r.label, (x) => x.commits).toFixed(0)} | ${avg(r.label, (x) => x.points ?? 0).toFixed(0)} | ${avg(r.label, (x) => x.restCalls).toFixed(0)} | ${String(Math.floor(5000 / Math.max(1, avg(r.label, (x) => x.points ?? 0))))} |`,
   ).join('\n');
   const table = rows
-    .map((r) => `| ${r.repo} | ${r.run} | ${r.seconds.toFixed(0)} s | ${String(r.commits)} / ${String(r.prs)} | ${String(r.calls)} / ${r.points === null ? '?' : String(r.points)} | ${r.codeSamples > 0 ? String(r.codeSamples) : '–'} | ${r.verdict} | ${r.share} |`)
+    .map((r) => `| ${r.repo} | ${r.run} | ${r.seconds.toFixed(0)} s | ${String(r.commits)} / ${String(r.prs)} | ${String(r.calls)} / ${r.points === null ? '?' : String(r.points)} | ${r.codeSamples > 0 ? String(r.codeSamples) : '–'} | ${r.verdict} |`)
     .join('\n');
   const section = `${START}
 ## Scan depth check (${new Date().toISOString().slice(0, 10)})
@@ -177,8 +176,8 @@ estimate reads only the newest 500 commits / 200 PRs at every depth, so it shoul
 |---|---|---|---|---|---|
 ${summary}
 
-| Repo | Depth | Time | Commits / PRs | Calls / points | Code samples | Verdict | AI-share range |
-|---|---|---|---|---|---|---|---|
+| Repo | Depth | Time | Commits / PRs | Calls / points | Code samples | AI likelihood |
+|---|---|---|---|---|---|---|
 ${table}
 ${END}`;
   let doc = existsSync(DOC) ? readFileSync(DOC, 'utf8') : '';

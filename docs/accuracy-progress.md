@@ -147,12 +147,31 @@ false flags ~5%.
       OOF choice (training repos; rule: fewest modern-low flagged, averaged at 70/75/80% caught):
       all signals + distribution, lambda 1 -> 12% (shipped signals 13%), AUC 0.86. Repo-level PU
       ("mixed = unknown, half AI-heavy") did not beat plain labels (13%).
-- [ ] 1.2 Item-level PU (PU=0.3: unsigned items in AI-heavy/mixed training repos count 30% AI, 70%
-      human) — text models retraining, dump in .cache/estimate/itemscores-pu/, log .cache/dump-pu.log.
-      Keep only if OOF improves.
-- [ ] 1.3/2 Write the model (WRITE=1 TEST=1): site 50% point = catch 78% of AI-heavy training repos out
-      of fold (75% + a 3-point margin for new repos, set BEFORE scoring test repos), calibration,
-      operating-point table and calibration table in docs/estimate-validation.md.
+- [x] 1.2 Item-level PU (PU=0.3, set before any result: unsigned items in AI-heavy/mixed TRAINING repos
+      count 30% AI / 70% human in text training). OOF: repo AUC 0.86 -> 0.88, mixed flagged at 75% caught
+      33% -> 22%, modern-low ~12% both. Held-out (the owner's keep rule), each with its own OOF choice:
+      without PU AUC 0.83, at its 50%: AI-heavy 68%, modern-low 10%, mixed 24%; with PU AUC 0.85, 79% /
+      22% / 35% (without PU, ~79% caught would flag ~30% of modern-low). KEPT. Text model written with
+      `PU=0.3 DUMP=1 WRITE_TEXT=1 ITEMSCORES_DIR=.cache/estimate/itemscores-pu npx tsx scripts/estimate/train.ts`.
+- [x] 1.3/2 Model written: `ITEMSCORES_DIR=.cache/estimate/itemscores-pu WRITE=1 TEST=1 npx tsx
+      scripts/estimate/repo-level.ts`. Chosen OOF: "compact" signals (aiShare, textCommits, textPrs,
+      cOver85, pP75, quickSuccession, bodyShare, bulletBodies, agentWords, prTemplate, shiftPace),
+      lambda 3, mixed left out of the repo fit. Calibration: 50% at raw logit -0.32, slopes 7.40 below /
+      4.06 above (fitted out of fold, natural mix). Engine reproduces the script within 0.02 points.
+      **TARGET LINE: AI-heavy caught 79% (target >=75%) · modern human falsely flagged 22%**; mixed 35%,
+      pre-2021 0%. Before (published model, its 50%): 48% / 5% / 15% / 0%.
+      Operating points (test): very cautious 61%/5%/19%, cautious 68%/10%/23%, balanced (site) 79%/22%/35%,
+      aggressive 84%/25%/50%, very aggressive 89%/37%/63% (caught / modern flagged / mixed flagged).
+      Calibration on test: 0-10% band -> 6% AI-heavy, 10-30% -> 20%, 30-50% -> 24%, 50-70% -> 50%,
+      70-90% -> 63%, 90-100% -> 100% (a little over-confident in the 30-90% range; training OOF matches well).
+      Full tables: docs/estimate-validation.md "Round 2" section (between round2 markers).
+      Guard rails (site estimate, proof included; `scripts/estimate/guard-rails.ts`): kubernetes 31%,
+      node 66%, angular 58%, rust 6% (all < 70% OK); vscode 99%, bun 99% (OK). Node first read 80%: its
+      25% "Assisted-by" disclosures were pushed like full declarations; decision: disclosure-only items
+      push half as much (EVIDENCE_WEIGHTS.disclosedPerShare 3 vs 6), per the owner's earlier "disclosure
+      is weaker proof" decision. Django 71% -> 49%.
+      Depth check re-analysed with the new models: fastapi 8%, uv 51%, react 92%, opencode 31%, bun 99%,
+      identical at Standard/Deep/Max.
 
 ## Step 3: learning from real scans (3.1 done early, while step 1's data job ran)
 
@@ -180,3 +199,12 @@ false flags ~5%.
       comments, commentGap, docShare, docUniform, placeholder, textbook; per repo recent half minus
       older half. No perplexity / language-model scoring.
 - [ ] 5.2 Evaluate (OOF on training repos, then held-out); keep only if held-out improves.
+
+## Step 4: AI likelihood + reasons only
+
+- [x] 4.1 Engine: Estimate = { chance/percent (the AI likelihood), basis, reasons (up to 3 up + 2 down,
+      same-text lines merged), thin (one line under 30 commits), model, signals, measured }. Removed:
+      verdict, VERDICT_LABEL/THRESHOLDS, share (AI-share range), hard reasons, kindAccuracy, CANT_TELL
+      (THIN in model.ts). aiShare's reason has no percentage any more. depth-check.ts prints the likelihood.
+- [ ] 4.2 Website: verdict card -> "AI likelihood: X%", reasons, proof; home, About, badge, README,
+      CLAUDE.md, idea.md wording.

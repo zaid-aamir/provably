@@ -49,10 +49,10 @@ export interface RepoRow {
   items: { commitPos: number[]; commitUnsigned: number[]; prPos: number[]; prUnsigned: number[] };
 }
 
-export function loadRepoRows(): RepoRow[] {
+export function loadRepoRows(dir: string = DIR): RepoRow[] {
   const rows: RepoRow[] = [];
-  for (const f of readdirSync(DIR).filter((x) => x.endsWith('.json') && !x.startsWith('_')).sort()) {
-    const d = JSON.parse(readFileSync(join(DIR, f), 'utf8')) as Dumped;
+  for (const f of readdirSync(dir).filter((x) => x.endsWith('.json') && !x.startsWith('_')).sort()) {
+    const d = JSON.parse(readFileSync(join(dir, f), 'utf8')) as Dumped;
     const dist = scoreDistribution(
       d.commits.map((c) => ({ score: c[0], date: c[1], author: c[2] })),
       d.prs.map((p) => ({ score: p[0], date: p[1] })),
@@ -430,6 +430,7 @@ function writeModel(train: RepoRow[], test: RepoRow[], fit: Fitted, cal: Calibra
     worst = Math.max(worst, Math.abs(engine - here));
   }
   console.log(`wrote src/engine/estimate-model.json; engine vs script, largest difference: ${(worst * 100).toFixed(2)} points`);
+  writeDoc(test, fit, cal, summary);
 }
 
 /** The site's 50% point: catch this share of AI-heavy TRAINING repos out of fold (75% + a margin, set before testing). */
@@ -507,6 +508,95 @@ function report(oofScores: Map<RepoRow, number>, testScores: Map<RepoRow, number
   const calTest = calTable(testScores, 'TEST repos');
   writeFileSync('.cache/estimate/repo-level-test.json', JSON.stringify({ table, cal, calTrain, calTest }, null, 1));
   return { table, cal, calTrain, calTest };
+}
+
+const DOC = 'docs/estimate-validation.md';
+const START = '<!-- round2:start -->';
+const END = '<!-- round2:end -->';
+
+/** The "Round 2" section at the top of docs/estimate-validation.md (between markers; train.ts keeps it). */
+function writeDoc(test: RepoRow[], fit: Fitted, cal: Calibration, summary: ReturnType<typeof report>): void {
+  // Before: the model shipped before round 2, at its own 50%, on the same test repos, with the
+  // text scores of the text model it shipped with (the plain dump, not the PU one).
+  const before = JSON.parse(readFileSync('.cache/estimate/model-before-round2.json', 'utf8')) as EstimateModel;
+  const ofG = (g: Group) => test.filter((r) => r.group === g);
+  const plainTest = loadRepoRows('.cache/estimate/itemscores').filter((r) => r.split === 'test');
+  const flagBefore = (g: Group) => flagged(plainTest.filter((r) => r.group === g).map((r) => patternChance(r.features, before).chance), 0.5);
+  const flagAfter = (g: Group) => flagged(ofG(g).map((r) => calibrated(cal, logitOf(fit, r))), 0.5);
+  const site = summary.table.find((x) => x.name.startsWith('balanced'));
+  const groupRows = GROUPS.map((g) => `| ${g} | ${String(ofG(g).length)} | ${pct(flagBefore(g))} | ${pct(flagAfter(g))} |`).join('\n');
+  const opRows = summary.table.map((x) => `| ${x.name} | ${pct(x.trainRecall)} | ${pct(x.ai)} | ${pct(x.ml)} | ${pct(x.mixed)} | ${pct(x.old)} |`).join('\n');
+  const calRows = (rows: typeof summary.calTest) => rows.map((b) => `| ${pct(b.lo)}–${pct(b.hi)} | ${String(b.n)} | ${b.n ? pct(b.meanP) : '–'} | ${b.n ? pct(b.actual) : '–'} |`).join('\n');
+  const weights = fit.ids
+    .map((id, i) => ({ id, w: fit.beta[i] ?? 0 }))
+    .sort((a, b) => Math.abs(b.w) - Math.abs(a.w))
+    .map((x) => `${x.id} ${x.w >= 0 ? '+' : ''}${x.w.toFixed(3)}`)
+    .join(', ');
+  const section = `${START}
+## Round 2 (December 2026): the AI likelihood
+
+**AI-heavy caught: ${pct(site?.ai ?? Number.NaN)} (target ≥75%) · modern human falsely flagged: ${pct(site?.ml ?? Number.NaN)}**
+(mixed repos flagged: ${pct(site?.mixed ?? Number.NaN)}; pre-2021 repos flagged: ${pct(site?.old ?? Number.NaN)}).
+
+Held-out test repos (owners never used in training), patterns alone (signatures, declarations and
+agent-branch names hidden). "Caught" / "flagged" = AI likelihood 50% or more. AI-heavy = 30% or more of
+commits or merged PRs carry declared AI use; mixed repos' labels are fuzzy (declared AI is only a minimum).
+Made by \`DUMP=1 PU=0.3 npx tsx scripts/estimate/train.ts\` (text model, item scores) then
+\`WRITE=1 TEST=1 npx tsx scripts/estimate/repo-level.ts\` (repo model, calibration, this section).
+
+| Group | Test repos | Flagged before (published model, its 50%) | Flagged after |
+|---|---|---|---|
+${groupRows}
+
+### Where the signal was lost
+
+- The published model already ranked repos well (AUC 0.84 on these test repos), but its 50% line sat
+  too high: training gave the human side 2.5 times the weight of the AI-heavy side, so it caught 48%.
+- The spread of item scores (top quartile, share of very AI-like messages, per-author highs) is only a
+  little better than the plain average; unsigned commits inside AI-heavy repos look like human ones
+  (AUC 0.51), so the signal sits in the items that carry proof.
+- What helped: (1) the decision line, set on training repos and calibrated; (2) positive-unlabelled
+  text training: unsigned commits and PRs in AI-heavy and mixed training repos count as "unknown"
+  (30% AI, 70% human) instead of being left out. Held-out ranking 0.83 -> 0.85, and at about 79% caught it
+  flags 22% of modern human repos instead of about 30%.
+
+### Operating points
+
+Each threshold is chosen on training repos (out of fold): the share of AI-heavy training repos it
+catches. Numbers are test repos. The site's 50% point is "balanced": the most cautious setting that
+catches at least 75% of AI-heavy training repos, plus a 3-point margin for new repos (set before testing).
+
+| Setting | Catches (training) | AI-heavy caught | Modern human flagged | Mixed flagged | Pre-2021 flagged |
+|---|---|---|---|---|---|
+${opRows}
+
+### Calibration (test repos)
+
+When the likelihood says X, how many such repos were AI-heavy. Fitted on training repos out of fold
+(two slopes around the 50% point: ${cal.lo.toFixed(2)} below, ${cal.hi.toFixed(2)} above).
+
+| Likelihood band | Test repos | Mean likelihood | Actually AI-heavy |
+|---|---|---|---|
+${calRows(summary.calTest)}
+
+Training repos, out of fold:
+
+| Likelihood band | Repos | Mean likelihood | Actually AI-heavy |
+|---|---|---|---|
+${calRows(summary.calTrain)}
+
+Repo model: logistic regression on ${String(fit.ids.length)} signals (${weights}).
+${END}`;
+  let doc = readFileSync(DOC, 'utf8');
+  const a = doc.indexOf(START);
+  const b = doc.indexOf(END);
+  if (a >= 0 && b > a) doc = doc.slice(0, a) + section + doc.slice(b + END.length);
+  else {
+    const at = doc.indexOf('## Headline');
+    doc = at >= 0 ? `${doc.slice(0, at)}${section}\n\n${doc.slice(at)}` : `${doc}\n\n${section}\n`;
+  }
+  writeFileSync(DOC, doc);
+  console.log(`wrote the round 2 section into ${DOC}`);
 }
 
 if (process.argv[1]?.endsWith('repo-level.ts')) main();
