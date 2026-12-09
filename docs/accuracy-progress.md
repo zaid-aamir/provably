@@ -232,9 +232,19 @@ Folded into the steps (new SIGNALS kept only if held-out improves; D, E, F alway
       for big repos none); per-file sizes need one REST call per commit (500+ calls, over the 40-call
       budget). So: dependency / lockfile / generated-file commits are spotted by their MESSAGE and left out
       of size signals and of the line weighting in aiShare. Retrain once, report.
-- [ ] D (proof sweep) .gitignore hiding AI tool files + AI config files added then deleted (history by path,
-      aliased in one GraphQL call).
-- [ ] E guards: templateRepository + known starter commits -> lower the likelihood, with a reason.
+- [x] D (proof sweep) meta query also reads .gitignore (Worker keeps only lines naming AI tool files, max 20)
+      and templateRepository (no extra call); the config-history calls also ask about every known config path
+      NOT at HEAD (deleted files: newest commit = delete, oldest = add; same 2 calls, budget now 31/33 <= 40).
+      Evidence kinds 'config-removed' (two linked items: add and delete commits) and 'config-ignored'
+      (links the .gitignore). Estimate: counts like a config file (+0.25, once, only without a config file at
+      HEAD), reason "CLAUDE.md was added to the repo and later deleted" / ".gitignore keeps AI tool files out
+      of git". Scan cache key scan:v1r2 so cached scans refetch. NOT trained/validated (training scans
+      predate it): it reuses the config-file weight, no new weight.
+- [x] E guards: templateOrigin() = templateRepository, or a known starter first commit (Create Next/React
+      App, create-t3/vite/expo/remix/svelte/astro/turbo, nuxi, Angular CLI, "from template"; AI builders like
+      Lovable/Bolt/v0 deliberately NOT listed) -> fixed -0.4 with a "down" reason. Fixed, not fitted (no
+      training repos carry the field). Forks: no effect (a fork's history is its parent's; lowering it would
+      be wrong), the report's existing fork note stays.
 - [ ] F (step 4) clickable evidence timeline; questions tied to specific flagged commits/PRs.
 - [ ] B, G (step 5) per-author code shift; duplication and over-defensive guards from the diff corpus.
       Churn and test symmetry need data the corpus does not have (it keeps added lines of non-test files

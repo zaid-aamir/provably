@@ -7,6 +7,7 @@
  * about the work and the process, never accusations.
  * Pure and deterministic: dates come only from ScanData.
  */
+import { isHousekeeping } from './housekeeping';
 import { commitUrl, commitsUrl, compareUrl, prUrl, repoUrl } from './github-urls';
 import type { RepoRef } from './repo';
 import type {
@@ -209,7 +210,8 @@ function singleDropPattern(scan: ScanData): Pattern | null {
   if (work.length < 2 || !work.every((c) => typeof c.additions === 'number')) return null;
   let total = 0;
   let top: CommitNode | null = null;
-  for (const c of work) {
+  // Housekeeping commits (dependency bumps, lockfiles, generated files) are not code arriving.
+  for (const c of work.filter((x) => !isHousekeeping(x.message))) {
     total += c.additions ?? 0;
     if (!top || (c.additions ?? 0) > (top.additions ?? 0)) top = c;
   }

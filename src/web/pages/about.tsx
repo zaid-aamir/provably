@@ -170,7 +170,14 @@ export function AboutPage() {
         declaration, the likelihood is <strong>99%</strong> straight away. Smaller amounts of declared AI use,
         internal agents and pull requests from agent-named branches (like <code>claude/…</code> or <code>codex/…</code>)
         raise the chance by set amounts. AI tool config files such as <code>CLAUDE.md</code> add only a little: most big
-        projects have one now, and it shows AI tools are allowed, not how much they are used.
+        projects have one now, and it shows AI tools are allowed, not how much they are used. The same small push
+        comes from such a file that was added and later deleted, or a <code>.gitignore</code> line that keeps AI tool
+        files out of git.
+      </p>
+      <p>
+        One signal pushes the other way: a repo started from a template or starter kit (GitHub&apos;s &quot;Use this
+        template&quot;, or a first commit such as &quot;Initial commit from Create Next App&quot;). Its first code is
+        tidy generated boilerplate, which can look machine-made without any AI tool involved.
       </p>
       {MODEL.lowProofCap && (
         <p>

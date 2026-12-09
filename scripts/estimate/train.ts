@@ -46,6 +46,7 @@ import {
   type TextModel,
   type TextModelFile,
   textSignals,
+  isHousekeeping,
 } from '../../src/engine/index';
 
 /*
@@ -335,7 +336,7 @@ function textTrainingItems(train: Row[], aidev: TextItem[], heldOwners: Readonly
 function withText(r: Row, model: TextModel): Row {
   const p = readPrepared(r.file);
   const d = textDerived(model, {
-    commits: p.commits.map((c) => ({ text: c.text, date: c.date, author: c.author, lines: c.additions !== null && c.deletions !== null ? c.additions + c.deletions : null })),
+    commits: p.commits.map((c) => ({ text: c.text, date: c.date, author: c.author, lines: c.additions !== null && c.deletions !== null ? (isHousekeeping(c.text) ? 0 : c.additions + c.deletions) : null })),
     prs: p.prs.filter((x) => !x.bot).map((x) => x.text),
     prDates: p.prs.filter((x) => !x.bot).map((x) => x.date),
     adoption: p.features.extra.adoptionDate,

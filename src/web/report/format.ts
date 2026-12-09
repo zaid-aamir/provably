@@ -200,6 +200,8 @@ export const KIND_LABEL: Record<EvidenceKind, string> = {
   'session-link': 'AI agent session link',
   'pr-author': 'Pull request opened by an AI agent',
   'config-file': 'AI tool config file',
+  'config-removed': 'AI tool config file, later deleted',
+  'config-ignored': 'AI tool files kept out of git (.gitignore)',
   declaration: 'Declaration of AI use',
   disclosure: 'AI help disclosed (how much is not said)',
   'unverified-agent': 'Possible internal agent',

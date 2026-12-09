@@ -26,7 +26,7 @@ import {
   type TreeEntry,
 } from '../engine/types';
 import { formatRepo, isValidOwner, isValidRepoName } from '../engine/repo';
-import { configFilePaths } from '../engine/config-files';
+import { CONFIG_FILE_RULES, configFilePaths } from '../engine/config-files';
 
 export const GITHUB_GRAPHQL_URL = 'https://api.github.com/graphql';
 
@@ -67,6 +67,7 @@ export const QUERIES = {
   meta: `query ProvablyMeta($owner: String!, $name: String!, $withTotal: Boolean!, $notesRef: String!, $githubDir: String!) {
   repository(owner: $owner, name: $name) {
     nameWithOwner name owner { login } isPrivate isEmpty isFork isArchived createdAt pushedAt
+    templateRepository { nameWithOwner }
     defaultBranchRef {
       name
       target {
@@ -75,6 +76,7 @@ export const QUERIES = {
           history @include(if: $withTotal) { totalCount }
           tree { entries { name type } }
           githubDir: file(path: $githubDir) { object { ... on Tree { entries { name type } } } }
+          gitignore: file(path: ".gitignore") { object { ... on Blob { text } } }
         }
       }
     }
@@ -436,7 +438,27 @@ export interface Meta {
   headSha: string;
   rootFiles: TreeEntry[] | null;
   githubDir: TreeEntry[] | null;
+  /** .gitignore lines that hide AI tool files (at most 20), [] when none or no .gitignore. */
+  gitignoreAi: string[];
   totalUnknown: boolean;
+}
+
+/**
+ * Slim the .gitignore to the lines that hide AI tool files or folders (CLAUDE.md, .claude/,
+ * .cursor/, AGENTS.md, .aider*, .windsurf*, .junie/, copilot-instructions, ...). Cheap: one
+ * regex per line of a file GitHub already sent; the engine reads them (src/engine/hidden-traces.ts).
+ */
+const GITIGNORE_AI = /(^|\/|\*)(\.?claude|\.cursor|\.aider|\.windsurf|\.junie|\.clinerules|\.continue|\.codex|\.gemini|\.roo|\.kiro|\.amazonq|\.copilot|agents\.md|claude\.md|gemini\.md|copilot-instructions)/i;
+export function gitignoreAiLines(text: string | null | undefined): string[] {
+  if (typeof text !== 'string' || text === '') return [];
+  const out: string[] = [];
+  for (const raw of text.slice(0, 100_000).split('\n')) {
+    const line = raw.trim();
+    if (line === '' || line.startsWith('#') || line.startsWith('!')) continue;
+    if (GITIGNORE_AI.test(line)) out.push(line.slice(0, 80));
+    if (out.length >= 20) break;
+  }
+  return out;
 }
 
 interface MetaJson {
@@ -451,6 +473,7 @@ interface MetaJson {
       isArchived: boolean;
       createdAt: string;
       pushedAt: string | null;
+      templateRepository?: { nameWithOwner: string } | null;
       defaultBranchRef: {
         name: string;
         target: {
@@ -458,6 +481,7 @@ interface MetaJson {
           history?: { totalCount: number };
           tree?: { entries?: Array<{ name: string; type: string }> | null };
           githubDir?: { object?: { entries?: Array<{ name: string; type: string }> | null } | null } | null;
+          gitignore?: { object?: { text?: string | null } | null } | null;
         } | null;
       } | null;
       aiNotes: { target: { oid: string } | null } | null;
@@ -515,6 +539,7 @@ async function metaOnce(client: Client, owner: string, name: string, withTotal: 
       headSha: target.oid,
       rootFiles: entries(target.tree?.entries),
       githubDir: target.githubDir?.object ? (entries(target.githubDir.object.entries) ?? []) : [],
+      gitignoreAi: gitignoreAiLines(target.gitignore?.object?.text),
       totalUnknown: totalCommits === null,
       repo: {
         owner: repo.owner.login,
@@ -527,6 +552,7 @@ async function metaOnce(client: Client, owner: string, name: string, withTotal: 
         isEmpty: false,
         isFork: repo.isFork,
         isArchived: repo.isArchived,
+        templateRepository: repo.templateRepository?.nameWithOwner ?? null,
         createdAt: repo.createdAt,
         pushedAt: repo.pushedAt,
         aiNotesRef: notes ? { sha: notes } : null,
@@ -748,11 +774,15 @@ export async function scanWithMeta(session: ScanSession, meta: Meta): Promise<Sc
     }, null);
   }
 
-  /** First-added dates of the AI config files (2 small parsed calls), or null. */
+  /**
+   * First-added dates of the AI config files at HEAD, and AI config files that were added and later
+   * DELETED (the known paths not at HEAD that have a history): 2 small parsed calls, or null.
+   */
   async function configHistoryTask(): Promise<ConfigHistoryEntry[] | null> {
-    const paths = configFilePaths({ rootFiles: meta.rootFiles ?? [], githubDir: meta.githubDir ?? [] }).slice(0, SCAN_CAPS.configHistory);
-    if (paths.length === 0) return [];
-    return guarded(() => fetchConfigHistory(client, repo.owner, repo.name, meta.headSha, paths), null);
+    const present = configFilePaths({ rootFiles: meta.rootFiles ?? [], githubDir: meta.githubDir ?? [] }).slice(0, SCAN_CAPS.configHistory);
+    const absent = CONFIG_FILE_RULES.map((r) => r.path).filter((p) => !present.includes(p));
+    if (meta.rootFiles === null) return guarded(() => fetchConfigHistory(client, repo.owner, repo.name, meta.headSha, present, []), null);
+    return guarded(() => fetchConfigHistory(client, repo.owner, repo.name, meta.headSha, present, absent), null);
   }
 
   try {
@@ -882,6 +912,7 @@ export async function scanWithMeta(session: ScanSession, meta: Meta): Promise<Sc
       `"repo":${JSON.stringify(m.repo)},` +
       `"rootFiles":${JSON.stringify(m.rootFiles ?? [])},` +
       `"githubDir":${JSON.stringify(m.githubDir ?? [])},` +
+      `"gitignoreAi":${JSON.stringify(m.gitignoreAi)},` +
       `"configHistory":${JSON.stringify(configHistory)},`
     );
   }
@@ -892,7 +923,18 @@ export async function scanWithMeta(session: ScanSession, meta: Meta): Promise<Sc
  * one when there is one); call 2 jumps to the oldest with the "<head sha> <count - 2>" cursor.
  * Paths travel as variables; the query text only holds alias numbers. Small responses: parsed.
  */
-async function fetchConfigHistory(client: Client, owner: string, name: string, head: string, paths: readonly string[]): Promise<ConfigHistoryEntry[] | null> {
+async function fetchConfigHistory(
+  client: Client,
+  owner: string,
+  name: string,
+  head: string,
+  presentPaths: readonly string[],
+  absentPaths: readonly string[],
+): Promise<ConfigHistoryEntry[] | null> {
+  const paths = [...presentPaths, ...absentPaths];
+  if (paths.length === 0) return [];
+  const isAbsent = new Set(absentPaths);
+  const removed = new Map<string, { sha: string; date: string }>();
   const decls = paths.map((_, i) => `$p${String(i)}: String!`).join(', ');
   type Node = { oid: string; committedDate: string };
   type Hist = { totalCount?: number; nodes?: Node[] } | null;
@@ -923,6 +965,11 @@ async function fetchConfigHistory(client: Client, owner: string, name: string, h
     const h = first[`h${String(i)}`];
     const n = h?.nodes?.[0];
     if (!h || !n) return;
+    // Not at HEAD but with a history: the newest commit touching it removed it.
+    if (isAbsent.has(p)) {
+      if ((h.totalCount ?? 0) < 2) return;
+      removed.set(p, { sha: n.oid, date: n.committedDate });
+    }
     if ((h.totalCount ?? 0) <= 1) out.set(p, { path: p, sha: n.oid, date: n.committedDate });
     else deeper.push(i);
   });
@@ -942,12 +989,12 @@ async function fetchConfigHistory(client: Client, owner: string, name: string, h
     for (const i of deeper) {
       const n = second?.[`h${String(i)}`]?.nodes?.[0];
       const p = paths[i];
-      if (n && p) out.set(p, { path: p, sha: n.oid, date: n.committedDate });
+      if (n && p) out.set(p, { path: p, sha: n.oid, date: n.committedDate, ...(removed.has(p) ? { removed: removed.get(p) } : {}) });
     }
   }
   return paths.flatMap((p) => {
     const e = out.get(p);
-    return e ? [e] : [];
+    return e && (!isAbsent.has(p) || e.removed) ? [e] : [];
   });
 }
 

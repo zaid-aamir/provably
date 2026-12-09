@@ -20,8 +20,8 @@ import type { Leads } from './leads';
  * Hard caps for one scan. Call budget for the worst case (big repo, 200 merged PRs):
  *   1 meta (+1 retry without history.totalCount if that times out)
  *   + 5 commit pages (+1 retry without stats for a small repo's page that errors)
- *   + 2 PR list pages + 1 root commit stats
- *   + ceil(200 / prCommitsBatch) = 20 batches of PR own commits   =>  29 calls (31 with retries) <= 40.
+ *   + 2 PR list pages + 1 root commit stats + 2 config-file history calls
+ *   + ceil(200 / prCommitsBatch) = 20 batches of PR own commits   =>  31 calls (33 with retries) <= 40.
  * The Worker must stop at githubCalls even if a future change adds calls (set limits.hit.budget).
  */
 export const SCAN_CAPS = {
@@ -128,6 +128,11 @@ export interface ScanData {
    * 2 GitHub calls. Absent in scans made before December 2026; null if it could not be fetched.
    */
   configHistory?: ConfigHistoryEntry[] | null;
+  /**
+   * .gitignore lines at HEAD that hide AI tool files (".claude/", "CLAUDE.md", ".cursor/", ...), at
+   * most 20: the repo uses an AI tool but keeps its config out of git. Absent in older scans.
+   */
+  gitignoreAi?: string[];
   /** Latest default-branch commits, newest first, at most SCAN_CAPS.commits. */
   commits: CommitNode[];
   /**
@@ -295,6 +300,8 @@ export interface RepoInfo {
   isEmpty: boolean;
   isFork: boolean;
   isArchived: boolean;
+  /** "owner/name" of the template this repo was generated from (GitHub's "Use this template"), or null. */
+  templateRepository?: string | null;
   createdAt: string;
   /** Last push to any branch. */
   pushedAt: string | null;
@@ -312,6 +319,8 @@ export interface ConfigHistoryEntry {
   sha: string;
   /** ISO committed date of that first commit. */
   date: string;
+  /** Not at HEAD any more: the commit that deleted it (newest commit touching the path). */
+  removed?: { sha: string; date: string };
 }
 
 /** A git tree entry from `object(expression: "HEAD:")` / `"HEAD:.github"`. */
@@ -735,6 +744,10 @@ export type EvidenceKind =
   | 'pr-author'
   /** AI tool config file in the repo (CLAUDE.md, AGENTS.md, .cursor/, ...). Repo-level only. */
   | 'config-file'
+  /** An AI tool config file that was added and later deleted: one item for the add, one for the delete commit. Repo-level only. */
+  | 'config-removed'
+  /** A .gitignore line that hides AI tool files (".claude/", "CLAUDE.md", ...): the tool is used but kept out of git. Repo-level only. */
+  | 'config-ignored'
   /** Tier B: explicit human declaration ("- [x] AI assistance was used", "Made with AI", ...). */
   | 'declaration'
   /**

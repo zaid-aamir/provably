@@ -151,11 +151,12 @@ function ConfigFilesCredit({ files }: { files: Evidence[] }) {
   return (
     <>
       {files.map((e, i) => {
-        const path = e.subject.type === 'file' ? e.subject.path : e.snippet;
+        // Config files at HEAD show their path; hidden traces show what was found ("CLAUDE.md deleted on …").
+        const label = e.kind === 'config-file' && e.subject.type === 'file' ? e.subject.path : e.kind === 'config-ignored' ? `.gitignore hides ${e.snippet}` : e.snippet;
         return (
           <span key={e.id}>
             {i > 0 && ', '}
-            <GitHubLink url={e.url} label={path} context="" />
+            <GitHubLink url={e.url} label={label} context="" />
           </span>
         );
       })}

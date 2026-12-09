@@ -113,15 +113,18 @@ function ConfigFilesSection({ files }: { files: Evidence[] }) {
       ) : (
         <>
           <p class="files__text">
-            These files set up AI tools for this repo, and they raise the AI estimate.
+            These set up AI tools for this repo, and they raise the AI likelihood a little. Files that were added and
+            later deleted, and <code>.gitignore</code> lines that keep AI tool files out of git, count the same way.
           </p>
           <ul class="files__list">
             {files.map((e) => {
               const path = e.subject.type === 'file' ? e.subject.path : e.snippet;
+              const shown = e.kind === 'config-file' ? path : e.kind === 'config-ignored' ? `.gitignore: ${e.snippet}` : e.snippet;
+              const link = e.kind === 'config-removed' ? 'View commit on GitHub' : 'View file on GitHub';
               return (
                 <li key={e.id} id={`ev-${e.id}`} class="files__item" tabIndex={-1}>
-                  <code>{path}</code> <span class="tool">{toolLabel(e.tool)}</span>{' '}
-                  <GitHubLink url={e.url} label="View file on GitHub" context={path} />
+                  <code>{shown}</code> <span class="tool">{toolLabel(e.tool)}</span>{' '}
+                  <GitHubLink url={e.url} label={link} context={shown} />
                 </li>
               );
             })}
