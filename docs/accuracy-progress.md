@@ -251,6 +251,9 @@ Folded into the steps (new SIGNALS kept only if held-out improves; D, E, F alway
       bucket and kind, "and N more"), a dashed line at the change point, legend entries, and a list in a
       <details>. Questions: up to 3 new ones tied to the top leads (1 PR + 2 commits), each with a link
       ("In commit abc1234 ("…"), walk through the main change…"); Question.link. Template-based, no AI.
-- [ ] B, G (step 5) per-author code shift; duplication and over-defensive guards from the diff corpus.
-      Churn and test symmetry need data the corpus does not have (it keeps added lines of non-test files
-      only); say so unless cheap.
+- [ ] B, G (step 5) measures written into scripts/estimate/code-eval.ts (cached in .cache/estimate/code-extra/):
+      B per-author shift (authors with >= 8 sampled diffs; docUniform, tryShare, comments, line-length
+      spread, guards; sample-weighted mean), G dupChange (4-line blocks repeated across files of one commit)
+      and guardChange (broad catch/except + null checks + fallback defaults per 100 lines), recent minus
+      older. Churn and test symmetry: not measurable from the corpus (added lines of non-test files only;
+      collecting deletions/test files is another ~5 h of API calls). Evaluate when the corpus is complete.
