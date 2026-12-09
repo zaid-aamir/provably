@@ -89,6 +89,18 @@ docs/            idea, plan, owner setup guide, design.md (the look: read before
 - Unticked template text ("- [ ] I did not use AI", "any code generated with AI assistance") and HTML comments.
 - Markdown italics break `\b` (`_Authored by an AI agent_`) — use lookarounds.
 
+## Scan settings (deeper scans and the code check)
+- "Scan settings" (home and report page; `src/web/ui/scan-settings.tsx`, remembered in localStorage, carried as
+  `?depth=deep&code=1`): Standard (500 commits / 200 PRs), Deep (2,000 / 600), Max (5,000 / 1,000).
+- Paged scanning: part 0 is `/api/scan`; each further part is `/api/scan/more` (500 older commits via computed
+  history cursors, up to 200 older PRs chained by cursor), one Pages Function request each, at most 27 calls.
+  The browser asks for parts in order (`src/web/report/deeper.ts`) and merges them (`src/engine/depth.ts`).
+- Code check (off by default): `/api/code` returns 12 sampled diffs as plain text (never parsed in the Worker);
+  the browser keeps only style measurements (`src/engine/code-style.ts`), recent code vs the repo's own older code.
+- Parts and code are cached in KV per HEAD sha; a miss costs units of a per-visitor deep limit (12 per 10 min:
+  part 1, code 2). Under 1,500 GraphQL points left on the token: `token_low`, the report keeps the standard scan
+  and says so in one line.
+
 ## Wording rules for the UI (product-critical)
 - The estimate verdict is the headline, stated plainly, with its top reasons shown under it. Proof (declared AI) is
   shown below with GitHub links. No disclaimer boxes or repeated caveats.
@@ -118,9 +130,11 @@ docs/            idea, plan, owner setup guide, design.md (the look: read before
   under 5% declared and under 10% agent-branch PRs caps the verdict at "Partly AI-built".
 - Re-tune: `npx tsx scripts/estimate/collect.ts [--more]` (needs the token in .dev.vars; resumable, caches in
   .cache/), `npx tsx scripts/estimate/aidev.ts` (AIDev sample, CC BY 4.0, resumable),
-  `npx tsx scripts/estimate/prepare.ts` (one scan at a time → small per-repo files; never load all scans at once,
+  `npx tsx scripts/estimate/adoption.ts` (config-file dates), `npx tsx scripts/estimate/code-sample.ts` (code-check
+  measurements, ~2 h, resumable), `npx tsx scripts/estimate/prepare.ts` (one scan at a time → small per-repo files; never load all scans at once,
   the owner's laptop ran out of memory), then `npx tsx scripts/estimate/train.ts` (~25 min; caches each text model
-  in .cache/estimate/models/; writes both model JSONs and `docs/estimate-validation.md`). Choose text-model
+  in .cache/estimate/models/; writes both model JSONs and `docs/estimate-validation.md`), then `npx tsx scripts/estimate/depth-check.ts` (5 repos at
+  each depth, live). Run long scripts with `NODE_OPTIONS=--max-old-space-size=3072`. Choose text-model
   settings with `EXPERIMENT=1` (training repos' out-of-fold results only), never on test repos.
 
 ## Design ("Mist & blush": full rules in `docs/design.md`)

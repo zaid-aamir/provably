@@ -41,6 +41,17 @@ interface Row {
   share: string;
 }
 
+/** GraphQL points left and the reset time, from GitHub's /rate_limit (free: it costs no points). */
+async function graphqlLeft(token: string): Promise<{ remaining: number; reset: number } | null> {
+  try {
+    const res = await fetch('https://api.github.com/rate_limit', { headers: { authorization: `bearer ${token}`, 'user-agent': 'provably-estimate' } });
+    const j = (await res.json()) as { resources?: { graphql?: { remaining: number; reset: number } } };
+    return j.resources?.graphql ?? null;
+  } catch {
+    return null;
+  }
+}
+
 async function main(): Promise<void> {
   const vars = parseDevVars(readFileSync('.dev.vars', 'utf8'));
   if (!vars.GITHUB_TOKEN) throw new Error('No GITHUB_TOKEN in .dev.vars');
@@ -57,6 +68,14 @@ async function main(): Promise<void> {
         if (input.startsWith('/api/code')) restCalls += new URL(`http://local${input}`).searchParams.get('shas')?.split(',').length ?? 0;
         return handleRequest(new Request(`http://local${input}`, { ...init, headers: { ...(init?.headers as Record<string, string>), 'cf-connecting-ip': '127.0.0.1' } }), env, ctx, { limiters });
       };
+      let before = await graphqlLeft(vars.GITHUB_TOKEN);
+      if (before && before.remaining < 1800) {
+        // Leave room: wait for the hourly reset rather than measure a scan that hits the reserve.
+        const ms = Math.max(30_000, before.reset * 1000 - Date.now() + 5_000);
+        console.log(`  GraphQL points left ${String(before.remaining)}; waiting ${String(Math.round(ms / 60_000))} min for the reset`);
+        await new Promise((r) => setTimeout(r, ms));
+        before = await graphqlLeft(vars.GITHUB_TOKEN);
+      }
       const t0 = Date.now();
       const res = await fetchImpl(`/api/scan?repo=${encodeURIComponent(repo)}`);
       if (!res.ok) {
@@ -69,7 +88,9 @@ async function main(): Promise<void> {
       await Promise.all(pending);
       const report = analyze(scan, { textModel });
       const e = report.estimate;
-      const points = (base.limits.points ?? base.limits.githubCalls) + (scan.depth?.points ?? 0);
+      const after = await graphqlLeft(vars.GITHUB_TOKEN);
+      // Exact when no hourly reset fell inside the scan; otherwise null.
+      const points = before && after && before.reset === after.reset ? before.remaining - after.remaining : null;
       const row: Row = {
         repo,
         run: run.label,
@@ -86,14 +107,14 @@ async function main(): Promise<void> {
       };
       rows.push(row);
       console.log(
-        `${repo} | ${run.label} | ${seconds.toFixed(1)} s | ${String(row.commits)} commits, ${String(row.prs)} PRs | ${String(row.calls)} calls, ~${String(points)} points${restCalls ? `, ${String(restCalls)} REST` : ''} | ${row.verdict} ${row.share}${row.stopped ? ` | stopped: ${row.stopped}` : ''}`,
+        `${repo} | ${run.label} | ${seconds.toFixed(1)} s | ${String(row.commits)} commits, ${String(row.prs)} PRs | ${String(row.calls)} calls, ${points === null ? '?' : String(points)} points${restCalls ? `, ${String(restCalls)} REST` : ''} | ${row.verdict} ${row.share}${row.stopped ? ` | stopped: ${row.stopped}` : ''}`,
       );
     }
   }
   writeFileSync('.cache/estimate/depth-check.json', JSON.stringify(rows, null, 1));
 
   const avg = (run: string, f: (r: Row) => number) => {
-    const xs = rows.filter((r) => r.run === run);
+    const xs = rows.filter((r) => r.run === run && r.points !== null);
     return xs.length > 0 ? xs.reduce((s, r) => s + f(r), 0) / xs.length : Number.NaN;
   };
   const summary = RUNS.map(
@@ -101,7 +122,7 @@ async function main(): Promise<void> {
       `| ${r.label} | ${avg(r.label, (x) => x.seconds).toFixed(0)} s | ${avg(r.label, (x) => x.commits).toFixed(0)} | ${avg(r.label, (x) => x.points ?? 0).toFixed(0)} | ${avg(r.label, (x) => x.restCalls).toFixed(0)} | ${String(Math.floor(5000 / Math.max(1, avg(r.label, (x) => x.points ?? 0))))} |`,
   ).join('\n');
   const table = rows
-    .map((r) => `| ${r.repo} | ${r.run} | ${r.seconds.toFixed(0)} s | ${String(r.commits)} / ${String(r.prs)} | ${String(r.calls)} / ~${String(r.points)} | ${r.codeSamples > 0 ? String(r.codeSamples) : '–'} | ${r.verdict} | ${r.share} |`)
+    .map((r) => `| ${r.repo} | ${r.run} | ${r.seconds.toFixed(0)} s | ${String(r.commits)} / ${String(r.prs)} | ${String(r.calls)} / ${r.points === null ? '?' : String(r.points)} | ${r.codeSamples > 0 ? String(r.codeSamples) : '–'} | ${r.verdict} | ${r.share} |`)
     .join('\n');
   const section = `${START}
 ## Scan depth check (part 3, ${new Date().toISOString().slice(0, 10)})

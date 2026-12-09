@@ -992,13 +992,14 @@ export async function scanPart(session: ScanSession, req: PartRequest): Promise<
     const pages: Page[] = [first.page];
     if (first.page.hasNextPage) {
       const rest = await Promise.all(
-        Array.from({ length: MORE_CAPS.commitPages - 1 }, (_, i) => fetchPage(client, QUERIES.commits, pageVars(i + 1), PATHS.commits)),
+        Array.from({ length: MORE_CAPS.commitPages - 1 }, async (_, i) => {
+          // One retry: big histories sometimes time out. A hole in the history would be silent.
+          const r = await fetchPage(client, QUERIES.commits, pageVars(i + 1), PATHS.commits);
+          return r.ok ? r : fetchPage(client, QUERIES.commits, pageVars(i + 1), PATHS.commits);
+        }),
       );
       for (const r of rest) {
-        if (!r.ok) {
-          transient = true;
-          break;
-        }
+        if (!r.ok) return fail(r.error); // the browser keeps what it has and says GitHub did not answer
         pages.push(r.page);
         if (!r.page.hasNextPage) break;
       }
