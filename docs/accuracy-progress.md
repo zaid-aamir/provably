@@ -198,10 +198,11 @@ false flags ~5%.
       devDependencies, offline only for now): fnLines, nesting, control, tryShare, shapeRepeat,
       comments, commentGap, docShare, docUniform, placeholder, textbook; per repo recent half minus
       older half. No perplexity / language-model scoring.
-- [ ] 5.2 Evaluate (OOF on training repos, then held-out); keep only if held-out improves.
-
-## Step 4: AI likelihood + reasons only
-
+- [ ] 5.2 Evaluation script ready: `npx tsx scripts/estimate/code-eval.ts` (measures each corpus repo
+      once into .cache/estimate/code-structure/, then out of fold: site signals vs + code change / level /
+      both; TEST=1 scores test repos once). Dry run on the first 88 corpus repos (60 with >= 10 samples):
+      code signals made OOF worse (AUC 0.88 -> 0.81-0.82, modern-low flagged at 75% caught 20% -> 30-40%);
+      no decision until the corpus is complete (~420 repos; REST limit, ~80 repos/hour).
 - [x] 4.1 Engine: Estimate = { chance/percent (the AI likelihood), basis, reasons (up to 3 up + 2 down,
       same-text lines merged), thin (one line under 30 commits), model, signals, measured }. Removed:
       verdict, VERDICT_LABEL/THRESHOLDS, share (AI-share range), hard reasons, kindAccuracy, CANT_TELL
