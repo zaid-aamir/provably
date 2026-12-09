@@ -26,6 +26,8 @@ export const CACHE_DIR = resolve('.cache/estimate');
 export const SCANS_DIR = join(CACHE_DIR, 'scans');
 export const CANDIDATES_FILE = join(CACHE_DIR, 'candidates.json');
 export const MODERN_FILE = join(CACHE_DIR, 'candidates-modern.json');
+/** Second round (December 2026, accuracy upgrade): more modern repos by language, more AI-signed repos. */
+export const MORE_FILE = join(CACHE_DIR, 'candidates-more.json');
 /** The 50-repo check (test only). Lives next to the repo, outside it. */
 export const RESEARCH_DIR = resolve('../research/state-of-ai-2026-12');
 
@@ -270,6 +272,102 @@ export function spreadOwners(list: Candidate[], perOwner: number): Candidate[] {
     });
 }
 
+
+/* ---------- second round: more modern repos (by language) and more AI-signed repos ---------- */
+
+const MORE_LANGUAGES = ['Go', 'Rust', 'Python', 'TypeScript', 'JavaScript', 'Java', 'C++', 'C#', 'PHP', 'Ruby', 'Kotlin', 'Swift', 'C', 'Dart', 'Scala', 'Elixir'];
+
+async function moreModernCandidates(t: string, excludeOwners: ReadonlySet<string>): Promise<Candidate[]> {
+  const out: Candidate[] = [];
+  const seen = new Set(excludeOwners);
+  for (const lang of MORE_LANGUAGES) {
+    for (const stars of ['200..3000', '30..200']) {
+      const q = `language:${JSON.stringify(lang)} stars:${stars} pushed:>2026-11-01 created:>2023-01-01 fork:false archived:false`;
+      let data: { search: { nodes: ModernNode[] } };
+      try {
+        data = await graphql(
+          t,
+          `query($q: String!) { search(query: $q, type: REPOSITORY, first: 40) {
+            nodes { ... on Repository { nameWithOwner stargazerCount isFork primaryLanguage { name } description
+              defaultBranchRef { target { ... on Commit { recent: history(since: "2025-06-01T00:00:00Z") { totalCount } } } } } } } }`,
+          { q },
+        );
+      } catch {
+        continue;
+      }
+      let taken = 0;
+      for (const n of data.search.nodes) {
+        if (taken >= 6) break;
+        if (!n.nameWithOwner || !n.primaryLanguage || n.isFork) continue;
+        if (NOT_SOFTWARE.test(n.nameWithOwner) || NOT_SOFTWARE.test(n.description ?? '')) continue;
+        const owner = (n.nameWithOwner.split('/')[0] ?? '').toLowerCase();
+        if (seen.has(owner)) continue;
+        const recent = n.defaultBranchRef?.target?.recent?.totalCount ?? 0;
+        if (recent < 40) continue;
+        seen.add(owner);
+        out.push({ nameWithOwner: n.nameWithOwner, group: 'modern', stars: n.stargazerCount ?? 0, commits: recent });
+        taken++;
+      }
+    }
+  }
+  return out;
+}
+
+const MORE_SIGNATURES = [
+  '"Co-Authored-By: Claude"',
+  '"Co-authored-by: Copilot"',
+  '"Generated with [Claude Code]"',
+  '"cursoragent@cursor.com"',
+  '"noreply@openai.com"',
+  '"devin-ai-integration"',
+  '"google-labs-jules"',
+];
+const MORE_WINDOWS = ['2025-08-01..2025-09-30', '2026-01-01..2026-02-28', '2026-05-01..2026-06-30', '2026-09-01..2026-10-31', '2026-11-01..2026-12-08'];
+
+async function moreAiCandidates(t: string, excludeOwners: ReadonlySet<string>): Promise<Candidate[]> {
+  const repos = new Map<string, number>();
+  for (const sig of MORE_SIGNATURES) {
+    for (const w of MORE_WINDOWS) {
+      const q = encodeURIComponent(`${sig} committer-date:${w}`);
+      const res = await fetch(`https://api.github.com/search/commits?q=${q}&per_page=100&sort=committer-date`, { headers: headers(t) });
+      await sleep(2500);
+      if (!res.ok) continue;
+      const json = (await res.json()) as { items?: Array<{ repository?: { full_name?: string; fork?: boolean } }> };
+      for (const item of json.items ?? []) {
+        const name = item.repository?.full_name;
+        if (!name || item.repository?.fork) continue;
+        if (excludeOwners.has((name.split('/')[0] ?? '').toLowerCase())) continue;
+        repos.set(name, (repos.get(name) ?? 0) + 1);
+      }
+    }
+  }
+  const names = [...repos.keys()];
+  const out: Candidate[] = [];
+  for (let i = 0; i < names.length; i += 40) {
+    const chunk = names.slice(i, i + 40);
+    const fields = chunk
+      .map((n, j) => {
+        const [owner, name] = n.split('/');
+        return `r${String(j)}: repository(owner: ${JSON.stringify(owner)}, name: ${JSON.stringify(name)}) { nameWithOwner stargazerCount isFork isPrivate defaultBranchRef { target { ... on Commit { history { totalCount } } } } }`;
+      })
+      .join('\n');
+    let data: Record<string, { nameWithOwner: string; stargazerCount: number; isFork: boolean; isPrivate: boolean; defaultBranchRef: { target?: { history?: { totalCount: number } } } | null } | null>;
+    try {
+      data = await graphql(t, `query { ${fields} }`);
+    } catch {
+      continue;
+    }
+    for (const r of Object.values(data)) {
+      if (!r || r.isFork || r.isPrivate) continue;
+      const commits = r.defaultBranchRef?.target?.history?.totalCount ?? null;
+      if (commits === null || commits < 30) continue;
+      out.push({ nameWithOwner: r.nameWithOwner, group: 'ai', stars: r.stargazerCount, commits });
+    }
+  }
+  const spread = spreadOwners(out, 1);
+  return [...spread.filter((c) => c.stars >= 3), ...spread.filter((c) => c.stars < 3)].slice(0, 120);
+}
+
 async function main(): Promise<void> {
   const t = token();
   mkdirSync(SCANS_DIR, { recursive: true });
@@ -294,6 +392,21 @@ async function main(): Promise<void> {
     const modern = await modernCandidates(t, exclude);
     writeFileSync(MODERN_FILE, JSON.stringify(modern, null, 1));
     candidates = [...candidates, ...modern];
+  }
+  if (process.argv.includes('--more')) {
+    if (existsSync(MORE_FILE)) {
+      candidates = [...candidates, ...(JSON.parse(readFileSync(MORE_FILE, 'utf8')) as Candidate[])];
+    } else {
+      const exclude = new Set(
+        [...candidates.map((c) => c.nameWithOwner), ...researchRepos()].map((n) => (n.split('/')[0] ?? '').toLowerCase()),
+      );
+      const modern = await moreModernCandidates(t, exclude);
+      for (const c of modern) exclude.add((c.nameWithOwner.split('/')[0] ?? '').toLowerCase());
+      const ai = await moreAiCandidates(t, exclude);
+      const more = [...modern, ...ai];
+      writeFileSync(MORE_FILE, JSON.stringify(more, null, 1));
+      candidates = [...candidates, ...more];
+    }
   }
   const count = (g: Candidate['group']) => String(candidates.filter((c) => c.group === g).length);
   console.log(`candidates: ${count('human')} human, ${count('ai')} ai, ${count('modern')} modern`);
