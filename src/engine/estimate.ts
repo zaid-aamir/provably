@@ -147,7 +147,8 @@ function authorKey(c: CommitNode): string {
   return (a?.user?.login ?? a?.email ?? a?.name ?? '?').toLowerCase();
 }
 
-function isWork(c: CommitNode | null | undefined): c is CommitNode {
+/** A commit that counts as work: not a merge, not from a bot account. */
+export function isWork(c: CommitNode | null | undefined): c is CommitNode {
   if (!c || c.parents.totalCount >= 2) return false;
   const name = c.author?.name ?? '';
   return !BOT_NAME.test(name);
