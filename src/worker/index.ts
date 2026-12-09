@@ -7,7 +7,8 @@
  *
  * CPU budget is 10 ms per request: fetch and splice GitHub bytes, never parse big JSON here.
  */
-import { analyze as engineAnalyze } from '../engine/index';
+import { analyze as engineAnalyze, decodeTextModel, type TextModel, type TextModelFile } from '../engine/index';
+import textModelFile from '../engine/text-model.json';
 import type { Report, ScanData } from '../engine/types';
 import { handleBadge } from './badge';
 import type { Env } from './env';
@@ -27,6 +28,16 @@ export interface WorkerDeps {
   limiters?: Limiters;
   /** The detection engine, for /badge (tests stub it). */
   analyze?: (scan: ScanData) => Report;
+}
+
+/** The text model, decoded on first use (badges only; reports are analysed in the browser). */
+let textModel: TextModel | null | undefined;
+function badgeAnalyze(scan: ScanData): Report {
+  if (textModel === undefined) {
+    const file = textModelFile as TextModelFile;
+    textModel = file.version > 0 ? decodeTextModel(file) : null;
+  }
+  return engineAnalyze(scan, { textModel });
 }
 
 /** Per-isolate fallback limiters (only used when the bindings are missing). */
@@ -52,7 +63,7 @@ export async function handleRequest(
   }
   if (pathname.startsWith('/badge/')) {
     if (!isRead) return errorResponse('method_not_allowed', 'Use GET.');
-    return handleBadge(request, env, ctx, { ...routeDeps, analyze: deps.analyze ?? engineAnalyze });
+    return handleBadge(request, env, ctx, { ...routeDeps, analyze: deps.analyze ?? badgeAnalyze });
   }
   if (pathname === '/api' || pathname.startsWith('/api/') || pathname === '/badge') {
     return errorResponse('unknown_route', 'There is nothing at this address.');

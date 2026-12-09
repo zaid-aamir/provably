@@ -15,5 +15,6 @@ export * from './counting';
 export * from './detectors';
 export * from './config-files';
 export * from './insights';
-export { analyze, TITLE_MAX_CHARS } from './analyze';
+export { analyze, TITLE_MAX_CHARS, type AnalyzeOptions } from './analyze';
 export * from './estimate';
+export * from './text-model';

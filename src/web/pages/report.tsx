@@ -6,6 +6,7 @@ import { ErrorState } from '../report/error-state';
 import type { FriendlyError } from '../report/errors';
 import { fetchScan, runAnalyze, type AnalyzeFn, type FetchLike } from '../report/load';
 import { LoadingScreen } from '../report/loading-screen';
+import { loadTextModel } from '../report/text-model';
 import { PageHead } from '../report/page-head';
 import { ReportView } from '../report/report-view';
 
@@ -35,7 +36,7 @@ const nextFrame = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
  * The root element says where it is: aria-busy while loading, and data-state
  * "loading" | "error" | "ready" for the stylesheet and the screenshot tool.
  */
-export function ReportPage({ repo, analyze = engineAnalyze, fetchImpl = defaultFetch, origin }: ReportPageProps) {
+export function ReportPage({ repo, analyze, fetchImpl = defaultFetch, origin }: ReportPageProps) {
   const [state, setState] = useState<State>({ phase: 'fetching' });
   const [attempt, setAttempt] = useState(0);
   const key = repoKey(repo);
@@ -44,6 +45,8 @@ export function ReportPage({ repo, analyze = engineAnalyze, fetchImpl = defaultF
     const controller = new AbortController();
     let cancelled = false;
     setState({ phase: 'fetching' });
+    // The text model downloads while the scan is fetched (only when the real engine is used).
+    const textModel = analyze ? Promise.resolve(null) : loadTextModel();
     void (async () => {
       try {
         const res = await fetchScan(repo, fetchImpl, controller.signal);
@@ -55,7 +58,10 @@ export function ReportPage({ repo, analyze = engineAnalyze, fetchImpl = defaultF
         setState({ phase: 'analysing' });
         await nextFrame();
         if (cancelled) return;
-        const out = runAnalyze(res.scan, analyze, repo);
+        const tm = await textModel;
+        if (cancelled) return;
+        const run: AnalyzeFn = analyze ?? ((scan) => engineAnalyze(scan, { textModel: tm }));
+        const out = runAnalyze(res.scan, run, repo);
         if (cancelled) return;
         setState(
           out.ok

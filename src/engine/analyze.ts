@@ -11,7 +11,8 @@ import { clip, detectCommit, detectPrAuthor, detectPrDescription, redactEmails, 
 import { commitUrl, prCommitUrl, prUrl, repoUrl } from './github-urls';
 import { buildNotes, buildPatterns, buildQuestions, buildSeries } from './insights';
 import { classifyMerge, type MergeStyle } from './merge-style';
-import { estimate } from './estimate';
+import { estimate, MODEL } from './estimate';
+import type { TextModel } from './text-model';
 import type { RepoRef } from './repo';
 import {
   DECLARED_TOOL,
@@ -61,7 +62,12 @@ const rebaseKey = (c: Pick<CommitNode, 'authoredDate' | 'message'>) => `${c.auth
 
 const isProof = (h: Hit) => h.tier === 'A' || h.tier === 'B';
 
-export function analyze(scan: ScanData): Report {
+export interface AnalyzeOptions {
+  /** The text model (src/engine/text-model.json, decoded). Without it the estimate has no text signal. */
+  textModel?: TextModel | null;
+}
+
+export function analyze(scan: ScanData, options: AnalyzeOptions = {}): Report {
   if (scan.schemaVersion !== SCAN_SCHEMA_VERSION) {
     throw new Error(`Unsupported scan schema version ${String(scan.schemaVersion)} (expected ${String(SCAN_SCHEMA_VERSION)})`);
   }
@@ -297,7 +303,7 @@ export function analyze(scan: ScanData): Report {
       pushedAt: repo.pushedAt,
     },
     headline: headlines,
-    estimate: estimate({ scan, report: { headline: headlines, repoEvidence, unverified: unverifiedItems, patterns } }),
+    estimate: estimate({ scan, report: { headline: headlines, repoEvidence, unverified: unverifiedItems, patterns } }, MODEL, options.textModel ?? null),
     evidence,
     repoEvidence,
     unverified: unverifiedItems,

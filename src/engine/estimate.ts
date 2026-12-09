@@ -19,8 +19,9 @@
  *     while the model's `lowProofCap` is on (LOW_PROOF).
  */
 import model from './estimate-model.json';
-import { cleanBody, detectText } from './detectors';
+import { cleanBody } from './detectors';
 import { AGENT_BRANCH, findBursts } from './insights';
+import { maskText, scoreText, STYLE_IDS, styleFeatures, stripSignatureLines, type TextModel, type StyleId } from './text-model';
 import type { CommitNode, Report, ScanData } from './types';
 
 /* ========================================================================================
@@ -94,6 +95,8 @@ export const FEATURE_IDS = [
   'bigCommits',
   'firstCommitSize',
   'singleDrop',
+  'textCommits',
+  'textPrs',
 ] as const;
 
 export type FeatureId = (typeof FEATURE_IDS)[number];
@@ -108,18 +111,73 @@ export interface Features {
   /** Non-bot merged PRs measured. */
   prCount: number;
   /** Extra numbers for the reason texts. */
-  extra: { bursts: number; medianPrChars: number; rootAdditions: number | null };
+  extra: {
+    bursts: number;
+    medianPrChars: number;
+    rootAdditions: number | null;
+    /** Style traits most common among the texts the text model flags, in plain words. */
+    textTraits: { commits: string[]; prs: string[] };
+  };
 }
 
 /** Lines that carry an AI signature, a declaration or a trailer are removed before measuring. */
-const TRAILER = /^\s*(co-authored-by|signed-off-by|reviewed-by|change-id)\s*:/i;
-const ROBOT = /\u{1F916}/u;
-
 export function withoutSignatures(text: string): string {
-  return text
-    .split(/\r?\n/)
-    .filter((line) => !TRAILER.test(line) && !ROBOT.test(line) && detectText(line).length === 0)
-    .join('\n');
+  return stripSignatureLines(text);
+}
+
+/* ---------- the text model's signals ---------- */
+
+/** Style traits that can be named in a reason, in plain words. */
+const TRAIT_WORDS: Partial<Record<StyleId, string>> = {
+  headers: 'headed sections',
+  bullets: 'bullet lists',
+  backticks: 'code names in backticks',
+  bold: 'bold labels',
+  emDash: 'em-dashes',
+  emoji: 'emoji',
+  thisPrOpener: '"This PR…" openers',
+  labelLines: '"Summary:"-style labels',
+};
+
+export interface TextSignals {
+  /** Mean text-model score of the commit messages / PR texts (null: none, or no model). */
+  commits: number | null;
+  prs: number | null;
+  /** Share of texts at or above the head's threshold. */
+  commitsFlagged: number | null;
+  prsFlagged: number | null;
+  traits: { commits: string[]; prs: string[] };
+}
+
+function headSignals(model: TextModel, kind: 'commit' | 'pr', texts: readonly string[]) {
+  if (texts.length === 0) return { mean: null, flagged: null, traits: [] as string[] };
+  let sum = 0;
+  let flagged = 0;
+  const traitCounts = new Array<number>(STYLE_IDS.length).fill(0);
+  for (const t of texts) {
+    const p = scoreText(model, kind, t);
+    sum += p;
+    if (p >= model[kind].threshold) {
+      flagged++;
+      styleFeatures(maskText(t, kind)).forEach((v, i) => {
+        if (v >= 1) traitCounts[i] = (traitCounts[i] ?? 0) + 1;
+      });
+    }
+  }
+  const traits = STYLE_IDS.map((id, i) => ({ id, n: traitCounts[i] ?? 0 }))
+    .filter((x) => TRAIT_WORDS[x.id] !== undefined && flagged >= 3 && x.n / flagged >= 0.4)
+    .sort((a, b) => b.n - a.n || (a.id < b.id ? -1 : 1))
+    .slice(0, 2)
+    .map((x) => TRAIT_WORDS[x.id] ?? '');
+  return { mean: sum / texts.length, flagged: flagged / texts.length, traits };
+}
+
+/** Text-model signals over commit messages and PR texts (title + description). Pure. */
+export function textSignals(model: TextModel | null | undefined, commitTexts: readonly string[], prTexts: readonly string[]): TextSignals {
+  if (!model) return { commits: null, prs: null, commitsFlagged: null, prsFlagged: null, traits: { commits: [], prs: [] } };
+  const c = headSignals(model, 'commit', commitTexts);
+  const p = headSignals(model, 'pr', prTexts);
+  return { commits: c.mean, prs: p.mean, commitsFlagged: c.flagged, prsFlagged: p.flagged, traits: { commits: c.traits, prs: p.traits } };
 }
 
 const BOT_NAME = /\[bot\]$|^(dependabot|renovate|github-actions)\b/i;
@@ -154,8 +212,11 @@ export function isWork(c: CommitNode | null | undefined): c is CommitNode {
   return !BOT_NAME.test(name);
 }
 
-/** Measure every signal. Pure; tolerates empty arrays and missing stats. */
-export function extractFeatures(scan: ScanData): Features {
+/**
+ * Measure every signal. Pure; tolerates empty arrays and missing stats. Without a text model the
+ * two text signals are null (not measured), so they move nothing.
+ */
+export function extractFeatures(scan: ScanData, textModel: TextModel | null = null): Features {
   const work = scan.commits.filter(isWork);
   const n = work.length;
   const messages = work.map((c) => withoutSignatures(c.message).trim());
@@ -230,6 +291,11 @@ export function extractFeatures(scan: ScanData): Features {
   const totalAdded = withStats.reduce((s, c) => s + (c.additions ?? 0), 0);
   const maxAdded = withStats.reduce((s, c) => Math.max(s, c.additions ?? 0), 0);
   const root = scan.rootCommit;
+  const text = textSignals(
+    textModel,
+    work.map((c) => c.message),
+    prs.map((p) => `${p.title}\n\n${p.body ?? ''}`),
+  );
 
   const values: FeatureValues = {
     quickSuccession: pairs > 0 ? quick / pairs : null,
@@ -250,12 +316,19 @@ export function extractFeatures(scan: ScanData): Features {
     bigCommits: statsComplete ? share(sizes.filter((s) => s >= 500).length, n) : null,
     firstCommitSize: root ? Math.log10(1 + root.additions) : null,
     singleDrop: statsComplete && !scan.limits.hit.commits && totalAdded >= 200 ? maxAdded / totalAdded : null,
+    textCommits: text.commits,
+    textPrs: text.prs,
   };
   return {
     values,
     commitCount: n,
     prCount: m,
-    extra: { bursts: burstCount, medianPrChars: Math.round(median(prChars)), rootAdditions: root ? root.additions : null },
+    extra: {
+      bursts: burstCount,
+      medianPrChars: Math.round(median(prChars)),
+      rootAdditions: root ? root.additions : null,
+      textTraits: text.traits,
+    },
   };
 }
 
@@ -285,12 +358,12 @@ export interface EstimateModel {
   lowProofCap: boolean;
 }
 
-export const MODEL: EstimateModel = model;
+export const MODEL: EstimateModel = model as EstimateModel;
 
 /** Fewer commits or PRs -> signals count for less (pulled towards the average repo). */
 export const SHRINK = { commits: 20, prs: 10 } as const;
 
-const PR_FEATURES: ReadonlySet<FeatureId> = new Set(['prTemplate', 'prBullets', 'prBodyLength']);
+const PR_FEATURES: ReadonlySet<FeatureId> = new Set(['prTemplate', 'prBullets', 'prBodyLength', 'textPrs']);
 
 /** Standardised, shrunk signal values: what the regression multiplies by its weights. */
 export function featureVector(f: Features, m: EstimateModel = MODEL): Record<FeatureId, number> {
@@ -299,8 +372,8 @@ export function featureVector(f: Features, m: EstimateModel = MODEL): Record<Fea
   const shrinkP = f.prCount / (f.prCount + SHRINK.prs);
   for (const id of FEATURE_IDS) {
     const v = f.values[id];
-    const w = m.features[id];
-    if (v === null || !Number.isFinite(v) || w.std <= 0) {
+    const w = m.features[id] as FeatureWeights | undefined;
+    if (v === null || v === undefined || !Number.isFinite(v) || !w || w.std <= 0) {
       out[id] = 0;
       continue;
     }
@@ -318,7 +391,7 @@ export function patternChance(f: Features, m: EstimateModel = MODEL): { chance: 
   const effects = {} as Record<FeatureId, number>;
   let logit = m.intercept;
   for (const id of FEATURE_IDS) {
-    effects[id] = m.features[id].weight * x[id];
+    effects[id] = ((m.features[id] as FeatureWeights | undefined)?.weight ?? 0) * x[id];
     logit += effects[id];
   }
   return { chance: sigmoid(logit), logit, effects };
@@ -427,6 +500,18 @@ function featureText(id: FeatureId, f: Features, high: boolean): string {
       return high ? `The first commit added ${String(f.extra.rootAdditions ?? 0)} lines at once` : 'The project started small';
     case 'singleDrop':
       return high ? `One commit brought ${pct(v)} of all added code` : 'Code was added gradually';
+    case 'textCommits': {
+      const t = f.extra.textTraits.commits;
+      return high
+        ? `Commit messages read like an AI agent's${t.length > 0 ? `: ${t.join(' and ')}` : ''}`
+        : "Commit messages read like a person's";
+    }
+    case 'textPrs': {
+      const t = f.extra.textTraits.prs;
+      return high
+        ? `Pull request descriptions read like an AI agent's${t.length > 0 ? `: ${t.join(' and ')}` : ''}`
+        : "Pull request descriptions read like a person's";
+    }
   }
 }
 
@@ -435,14 +520,42 @@ export interface EstimateInputs {
   report: Pick<Report, 'headline' | 'repoEvidence' | 'unverified' | 'patterns'>;
 }
 
-/** The estimate for a scan, given the proof analyze() already found. Pure. */
-export function estimate({ scan, report }: EstimateInputs, m: EstimateModel = MODEL): Estimate {
-  const f = extractFeatures(scan);
-  const p = patternChance(f, m);
+/** What the proof layer reads: the shares and counts the scan's proof gives. */
+export interface ProofSummary {
+  /** Declared (tier A/B) share of sampled commits and of merged PRs. */
+  commitsShare: number;
+  prsShare: number;
+  /** AI config files found (paths or tool names, for the reason text). */
+  configFiles: string[];
+  /** Tier C (unverified agent) items. */
+  unverified: number;
+  /** Merged PRs from agent-named branches: share and count. */
+  branchShare: number;
+  branchCount: number;
+}
 
+export function proofSummary(scan: ScanData, report: EstimateInputs['report']): ProofSummary {
   const shareOf = (h: Report['headline']['commits']) => (h.sampleSize > 0 ? h.declared / h.sampleSize : 0);
-  const commitsShare = shareOf(report.headline.commits);
-  const prsShare = shareOf(report.headline.prs);
+  const branches = agentBranchShare(scan);
+  return {
+    commitsShare: shareOf(report.headline.commits),
+    prsShare: shareOf(report.headline.prs),
+    configFiles: report.repoEvidence.map((e) => (e.subject.type === 'file' ? e.subject.path : e.tool)),
+    unverified: report.unverified.length,
+    branchShare: branches.share,
+    branchCount: branches.count,
+  };
+}
+
+/** The estimate for a scan, given the proof analyze() already found. Pure. */
+export function estimate({ scan, report }: EstimateInputs, m: EstimateModel = MODEL, textModel: TextModel | null = null): Estimate {
+  return estimateFromParts(extractFeatures(scan, textModel), proofSummary(scan, report), m);
+}
+
+/** The estimate from measured signals and the proof summary (training uses this directly). Pure. */
+export function estimateFromParts(f: Features, proof: ProofSummary, m: EstimateModel = MODEL): Estimate {
+  const p = patternChance(f, m);
+  const { commitsShare, prsShare } = proof;
   const declared = Math.max(commitsShare, prsShare);
   const declaredOn = prsShare > commitsShare ? 'merged pull requests' : 'commits';
 
@@ -459,8 +572,8 @@ export function estimate({ scan, report }: EstimateInputs, m: EstimateModel = MO
     });
     logit += effect;
   }
-  if (report.repoEvidence.length > 0) {
-    const names = report.repoEvidence.map((e) => (e.subject.type === 'file' ? e.subject.path : e.tool));
+  if (proof.configFiles.length > 0) {
+    const names = proof.configFiles;
     const shown = names.slice(0, 2).join(' and ');
     reasons.push({
       id: 'config-files',
@@ -470,11 +583,11 @@ export function estimate({ scan, report }: EstimateInputs, m: EstimateModel = MO
     });
     logit += EVIDENCE_WEIGHTS.configFiles;
   }
-  if (report.unverified.length > 0) {
+  if (proof.unverified > 0) {
     reasons.push({ id: 'unverified-agents', text: 'A coding agent appears in the history', direction: 'up', effect: EVIDENCE_WEIGHTS.unverifiedAgents });
     logit += EVIDENCE_WEIGHTS.unverifiedAgents;
   }
-  const branches = agentBranchShare(scan);
+  const branches = { share: proof.branchShare, count: proof.branchCount };
   if (branches.count >= 2 && branches.share >= EVIDENCE_WEIGHTS.agentBranchesMinShare) {
     const effect = Math.min(EVIDENCE_WEIGHTS.agentBranchesMax, EVIDENCE_WEIGHTS.agentBranchesPerShare * branches.share);
     reasons.push({
@@ -489,7 +602,7 @@ export function estimate({ scan, report }: EstimateInputs, m: EstimateModel = MO
   for (const id of FEATURE_IDS) {
     const effect = p.effects[id];
     if (Math.abs(effect) < 0.05 || f.values[id] === null) continue;
-    const high = (f.values[id] ?? 0) >= m.features[id].mean;
+    const high = (f.values[id] ?? 0) >= ((m.features[id] as FeatureWeights | undefined)?.mean ?? 0);
     reasons.push({ id, text: featureText(id, f, high), direction: effect > 0 ? 'up' : 'down', effect });
   }
 

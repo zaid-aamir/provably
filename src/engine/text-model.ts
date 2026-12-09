@@ -124,10 +124,49 @@ function fnvString(seed: number, s: string): number {
   return h >>> 0;
 }
 
-/** Lower case, digits -> 0, runs of spaces/tabs -> one space; cut to the kind's limit. */
-export function normaliseText(masked: string, kind: TextKind): string {
-  return masked
-    .slice(0, MAX_TEXT_CHARS[kind])
+/**
+ * Common words the model may read as words. Every other word becomes its SHAPE (§w short word,
+ * §l long word, §c Capitalised, §k camelCase, §s snake_case, §a ALLCAPS), so the model learns
+ * how a text is written, not what the project is about (topics differ between any two repos
+ * and would not carry over to a repo it has never seen).
+ */
+const COMMON_WORDS = new Set(
+  (
+    'a about above across add added adding adds after again against all allow allows also always an and any are as at ' +
+    'avoid back be because been before being below better between both breaking bug bugs build bump but by call calls can ' +
+    'case cases change changed changes changing check checks clean cleanup code comment comments config could create ' +
+    'created creates current default dependency dependencies deprecated description details do docs does done down during ' +
+    'each edge enable enabled enhance enhanced enhancement enhancements ensure ensures ensuring error errors example existing ' +
+    'extract feat feature features file files first fix fixed fixes fixing for from full function functionality further ' +
+    'get handle handling has have help here how however i if implement implementation implemented improve improved improvement ' +
+    'improvements in include includes including initial instead into is issue issues it its just key leverage logic make ' +
+    'makes merge message missing more move moved multiple must need needed new no not now of on once one only or other our ' +
+    'out over overview pass per pr properly provide provides pull refactor refactored related release remove removed removes ' +
+    'rename renamed replace request required resolve resolves robust run same see seamless separate set should simplify since ' +
+    'so some streamline summary support supported test tested testing tests than that the their them then there these they ' +
+    'this those through to too type unit unused up update updated updates updating use used uses using validation verify ' +
+    'version via was we were what when where which while will with without work works would wip you your comprehensive ' +
+    'additionally ensures properly correctly behavior behaviour logic tweak typo minor small quick try maybe still revert ' +
+    'readme lint format formatting style perf ci chore fixup todo nit cleanup misc stuff thing things ok okay yes'
+  ).split(' '),
+);
+
+function wordShape(w: string): string {
+  if (COMMON_WORDS.has(w.toLowerCase())) return w.toLowerCase();
+  if (w.includes('_')) return '§s';
+  if (/[a-z][A-Z]/.test(w)) return '§k';
+  if (w.length >= 2 && w === w.toUpperCase() && /[A-Z]/.test(w)) return '§a';
+  if (/^[A-Z]/.test(w)) return '§c';
+  return w.length <= 4 ? '§w' : '§l';
+}
+
+/**
+ * Cut to the kind's limit; with `abstract`, uncommon words become their shape (see COMMON_WORDS);
+ * then lower case, digits -> 0, runs of spaces/tabs -> one space.
+ */
+export function normaliseText(masked: string, kind: TextKind, abstract = false): string {
+  const cut = masked.slice(0, MAX_TEXT_CHARS[kind]);
+  return (abstract ? cut.replace(/[A-Za-z][A-Za-z0-9_]*/g, wordShape) : cut)
     .toLowerCase()
     .replace(/\d/g, '0')
     .replace(/[ \t]+/g, ' ');
@@ -171,9 +210,9 @@ export interface TextVector {
   style: number[];
 }
 
-export function textVector(raw: string, kind: TextKind, bits: number): TextVector {
+export function textVector(raw: string, kind: TextKind, bits: number, abstract = false): TextVector {
   const masked = maskText(raw, kind);
-  const indices = hashedNgrams(normaliseText(masked, kind), bits);
+  const indices = hashedNgrams(normaliseText(masked, kind, abstract), bits);
   return { indices, value: indices.length > 0 ? 1 / Math.sqrt(indices.length) : 0, style: styleFeatures(masked) };
 }
 
@@ -195,6 +234,8 @@ export interface TextHeadFile {
 export interface TextModelFile {
   version: number;
   bits: number;
+  /** Uncommon words replaced by their shape before hashing (see normaliseText). */
+  abstract?: boolean;
   commit: TextHeadFile;
   pr: TextHeadFile;
   /** Measured on held-out repos: share of agent texts flagged (tpr) and of human texts (fpr). */
@@ -211,6 +252,7 @@ export interface TextHead {
 export interface TextModel {
   version: number;
   bits: number;
+  abstract: boolean;
   commit: TextHead;
   pr: TextHead;
   rates: Record<TextKind, { tpr: number; fpr: number }>;
@@ -265,6 +307,7 @@ export function decodeTextModel(file: TextModelFile): TextModel {
   return {
     version: file.version,
     bits: file.bits,
+    abstract: file.abstract === true,
     commit: decodeHead(file.commit, file.bits),
     pr: decodeHead(file.pr, file.bits),
     rates: file.rates,
@@ -283,5 +326,5 @@ const sigmoid = (x: number) => 1 / (1 + Math.exp(-x));
 
 /** Chance (0..1) that an agent wrote this text, judged on its writing alone (proof masked). */
 export function scoreText(model: TextModel, kind: TextKind, raw: string): number {
-  return sigmoid(headLogit(model[kind], textVector(raw, kind, model.bits)));
+  return sigmoid(headLogit(model[kind], textVector(raw, kind, model.bits, model.abstract)));
 }
