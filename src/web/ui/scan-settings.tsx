@@ -4,6 +4,7 @@
  * <details> element, so it opens with the keyboard and screen readers with no extra code.
  * Styles: ".scan-settings" in styles/home.css.
  */
+import { codeCheckAvailable } from '../../engine/estimate';
 import { SCAN_DEPTHS, type ScanDepth } from '../../engine/types';
 import type { ScanSettings } from '../scan-settings';
 import { Icon } from './icons';
@@ -19,7 +20,7 @@ const DEPTHS: readonly ScanDepth[] = ['standard', 'deep', 'max'];
 /** "Deep scan + code check" for the summary line. */
 export function settingsSummary(s: ScanSettings): string {
   const name = `${SCAN_DEPTHS[s.depth].label} scan`;
-  return s.code ? `${name} + code check` : name;
+  return s.code && codeCheckAvailable() ? `${name} + code check` : name;
 }
 
 export interface ScanSettingsControlProps {
@@ -56,6 +57,7 @@ export function ScanSettingsControl({ value, onChange, idBase }: ScanSettingsCon
             </label>
           ))}
         </fieldset>
+        {codeCheckAvailable() && (
         <label class="scan-settings__option scan-settings__option--check" for={`${idBase}-code`}>
           <input type="checkbox" id={`${idBase}-code`} checked={value.code} onChange={(e) => onChange({ ...value, code: e.currentTarget.checked })} />
           <span class="scan-settings__text">
@@ -66,6 +68,7 @@ export function ScanSettingsControl({ value, onChange, idBase }: ScanSettingsCon
             </span>
           </span>
         </label>
+        )}
         <p class="scan-settings__note">Deeper scans count as several scans toward your limit. Your choice is remembered on this device.</p>
       </div>
     </details>

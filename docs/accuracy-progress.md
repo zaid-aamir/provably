@@ -46,7 +46,25 @@ The new proof patterns relabelled some repos, so the test set changed (60 / 62 /
 scores 77% and old signals 77%. Part 2 signals were kept by the out-of-fold rule (training repos: 75% -> 76%),
 not by test results. "Can't tell": 2 of 217 test repos, 0 of the 50-repo check. Guard rails all pass.
 
-**Next: part 3, step 3.1** (scan depth settings: Standard / Deep / Max, paged scanning in the Worker).
+## Part 3: "Scan settings" (deeper scans and the code check)
+
+- [x] 3.1 Worker: /api/scan/more history parts (computed commit cursors, chained PR cursor, <= 27 calls),
+      /api/code diffs (plain text, never parsed), KV per HEAD sha, per-visitor deep limit, token_low reserve.
+- [x] 3.2 Engine: code-style.ts (12 sampled diffs, tests/lockfiles/generated/vendored skipped, recent vs own
+      older code); scripts/estimate/code-sample.ts for the tuning repos (721 repos, 427 with >= 6 samples).
+- [x] 3.3 Website: Scan settings control (home + report), localStorage + ?depth=&code=, progress text,
+      depth line on the verdict card, early-stop line.
+- [x] 3.4 Code check evaluated: +0.5 point out of fold, 0 on held-out test (76% both) -> shipped OFF (CODE=0);
+      the setting hides itself while the model gives code signals no weight.
+- [x] 3.5 Depth check on 5 repos (scripts/estimate/depth-check.ts, exact points via /rate_limit): Standard ~11 s /
+      8 points, Deep ~32 s / 24, Max ~61 s / 43, Deep + code ~34 s / 22 + 12 REST.
+
+**Part 3 result: balanced accuracy 76% (target 70%).** Same as part 2: deeper scans and the code check do not
+change the held-out number (it is measured on standard scans). Deeper scans can change verdicts: react goes from
+Likely AI-built (79%) at Standard to No clear signs of AI (39%) at Deep, because older pre-AI history dilutes
+the share and the model was trained on 500-commit scans.
+
+**Next: the final check round** (typecheck, tests, build; fix; re-run once; push to origin/main).
 
 ## Decisions
 

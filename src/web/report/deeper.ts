@@ -7,7 +7,7 @@
  */
 import { diffMetrics, pickCodeSamples, splitDiffs } from '../../engine/code-style';
 import { mergePart, partReadsPrs } from '../../engine/depth';
-import { isWork } from '../../engine/estimate';
+import { codeCheckAvailable, isWork } from '../../engine/estimate';
 import { CODE_CAPS, MORE_PARAMS, NO_PRS, SCAN_DEPTHS, type CodeSample, type ScanData, type ScanDepthInfo, type ScanPart } from '../../engine/types';
 import type { ScanSettings } from '../scan-settings';
 import type { FetchLike } from './load';
@@ -40,7 +40,8 @@ export async function deepen(
   signal: AbortSignal,
   onProgress: (p: DeeperProgress) => void,
 ): Promise<ScanData> {
-  if (settings.depth === 'standard' && !settings.code) return scan;
+  const code = settings.code && codeCheckAvailable();
+  if (settings.depth === 'standard' && !code) return scan;
   const depth = settings.depth;
   const want = SCAN_DEPTHS[depth].parts;
   const info: ScanDepthInfo = { name: depth, partsWanted: want, partsDone: 1, stopped: null, points: null };
@@ -92,7 +93,7 @@ export async function deepen(
   }
 
   let codeSamples: CodeSample[] | null = null;
-  if (settings.code && head) {
+  if (code && head) {
     onProgress({ kind: 'code' });
     const picks = pickCodeSamples(
       s.commits.filter(isWork).map((c) => ({ sha: c.sha, date: c.authoredDate })),

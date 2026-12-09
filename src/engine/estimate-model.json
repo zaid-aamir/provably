@@ -126,6 +126,31 @@
       "mean": 0.4213,
       "std": 0.3835,
       "weight": 0.5636
+    },
+    "codeComments": {
+      "mean": 0.1239,
+      "std": 1.0606,
+      "weight": 0
+    },
+    "codeLineLength": {
+      "mean": 0.0865,
+      "std": 0.2868,
+      "weight": 0
+    },
+    "codeConditionals": {
+      "mean": 0.0287,
+      "std": 0.7883,
+      "weight": 0
+    },
+    "codeBroadCatch": {
+      "mean": 0.0538,
+      "std": 0.7718,
+      "weight": 0
+    },
+    "codeIdentLength": {
+      "mean": 0.0201,
+      "std": 0.2573,
+      "weight": 0
     }
   },
   "accuracy": 0.76,

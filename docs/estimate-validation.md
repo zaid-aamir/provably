@@ -19,10 +19,16 @@ repo is AI-heavy. The pre-2021 group (old-human) is reported but does not count.
 | Model | old-human | modern-low | mixed | ai-heavy | Balanced |
 |---|---|---|---|---|---|
 | As published before (Dec 2026 doc: its own test set) | 100% | 75% | 50% | 56% | 60% |
-| Published model, on this test set | 100% | 97% | 92% | 38% | 75% |
+| Published model, on this test set | 100% | 95% | 92% | 40% | 76% |
 | Before: old signals, retrained the same way | 100% | 93% | 85% | 53% | **77%** |
 | Part 1: old signals + text model | 100% | 95% | 85% | 50% | **77%** |
 | After: part 1 + change vs own past + AI share | 100% | 95% | 85% | 48% | **76%** |
+
+| Without the code check (part 2 model, retrained) | 100% | 95% | 85% | 48% | **76%** |
+| With the code check signals (130 of 217 test repos measured) | 100% | 95% | 85% | 49% | **76%** |
+| Published model, code check off (the site default): same as After | 100% | 95% | 85% | 48% | **76%** |
+
+Code check: switched OFF (CODE=0). Out of fold it scored 76% (modern-low 93%, mixed 82%, ai-heavy 53%) without and 76% (modern-low 94%, mixed 82%, ai-heavy 53%) with (+0.5 point), and on the held-out test repos 76% both with and without, so it does not help held-out accuracy (part 3 brief: keep it only if it does). The setting is hidden on the site while the model gives its signals no weight; the code stays for a later try with more data.
 
 Out of fold on the training repos (used to decide what to keep): old signals 73% (modern-low 93%, mixed 83%, ai-heavy 43%);
 + text 75% (modern-low 95%, mixed 83%, ai-heavy 48%); + part 2 76% (modern-low 93%, mixed 82%, ai-heavy 53%).
@@ -263,6 +269,11 @@ replaced it. Disclosures that AI helped, without saying how much (a ticked "AI t
 | bigCommits | 0.000 | 0.231 | 0.174 |
 | firstCommitSize | 0.000 | 2.955 | 1.368 |
 | shiftText | 0.000 | 0.034 | 0.203 |
+| codeComments | 0.000 | 0.124 | 1.061 |
+| codeLineLength | 0.000 | 0.086 | 0.287 |
+| codeConditionals | 0.000 | 0.029 | 0.788 |
+| codeBroadCatch | 0.000 | 0.054 | 0.772 |
+| codeIdentLength | 0.000 | 0.020 | 0.257 |
 
 Intercept: -1.069
 

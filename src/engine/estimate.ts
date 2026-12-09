@@ -149,6 +149,14 @@ export const FEATURE_IDS = [
 /** The code check's signals (null unless the visitor switched the code check on). */
 export const CODE_FEATURES: readonly FeatureId[] = ['codeComments', 'codeLineLength', 'codeConditionals', 'codeBroadCatch', 'codeIdentLength'];
 
+/**
+ * The code check is offered only when the shipped model uses its signals. December 2026: it did
+ * not help on held-out repos (76% with and without), so it ships switched off (train.ts CODE=0).
+ */
+export function codeCheckAvailable(m: EstimateModel = MODEL): boolean {
+  return CODE_FEATURES.some((id) => ((m.features[id] as FeatureWeights | undefined)?.weight ?? 0) !== 0);
+}
+
 export type FeatureId = (typeof FEATURE_IDS)[number];
 
 /** Raw signal values (null = not measurable for this repo, e.g. no PRs or no size stats). */

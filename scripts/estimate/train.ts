@@ -938,7 +938,7 @@ ${groupRow('Without the code check (part 2 model, retrained)', gBase, balancedOf
 ${groupRow(`With the code check signals (${String(testWithCode)} of ${String(testText.length)} test repos measured)`, gCodeOn, balancedOf(gCodeOn))}
 ${groupRow(`Published model, code check off (the site default)${useCode ? '' : ': same as After'}`, gAfterNoCode, balancedOf(gAfterNoCode))}
 
-Code check: kept ${useCode ? 'ON' : 'OFF'} by the out-of-fold rule (training repos: ${fmt(oofBase)} without, ${fmt(oofCode)} with).
+Code check: ${useCode ? 'ON' : 'OFF'} (${process.env.CODE === '0' ? 'switched off with CODE=0: it must help held-out accuracy to be kept' : process.env.CODE === '1' ? 'switched on with CODE=1' : 'out-of-fold rule'}) (training repos: ${fmt(oofBase)} without, ${fmt(oofCode)} with).
 
 Out of fold on the training repos (used to decide what to keep): old signals ${fmt(oofOld)};
 + text ${fmt(oofPart1)}; + part 2 ${fmt(oofNew)}.
@@ -1087,7 +1087,7 @@ ${[...test.map((r) => repoLine(afterScores.find((x) => x.r.name === r.name) ?? n
 `;
   // Keep the scan depth check (scripts/estimate/depth-check.ts writes it between these markers).
   const old = existsSync('docs/estimate-validation.md') ? readFileSync('docs/estimate-validation.md', 'utf8') : '';
-  const kept = /<!-- depth-check:start -->[sS]*<!-- depth-check:end -->/.exec(old)?.[0];
+  const kept = /<!-- depth-check:start -->[\s\S]*<!-- depth-check:end -->/.exec(old)?.[0];
   writeFileSync('docs/estimate-validation.md', kept ? `${doc.trimEnd()}
 
 ${kept}
