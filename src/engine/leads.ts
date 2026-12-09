@@ -50,11 +50,21 @@ const STYLE_WORDS: Partial<Record<StyleId, string>> = {
 };
 
 /** "Message reads like an AI agent's: headed sections, bullet list" (the two strongest present traits). */
-export function leadReason(model: TextModel, kind: TextKind, raw: string): string {
+/** A trait on at least this share of a repo's own texts is its house style, so it is not named as a reason. */
+export const HOUSE_STYLE_SHARE = 0.5;
+
+/** Traits that are this repo's house style (on HOUSE_STYLE_SHARE or more of the texts). */
+export function houseStyle(kind: TextKind, texts: readonly string[]): Set<StyleId> {
+  const counts = new Array<number>(STYLE_IDS.length).fill(0);
+  for (const t of texts) styleFeatures(maskText(t, kind)).forEach((v, i) => (counts[i] = (counts[i] ?? 0) + (v >= 1 ? 1 : 0)));
+  return new Set(STYLE_IDS.filter((_, i) => texts.length >= 10 && (counts[i] ?? 0) / texts.length >= HOUSE_STYLE_SHARE));
+}
+
+export function leadReason(model: TextModel, kind: TextKind, raw: string, house: ReadonlySet<StyleId> = new Set()): string {
   const style = styleFeatures(maskText(raw, kind));
   const weights = model[kind].style;
   const named = STYLE_IDS.map((id, i) => ({ id, push: (style[i] ?? 0) * (weights[i] ?? 0) }))
-    .filter((x) => x.push > 0 && STYLE_WORDS[x.id] !== undefined)
+    .filter((x) => x.push > 0 && STYLE_WORDS[x.id] !== undefined && !house.has(x.id))
     .sort((a, b) => b.push - a.push || (a.id < b.id ? -1 : 1))
     .slice(0, 2)
     .map((x) => STYLE_WORDS[x.id] ?? '');
@@ -88,6 +98,9 @@ export function whereToLook(
   const signedCommits = new Set(evidence.map((e) => e.counts.commit).filter((x): x is string => x !== null));
   const signedPrs = new Set(evidence.map((e) => e.counts.pr).filter((x): x is number => x !== null));
 
+  const commitHouse = houseStyle('commit', scored.map((c) => c.message));
+  const prTexts = scan.prs.filter((p) => p !== null && p.author?.__typename !== 'Bot').map((p) => `${p.title}\n\n${p.body ?? ''}`);
+  const prHouse = houseStyle('pr', prTexts);
   const commitLeads: Lead[] = [];
   for (const c of scored) {
     if (signedCommits.has(c.sha) || c.score < model.commit.threshold) continue;
@@ -98,7 +111,7 @@ export function whereToLook(
       url: commitUrl(ref, c.sha),
       date: c.date,
       score: c.score,
-      why: leadReason(model, 'commit', c.message),
+      why: leadReason(model, 'commit', c.message, commitHouse),
     });
   }
   // Code check (Deep/Max): commits whose sampled code has placeholder comments are leads too.
@@ -138,7 +151,7 @@ export function whereToLook(
       url: prUrl(ref, p.number),
       date: p.mergedAt,
       score,
-      why: leadReason(model, 'pr', text),
+      why: leadReason(model, 'pr', text, prHouse),
     });
   }
   const top = (xs: Lead[]) => xs.sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : 1)).slice(0, LEADS_MAX);
