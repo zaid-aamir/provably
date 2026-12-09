@@ -828,7 +828,7 @@ export async function scanWithMeta(session: ScanSession, meta: Meta): Promise<Sc
       warnings: [...warnings],
     };
     const body =
-      buildHead(meta) +
+      head +
       `"commits":[${join(commitPages.map((p) => p.content))}],` +
       `"rootCommit":${root ?? 'null'},` +
       `"prs":[${join(keptPrPages.map((p) => p.content))}],` +
