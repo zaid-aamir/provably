@@ -42,6 +42,8 @@ export interface TextItem {
   /** Where it came from: an owner name, or "aidev:<owner>". */
   owner: string;
   weight: number;
+  /** Multiplies the class-balanced weight (PU experiment: an "unknown" item split between labels). */
+  scale?: number;
 }
 
 /* ---------- the "before" baseline: the old message signals, per text ---------- */
@@ -149,6 +151,7 @@ export function balance(items: TextItem[]): void {
   for (const i of neg) i.weight = half / Math.max(1, neg.length);
   for (const i of own) i.weight = (half * (1 - aidevShare)) / Math.max(1, own.length);
   for (const i of aidev) i.weight = (half * aidevShare) / Math.max(1, aidev.length);
+  for (const i of items) if (i.scale !== undefined) i.weight *= i.scale;
 }
 
 export function denseOf(it: TextItem, opts: FitOptions): number[] {

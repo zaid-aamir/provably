@@ -23,6 +23,7 @@ import { AGENT_BRANCH, findBursts } from './insights';
 import { maskText, scoreText, STYLE_IDS, styleFeatures, stripSignatureLines, type TextModel, type StyleId } from './text-model';
 import { changeSignals, shareEstimate, type ChangeSignals, type LightCommit, type ShareEstimate } from './change';
 import { codeStyleValues } from './code-style';
+import { DIST_IDS, scoreDistribution, type ScoreDistribution } from './score-dist';
 import { adoptionDate } from './config-files';
 import { evidenceByItem } from './counting';
 import type { CommitNode, Report, ScanData } from './types';
@@ -215,6 +216,8 @@ export interface TextInputs {
   commits: ReadonlyArray<{ text: string; date: string; author: string; lines: number | null }>;
   /** PR texts (title + description), bot PRs left out. */
   prs: readonly string[];
+  /** Each PR's merge date (same order as prs), for the score trend; missing = undated. */
+  prDates?: readonly string[];
   /** When the first AI config file was added (ISO), or null. */
   adoption: string | null;
   /** Date of the first commit (the root commit, else the oldest sampled one), or null. */
@@ -224,7 +227,7 @@ export interface TextInputs {
 }
 
 export interface TextDerived {
-  values: Pick<FeatureValues, 'textCommits' | 'textPrs' | 'shiftText' | 'shiftLength' | 'shiftPace' | 'adoptionShift' | 'aiShare'>;
+  values: Pick<FeatureValues, 'textCommits' | 'textPrs' | 'shiftText' | 'shiftLength' | 'shiftPace' | 'adoptionShift' | 'aiShare' | keyof ScoreDistribution>;
   traits: { commits: string[]; prs: string[] };
   share: ShareEstimate | null;
   change: ChangeSignals | null;
@@ -238,8 +241,9 @@ export function textDerived(model: TextModel | null | undefined, input: TextInpu
     input.prs,
   );
   if (!model) {
+    const noDist = Object.fromEntries(DIST_IDS.map((id) => [id, null])) as Record<keyof ScoreDistribution, null>;
     return {
-      values: { textCommits: null, textPrs: null, shiftText: null, shiftLength: null, shiftPace: null, adoptionShift: null, aiShare: null },
+      values: { textCommits: null, textPrs: null, shiftText: null, shiftLength: null, shiftPace: null, adoptionShift: null, aiShare: null, ...noDist },
       traits: t.traits,
       share: null,
       change: null,
@@ -269,6 +273,10 @@ export function textDerived(model: TextModel | null | undefined, input: TextInpu
       shiftPace: change.shiftPace,
       adoptionShift: change.adoptionShift,
       aiShare: share ? share.value : null,
+      ...scoreDistribution(
+        light.map((c) => ({ score: c.score, author: c.author, date: c.date })),
+        t.prScores.map((score, i) => ({ score, date: input.prDates?.[i] ?? '' })),
+      ),
     },
     traits: t.traits,
     share,
@@ -410,6 +418,7 @@ export function extractFeatures(scan: ScanData, textModel: TextModel | null = nu
       lines: typeof c.additions === 'number' && typeof c.deletions === 'number' ? c.additions + c.deletions : null,
     })),
     prs: prs.map((p) => `${p.title}\n\n${p.body ?? ''}`),
+    prDates: prs.map((p) => p.mergedAt),
     adoption,
     firstDate,
     seed: seedOf(scan.repo.nameWithOwner),
@@ -466,7 +475,7 @@ export function extractFeatures(scan: ScanData, textModel: TextModel | null = nu
 /** Fewer commits or PRs -> signals count for less (pulled towards the average repo). */
 export const SHRINK = { commits: 20, prs: 10 } as const;
 
-const PR_FEATURES: ReadonlySet<FeatureId> = new Set(['prTemplate', 'prBullets', 'prBodyLength', 'textPrs']);
+const PR_FEATURES: ReadonlySet<FeatureId> = new Set(['prTemplate', 'prBullets', 'prBodyLength', 'textPrs', 'pMedian', 'pP75', 'pLogit', 'pOver50', 'pOver70', 'pOver85', 'pTrend']);
 
 /** Standardised, shrunk signal values: what the regression multiplies by its weights. */
 export function featureVector(f: Features, m: EstimateModel = MODEL): Record<FeatureId, number> {
@@ -488,16 +497,32 @@ export function featureVector(f: Features, m: EstimateModel = MODEL): Record<Fea
 
 const sigmoid = (x: number) => 1 / (1 + Math.exp(-x));
 
-/** The pattern model's chance (0..1) and each signal's push on the log-odds scale. */
-export function patternChance(f: Features, m: EstimateModel = MODEL): { chance: number; logit: number; effects: Record<FeatureId, number> } {
+/** The model's calibrated log-odds for a raw regression output (see EstimateModel.calibration). */
+export function calibrate(raw: number, m: EstimateModel = MODEL): number {
+  const c = m.calibration;
+  if (!c) return raw;
+  return (raw < c.t ? c.lo : c.hi) * (raw - c.t);
+}
+
+/**
+ * The pattern model's chance (0..1, calibrated) and each signal's push on the calibrated log-odds
+ * scale (pushes are scaled by the calibration slope on the repo's side, for the reasons).
+ */
+export function patternChance(f: Features, m: EstimateModel = MODEL): { chance: number; logit: number; raw: number; effects: Record<FeatureId, number> } {
   const x = featureVector(f, m);
   const effects = {} as Record<FeatureId, number>;
-  let logit = m.intercept;
+  let raw = m.intercept;
   for (const id of FEATURE_IDS) {
     effects[id] = ((m.features[id] as FeatureWeights | undefined)?.weight ?? 0) * x[id];
-    logit += effects[id];
+    raw += effects[id];
   }
-  return { chance: sigmoid(logit), logit, effects };
+  const logit = calibrate(raw, m);
+  const c = m.calibration;
+  if (c) {
+    const slope = raw < c.t ? c.lo : c.hi;
+    for (const id of FEATURE_IDS) effects[id] *= slope;
+  }
+  return { chance: sigmoid(logit), logit, raw, effects };
 }
 
 /* ========================================================================================
@@ -626,6 +651,31 @@ function featureText(id: FeatureId, f: Features, high: boolean): string {
         ? `About ${pct(sh?.value ?? v)} of the work reads like an AI agent's (range ${pct(sh?.low ?? v)}–${pct(sh?.high ?? v)})`
         : `Little of the work reads like an AI agent's (about ${pct(sh?.value ?? v)})`;
     }
+    case 'cMedian':
+    case 'cP75':
+    case 'cP90':
+    case 'cLogit':
+      return high ? "Many commit messages read like an AI agent's" : "Most commit messages read like a person's";
+    case 'cOver50':
+    case 'cOver70':
+    case 'cOver85':
+      return high ? `${pct(v)} of commit messages read strongly like an AI agent's` : "Few commit messages read strongly like an AI agent's";
+    case 'cTopAuthor':
+      return high ? "At least one regular author's commit messages read like an AI agent's" : "No regular author's commit messages read like an AI agent's";
+    case 'cAgentAuthors':
+      return high ? `${pct(v)} of commits come from authors whose messages read like an AI agent's` : "Few commits come from authors whose messages read like an AI agent's";
+    case 'cTrend':
+      return high ? "Recent commit messages read more like an AI agent's than older ones" : "Recent commit messages read no more like an AI agent's than older ones";
+    case 'pMedian':
+    case 'pP75':
+    case 'pLogit':
+      return high ? "Many pull request descriptions read like an AI agent's" : "Most pull request descriptions read like a person's";
+    case 'pOver50':
+    case 'pOver70':
+    case 'pOver85':
+      return high ? `${pct(v)} of pull request descriptions read strongly like an AI agent's` : "Few pull request descriptions read strongly like an AI agent's";
+    case 'pTrend':
+      return high ? "Recent pull request descriptions read more like an AI agent's than older ones" : "Recent pull request descriptions read no more like an AI agent's than older ones";
     case 'textPrs': {
       const t = f.extra.textTraits.prs;
       return high

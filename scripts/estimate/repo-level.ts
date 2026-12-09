@@ -13,9 +13,9 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DIST_IDS, scoreDistribution } from '../../src/engine/score-dist';
-import { FEATURE_IDS, MODEL, patternChance, type Features } from '../../src/engine/index';
+import { FEATURE_IDS, MODEL, patternChance, type EstimateModel, type Features } from '../../src/engine/index';
 
-const DIR = '.cache/estimate/itemscores';
+const DIR = process.env.ITEMSCORES_DIR ?? '.cache/estimate/itemscores';
 type Group = 'old-human' | 'modern-low' | 'mixed' | 'ai-heavy';
 const GROUPS: readonly Group[] = ['old-human', 'modern-low', 'mixed', 'ai-heavy'];
 
@@ -270,6 +270,8 @@ export function oof(train: RepoRow[], cfg: Config): Map<RepoRow, number> {
 
 export interface OpResult {
   auc: number;
+  /** Modern-low flagged, averaged over thresholds catching 70%, 75% and 80% of AI-heavy (less noisy). */
+  mlAvg: number;
   /** Threshold (logit) that catches 75% of AI-heavy, and what it costs there. */
   t75: number;
   ml75: number;
@@ -288,6 +290,7 @@ export function opResult(scores: Map<RepoRow, number>): OpResult {
   const t75 = thresholdFor(ai, 0.75);
   return {
     auc: auc(ai, [...ml, ...of('mixed'), ...of('old-human')]),
+    mlAvg: (flagged(ml, thresholdFor(ai, 0.7)) + flagged(ml, t75) + flagged(ml, thresholdFor(ai, 0.8))) / 3,
     t75,
     ml75: flagged(ml, t75),
     mixed75: flagged(of('mixed'), t75),
@@ -307,7 +310,14 @@ function main(): void {
   const by = (list: RepoRow[], g: Group) => list.filter((r) => r.group === g);
   console.log(`repos: train ${String(train.length)}, test ${String(test.length)} (${GROUPS.map((g) => `${g} ${String(by(test, g).length)}`).join(', ')})`);
 
-  /* ---- 1. diagnosis ---- */
+  /* ---- 1. diagnosis (DIAG=1; it reads test repos, so it never runs during choices) ---- */
+  if (process.env.DIAG === '1') diagnose(train, test);
+  else console.log('(diagnosis on test repos: DIAG=1)');
+  choose(train, test);
+}
+
+function diagnose(train: RepoRow[], test: RepoRow[]): void {
+  const by = (list: RepoRow[], g: Group) => list.filter((r) => r.group === g);
   console.log('\n## Diagnosis (test repos; shipped model on the dumped signals)');
   const shipped = new Map<RepoRow, number>();
   for (const r of test) shipped.set(r, patternChance(r.features, MODEL).logit);
@@ -333,6 +343,9 @@ function main(): void {
     console.log(`  ${id.padEnd(14)} ${f3(auc(v(train, 'ai-heavy'), v(train, 'modern-low')))} | ${f3(auc(v(test, 'ai-heavy'), v(test, 'modern-low')))}   (measured: ${String(v(test, 'ai-heavy').length + v(test, 'modern-low').length)})`);
   }
 
+}
+
+function choose(train: RepoRow[], test: RepoRow[]): void {
   /* ---- 2. choices, out of fold on training repos ---- */
   const base = FEATURE_IDS.filter((id) => (MODEL.features[id]?.weight ?? 0) !== 0) as string[];
   const allOld = FEATURE_IDS.filter((id) => !id.startsWith('code')) as string[];
@@ -341,13 +354,15 @@ function main(): void {
     shipped: base,
     'shipped+dist': [...base, ...dist],
     'all+dist': [...allOld, ...dist],
+    compact: ['aiShare', 'textCommits', 'textPrs', 'cOver85', 'pP75', 'quickSuccession', 'bodyShare', 'bulletBodies', 'agentWords', 'prTemplate', 'shiftPace'],
+    'compact-nodist': ['aiShare', 'textCommits', 'textPrs', 'quickSuccession', 'bodyShare', 'bulletBodies', 'agentWords', 'prTemplate', 'shiftPace'],
     'dist+timing': [...dist, 'textCommits', 'textPrs', 'quickSuccession', 'burstShare', 'bodyShare', 'bulletBodies', 'bodyLines', 'agentWords', 'prTemplate', 'prBodyLength', 'shiftPace', 'shiftLength', 'adoptionShift'],
   };
   const results: Array<{ cfg: Config; r: OpResult }> = [];
   for (const [setName, ids] of Object.entries(sets)) {
     for (const weighting of ['current', 'balanced'] as const) {
       for (const mixed of ['negative', 'drop', 'unknown'] as const) {
-        for (const lambda of [0.003, 0.01, 0.03, 0.1]) {
+        for (const lambda of (process.env.LAMBDAS ?? '0.03,0.1,0.3,1,3').split(',').map(Number)) {
           const cfg: Config = { name: `${setName} / ${weighting} / mixed ${mixed} / λ ${String(lambda)}`, ids, weighting, mixed, lambda };
           results.push({ cfg, r: opResult(oof(train, cfg)) });
         }
@@ -355,19 +370,21 @@ function main(): void {
     }
   }
   // Choice: fewest modern-low repos flagged at 75% AI-heavy caught; ties -> higher AUC.
-  results.sort((a, b) => a.r.ml75 - b.r.ml75 || b.r.auc - a.r.auc);
+  results.sort((a, b) => a.r.mlAvg - b.r.mlAvg || b.r.auc - a.r.auc);
   console.log('\n## Out of fold on training repos (best 15 by modern-low flagged at 75% caught)');
-  console.log('config | AUC | modern-low @75% | mixed @75% | AI-heavy @50% | modern-low @50%');
-  for (const { cfg, r } of results.slice(0, 15)) console.log(`${cfg.name} | ${f3(r.auc)} | ${pct(r.ml75)} | ${pct(r.mixed75)} | ${pct(r.ai50)} | ${pct(r.ml50)}`);
+  console.log('(sorted by modern-low flagged, averaged at 70/75/80% caught)');
+  console.log('config | AUC | modern-low avg | modern-low @75% | mixed @75% | AI-heavy @50% | modern-low @50%');
+  for (const { cfg, r } of results.slice(0, 15)) console.log(`${cfg.name} | ${f3(r.auc)} | ${pct(r.mlAvg)} | ${pct(r.ml75)} | ${pct(r.mixed75)} | ${pct(r.ai50)} | ${pct(r.ml50)}`);
   const shippedOof = results.filter((x) => x.cfg.ids === base && x.cfg.weighting === 'current' && x.cfg.mixed === 'negative');
   console.log('shipped signals, shipped weighting (for comparison):');
-  for (const { cfg, r } of shippedOof) console.log(`  ${cfg.name} | ${f3(r.auc)} | ${pct(r.ml75)} | ${pct(r.mixed75)} | ${pct(r.ai50)} | ${pct(r.ml50)}`);
+  for (const { cfg, r } of shippedOof) console.log(`  ${cfg.name} | ${f3(r.auc)} | ${pct(r.mlAvg)} | ${pct(r.ml75)} | ${pct(r.mixed75)} | ${pct(r.ai50)} | ${pct(r.ml50)}`);
 
   const best = results[0];
   if (!best) return;
+  const oofScores = oof(train, best.cfg);
   writeFileSync(
     '.cache/estimate/repo-level.json',
-    JSON.stringify({ best: { ...best.cfg, oof: best.r }, shipped: s0, top: results.slice(0, 30).map((x) => ({ name: x.cfg.name, ...x.r })) }, null, 1),
+    JSON.stringify({ best: { ...best.cfg, oof: best.r }, top: results.slice(0, 30).map((x) => ({ name: x.cfg.name, ...x.r })) }, null, 1),
   );
   if (process.env.TEST !== '1') {
     console.log('\n(test repos not scored: TEST=1 to score the chosen config once)');
@@ -377,7 +394,119 @@ function main(): void {
   const t = new Map<RepoRow, number>();
   for (const r of test) t.set(r, logitOf(fit, r));
   const tr = opResult(t);
-  console.log(`\n## Test repos, chosen config ${best.cfg.name}: AUC ${f3(tr.auc)}; at 50%: AI-heavy ${pct(tr.ai50)}, modern-low ${pct(tr.ml50)}, mixed ${pct(tr.mixed50)}`);
+  console.log(`\n## Test repos, chosen config ${best.cfg.name}: AUC ${f3(tr.auc)}; at raw 50%: AI-heavy ${pct(tr.ai50)}, modern-low ${pct(tr.ml50)}, mixed ${pct(tr.mixed50)}`);
+  const summary = report(oofScores, t, SITE_RECALL);
+  if (process.env.WRITE === '1') writeModel(train, test, fit, fitCalibration(oofScores, thresholdFor([...oofScores].filter(([r]) => r.group === 'ai-heavy').map(([, x]) => x), SITE_RECALL)), summary);
+}
+
+/** Write src/engine/estimate-model.json and check the engine reproduces this script's numbers. */
+function writeModel(train: RepoRow[], test: RepoRow[], fit: Fitted, cal: Calibration, summary: ReturnType<typeof report>): void {
+  const r4 = (x: number) => Math.round(x * 10000) / 10000;
+  const features = {} as EstimateModel['features'];
+  for (const id of FEATURE_IDS) {
+    const i = fit.ids.indexOf(id);
+    features[id] = i >= 0 ? { mean: r4(fit.mean[i] ?? 0), std: r4(fit.std[i] ?? 1), weight: r4(fit.beta[i] ?? 0) } : { mean: 0, std: 1, weight: 0 };
+  }
+  const site = summary.table.find((x) => x.name.startsWith('balanced'));
+  const model: EstimateModel = {
+    version: 5,
+    intercept: r4(fit.intercept),
+    features,
+    accuracy: site ? Math.round(((site.ai + (1 - site.ml) + (1 - site.mixed)) / 3) * 1000) / 1000 : null,
+    testRepos: test.length,
+    trainRepos: train.length,
+    lowProofCap: true,
+    calibration: { t: r4(cal.t), lo: r4(cal.lo), hi: r4(cal.hi) },
+    heldOut: site ? { aiCaught: r4(site.ai), modernFlagged: r4(site.ml), mixedFlagged: r4(site.mixed), oldFlagged: r4(site.old) } : undefined,
+  };
+  writeFileSync('src/engine/estimate-model.json', `${JSON.stringify(model, null, 2)}
+`);
+  // Same numbers from the engine's own code (rounded weights): the largest difference in percent.
+  let worst = 0;
+  for (const r of test) {
+    const f: Features = { ...r.features, values: { ...r.features.values, ...(r.values as Features['values']) } };
+    const engine = patternChance(f, model).chance;
+    const here = calibrated(cal, logitOf(fit, r));
+    worst = Math.max(worst, Math.abs(engine - here));
+  }
+  console.log(`wrote src/engine/estimate-model.json; engine vs script, largest difference: ${(worst * 100).toFixed(2)} points`);
+}
+
+/** The site's 50% point: catch this share of AI-heavy TRAINING repos out of fold (75% + a margin, set before testing). */
+export const SITE_RECALL = 0.78;
+
+export interface Calibration {
+  /** Raw logit that maps to 50%. */
+  t: number;
+  /** Slopes below and above t: calibrated logit = slope * (raw - t). */
+  lo: number;
+  hi: number;
+}
+
+/** Fit each side's slope by weighted maximum likelihood (every repo weight 1: the natural mix). */
+export function fitCalibration(scores: Map<RepoRow, number>, t: number): Calibration {
+  const side = (below: boolean) => {
+    const xs = [...scores].filter(([, s]) => (below ? s < t : s >= t)).map(([r, s]) => ({ d: s - t, y: r.label }));
+    let a = 1;
+    for (let it = 0; it < 50; it++) {
+      let g = 0;
+      let h = 1e-9;
+      for (const x of xs) {
+        const p = 1 / (1 + Math.exp(-a * x.d));
+        g += (p - x.y) * x.d;
+        h += p * (1 - p) * x.d * x.d;
+      }
+      const step = g / h;
+      a = Math.max(0.05, a - step);
+      if (Math.abs(step) < 1e-8) break;
+    }
+    return a;
+  };
+  return { t, lo: side(true), hi: side(false) };
+}
+
+export const calibrated = (c: Calibration, raw: number) => 1 / (1 + Math.exp(-(raw < c.t ? c.lo : c.hi) * (raw - c.t)));
+
+function report(oofScores: Map<RepoRow, number>, testScores: Map<RepoRow, number>, siteRecall: number): void {
+  const ofG = (m: Map<RepoRow, number>, g: Group) => [...m].filter(([r]) => r.group === g).map(([, s]) => s);
+  const aiTrain = ofG(oofScores, 'ai-heavy');
+  console.log('\n## Operating points (threshold chosen on training repos out of fold; numbers on test repos)');
+  console.log('setting | catches (train, OOF) | AI-heavy caught | modern-low flagged | mixed flagged | old-human flagged');
+  const points: Array<{ name: string; recall: number }> = [
+    { name: 'very cautious', recall: 0.6 },
+    { name: 'cautious', recall: 0.7 },
+    { name: 'balanced (site)', recall: siteRecall },
+    { name: 'aggressive', recall: 0.85 },
+    { name: 'very aggressive', recall: 0.9 },
+  ];
+  const table = points.map((p) => {
+    const th = thresholdFor(aiTrain, p.recall);
+    const row = { name: p.name, trainRecall: p.recall, ai: flagged(ofG(testScores, 'ai-heavy'), th), ml: flagged(ofG(testScores, 'modern-low'), th), mixed: flagged(ofG(testScores, 'mixed'), th), old: flagged(ofG(testScores, 'old-human'), th) };
+    console.log(`${row.name} | ${pct(row.trainRecall)} | ${pct(row.ai)} | ${pct(row.ml)} | ${pct(row.mixed)} | ${pct(row.old)}`);
+    return row;
+  });
+  const cal = fitCalibration(oofScores, thresholdFor(aiTrain, siteRecall));
+  console.log(`calibration: t ${f3(cal.t)}, slope below ${f3(cal.lo)}, above ${f3(cal.hi)}`);
+  const bands = [0, 0.1, 0.3, 0.5, 0.7, 0.9, 1.0001];
+  const calTable = (m: Map<RepoRow, number>, label: string) => {
+    console.log(`calibration, ${label}: band | repos | mean likelihood | actually AI-heavy | (modern-low, mixed, AI-heavy, old)`);
+    const rowsOut = [];
+    for (let i = 0; i + 1 < bands.length; i++) {
+      const lo = bands[i] ?? 0;
+      const hi = bands[i + 1] ?? 1;
+      const xs = [...m].map(([r, s]) => ({ r, p: calibrated(cal, s) })).filter((x) => x.p >= lo && x.p < hi);
+      const meanP = xs.reduce((a, x) => a + x.p, 0) / Math.max(1, xs.length);
+      const actual = xs.filter((x) => x.r.label === 1).length / Math.max(1, xs.length);
+      const n = (g: Group) => xs.filter((x) => x.r.group === g).length;
+      console.log(`  ${pct(lo)}–${pct(Math.min(1, hi))} | ${String(xs.length)} | ${pct(meanP)} | ${xs.length ? pct(actual) : '–'} | ${String(n('modern-low'))}, ${String(n('mixed'))}, ${String(n('ai-heavy'))}, ${String(n('old-human'))}`);
+      rowsOut.push({ lo, hi: Math.min(1, hi), n: xs.length, meanP, actual });
+    }
+    return rowsOut;
+  };
+  const calTrain = calTable(oofScores, 'training repos out of fold');
+  const calTest = calTable(testScores, 'TEST repos');
+  writeFileSync('.cache/estimate/repo-level-test.json', JSON.stringify({ table, cal, calTrain, calTest }, null, 1));
+  return { table, cal, calTrain, calTest };
 }
 
 if (process.argv[1]?.endsWith('repo-level.ts')) main();

@@ -106,6 +106,8 @@ const TIME_TRAIN_BEFORE = '2026-07-01';
 const TIME_TEST_FROM = '2026-09-01';
 const UNSEEN_TOOLS = ['Claude', 'Copilot', 'Codex', 'Devin', 'Cursor'];
 const MODELS_DIR = join(CACHE_DIR, 'models');
+/** PU experiment share (0 = off). */
+const PU = Number(process.env.PU ?? 0);
 /** Text model settings, chosen on the training repos' out-of-fold results (EXPERIMENT=1 runs), never on test repos. */
 const TEXT_OPTS: FitOptions = {
   features: 'text',
@@ -210,6 +212,21 @@ function repoItems(rows: Row[], filter: ItemFilter, forTest = false): TextItem[]
       { kind: 'pr' as const, items: p.prs.map((x) => ({ id: String(x.number), text: x.text, label: x.label, tool: x.tool, date: x.date, lines: null, files: null })) },
     ];
     for (const { kind, items } of lists) {
+      // PU experiment (PU=<share>, training only): unsigned items in AI-heavy and mixed repos are
+      // "unknown", counted as AI with weight PU and as human with weight 1 - PU.
+      if (PU > 0 && !forTest && (r.group === 'ai-heavy' || r.group === 'mixed')) {
+        const unknown = items
+          .filter((i) => i.label === 0)
+          .filter((i) => !filter.before || (i.date !== '' && i.date < filter.before))
+          .sort((a, b) => hash(a.id) - hash(b.id))
+          .slice(0, ITEM_CAP[kind]);
+        for (const i of unknown) {
+          for (const label of [1, 0] as const) {
+            const it = makeItem(i.text, kind, { label, tool: null, date: i.date, lines: i.lines, files: i.files, owner: r.owner });
+            if (it) out.push({ ...it, scale: label === 1 ? PU : 1 - PU });
+          }
+        }
+      }
       for (const label of [1, 0] as const) {
         if (label === 0 && r.group !== 'modern-low') continue;
         const chosen = items
@@ -250,7 +267,7 @@ function fingerprint(items: TextItem[]): string {
 /** Train both heads (cached on disk by the exact item set and options). */
 function trainText(tag: string, items: TextItem[], opts: FitOptions): TrainedText {
   mkdirSync(MODELS_DIR, { recursive: true });
-  const key = `${tag}-${opts.features}-${fingerprint(items)}-${String(opts.epochs)}-${String(opts.lr)}-${String(opts.l2)}`;
+  const key = `${tag}${PU > 0 ? `-pu${String(PU)}` : ''}-${opts.features}-${fingerprint(items)}-${String(opts.epochs)}-${String(opts.lr)}-${String(opts.l2)}`;
   const file = join(MODELS_DIR, `${key.replace(/[^\w.-]/g, '_')}.json`);
   const heads: Partial<Record<'commit' | 'pr', HeadWeights>> = {};
   if (existsSync(file)) {
@@ -301,6 +318,7 @@ function withText(r: Row, model: TextModel): Row {
   const d = textDerived(model, {
     commits: p.commits.map((c) => ({ text: c.text, date: c.date, author: c.author, lines: c.additions !== null && c.deletions !== null ? c.additions + c.deletions : null })),
     prs: p.prs.filter((x) => !x.bot).map((x) => x.text),
+    prDates: p.prs.filter((x) => !x.bot).map((x) => x.date),
     adoption: p.features.extra.adoptionDate,
     firstDate: p.features.extra.firstDate,
     seed: seedOf(p.name),
@@ -618,7 +636,7 @@ interface BeforeRow {
 }
 
 /** Where DUMP=1 writes each repo's item scores (scripts/estimate/repo-level.ts reads them). */
-const ITEMSCORES_DIR = join(CACHE_DIR, 'itemscores');
+const ITEMSCORES_DIR = process.env.ITEMSCORES_DIR ?? join(CACHE_DIR, 'itemscores');
 
 /**
  * DUMP=1: each repo's text-model score per commit and per PR (out of fold for training repos, the

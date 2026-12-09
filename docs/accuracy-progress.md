@@ -127,6 +127,33 @@ false flags ~5%.
       through a PR counts only if that PR is in the window). Now identical at every depth:
       fastapi 10%, uv 42%, **react 79% / 79% / 79%** (was 79% -> 39%), opencode 17%, bun 99%.
 
+## Step 1: from item scores to a repo result
+
+- [x] 1.1 Tooling + diagnosis. `DUMP=1 npx tsx scripts/estimate/train.ts` writes each repo's item scores
+      (out of fold for training repos) to .cache/estimate/itemscores/ (19 MB, 712 repos);
+      `npx tsx scripts/estimate/repo-level.ts` (20 s) diagnoses and compares repo models out of fold
+      (DIAG=1 prints the test-repo diagnosis, TEST=1 scores test repos once, WRITE=1 writes the model).
+      New engine pieces: src/engine/score-dist.ts (17 distribution signals: median, p75, p90, mean
+      log-odds, share over 0.5/0.7/0.85, top author, agent-like authors' share, trend; commits and PRs),
+      wired into textDerived; EstimateModel.calibration (two slopes around the 50% point) in patternChance.
+      DIAGNOSIS (test repos, shipped model): repo AUC 0.84, i.e. it RANKS repos well; at 50% it catches
+      48% of AI-heavy (modern-low flagged 5%); moving only the threshold to catch 75% flags 14% of
+      modern-low. So the signal is mostly lost at the DECISION LINE: training weighted the human side
+      2.5x the AI-heavy side (modern-low + mixed + 0.5 old-human vs AI-heavy), which pushes "50%" up.
+      Distribution signals beat the plain mean only a little as single signals (commits: share over
+      0.85 AUC 0.82 vs mean 0.79; PRs: p75 0.87 vs mean 0.86) and add ~nothing combined. Unsigned
+      commits inside AI-heavy repos look like human ones (AUC 0.51; PRs 0.64): the signal sits in the
+      items that carry proof, so averaging differently cannot find much more.
+      OOF choice (training repos; rule: fewest modern-low flagged, averaged at 70/75/80% caught):
+      all signals + distribution, lambda 1 -> 12% (shipped signals 13%), AUC 0.86. Repo-level PU
+      ("mixed = unknown, half AI-heavy") did not beat plain labels (13%).
+- [ ] 1.2 Item-level PU (PU=0.3: unsigned items in AI-heavy/mixed training repos count 30% AI, 70%
+      human) — text models retraining, dump in .cache/estimate/itemscores-pu/, log .cache/dump-pu.log.
+      Keep only if OOF improves.
+- [ ] 1.3/2 Write the model (WRITE=1 TEST=1): site 50% point = catch 78% of AI-heavy training repos out
+      of fold (75% + a 3-point margin for new repos, set BEFORE scoring test repos), calibration,
+      operating-point table and calibration table in docs/estimate-validation.md.
+
 ## Step 3: learning from real scans (3.1 done early, while step 1's data job ran)
 
 - [x] 3.1 Server side. Storage: Cloudflare D1 (free: 100,000 row writes/day, 5M reads/day, 500 MB per

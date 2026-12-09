@@ -62,6 +62,24 @@ export const FEATURE_IDS = [
   'codeConditionals',
   'codeBroadCatch',
   'codeIdentLength',
+  // Round 2: the distribution of the text model's item scores (src/engine/score-dist.ts).
+  'cMedian',
+  'cP75',
+  'cP90',
+  'cLogit',
+  'cOver50',
+  'cOver70',
+  'cOver85',
+  'cTopAuthor',
+  'cAgentAuthors',
+  'cTrend',
+  'pMedian',
+  'pP75',
+  'pLogit',
+  'pOver50',
+  'pOver70',
+  'pOver85',
+  'pTrend',
 ] as const;
 
 /** The code check's signals (null unless the visitor switched the code check on). */
@@ -99,6 +117,18 @@ export interface EstimateModel {
   lowProofCap: boolean;
   /** Held-out accuracy by kind of repo (patterns alone), shown on the report. */
   accuracyByKind?: Partial<Record<RepoKind, { accuracy: number; repos: number }>>;
+  /**
+   * Turns the regression's raw log-odds into the AI likelihood (round 2): raw `t` is 50% (the site's
+   * operating point, chosen on training repos), and each side has its own slope, fitted so the
+   * likelihood matches how often repos at that level were AI-heavy (calibrated logit =
+   * slope * (raw - t)). Missing = no calibration (raw log-odds).
+   */
+  calibration?: { t: number; lo: number; hi: number };
+  /**
+   * Held-out results at the 50% point (patterns alone, test repos never trained on): share of
+   * AI-heavy repos caught and of modern human-made, mixed and pre-2021 repos flagged.
+   */
+  heldOut?: { aiCaught: number; modernFlagged: number; mixedFlagged: number; oldFlagged: number };
 }
 
 export const MODEL: EstimateModel = model;
