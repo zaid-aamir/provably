@@ -1,9 +1,12 @@
+import { useState } from 'preact/hooks';
 import { MODEL } from '../../engine/estimate';
 import { reportPath } from '../../engine/repo';
 import { ACCURACY_HREF, ACCURACY_TO_SHOW } from '../report/verdict-card';
 import { EXAMPLE_REPOS } from '../site';
 import { stagger } from '../ui/motion';
+import { loadSettings, saveSettings, type ScanSettings } from '../scan-settings';
 import { RepoSearch } from '../ui/repo-search';
+import { ScanSettingsControl } from '../ui/scan-settings';
 import { HomeHero } from './home-hero';
 
 // Tests and older code import the message from this page.
@@ -32,6 +35,21 @@ const STEPS = [
 /** The estimate's held-out accuracy as a whole percent, when it is worth showing. */
 const accuracy = MODEL.accuracy !== null && MODEL.accuracy >= ACCURACY_TO_SHOW ? Math.round(MODEL.accuracy * 100) : null;
 
+/** The home page's "Scan settings": remembered on this device; the report page reads them. */
+function HomeSettings() {
+  const [settings, setSettings] = useState<ScanSettings>(() => loadSettings());
+  return (
+    <ScanSettingsControl
+      value={settings}
+      idBase="home-settings"
+      onChange={(s) => {
+        setSettings(s);
+        saveSettings(s);
+      }}
+    />
+  );
+}
+
 export function HomePage() {
   return (
     <section class="home">
@@ -47,6 +65,7 @@ export function HomePage() {
 
           <div class="hero__search rise" style={stagger(2)}>
             <RepoSearch variant="hero" />
+            <HomeSettings />
           </div>
 
           {/* Plain links to example reports. */}

@@ -855,6 +855,7 @@ export async function scanWithMeta(session: ScanSession, meta: Meta): Promise<Sc
       `"rootCommit":${root ?? 'null'},` +
       `"prs":[${join(keptPrPages.map((p) => p.content))}],` +
       `"prCommits":[${join(prCommitParts)}],` +
+      `"prsCursor":${JSON.stringify(keptPrPages.length === prPages.length && lastPrPage?.hasNextPage ? lastPrPage.endCursor : null)},` +
       `"limits":${JSON.stringify(limits)}}`;
     return {
       ok: true,

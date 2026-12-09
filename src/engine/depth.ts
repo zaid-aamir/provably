@@ -2,7 +2,7 @@
  * Deeper scans in the browser: which history parts to ask for, and merging each part into the
  * scan (pure; the scan is copied, never changed in place).
  */
-import { MORE_CAPS, SCAN_CAPS, SCAN_DEPTHS, type ScanData, type ScanDepth, type ScanPart } from './types';
+import { MORE_CAPS, SCAN_CAPS, SCAN_DEPTHS, type ScanData, type ScanDepth, type ScanDepthInfo, type ScanPart } from './types';
 
 export function isScanDepth(v: unknown): v is ScanDepth {
   return v === 'standard' || v === 'deep' || v === 'max';
@@ -40,4 +40,28 @@ export function mergePart(scan: ScanData, part: ScanPart): ScanData {
       githubCalls: scan.limits.githubCalls + part.calls,
     },
   };
+}
+
+const n = (x: number) => String(x).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+
+/**
+ * "Deep scan: 2,000 commits, 600 pull requests, 12 code samples." for the report, or null for a
+ * standard scan without the code check.
+ */
+export function depthLine(report: { source: { depth?: ScanDepthInfo | null; codeSamples?: number; limits: { caps: { commits: number; prs: number } } } }): string | null {
+  const d = report.source.depth;
+  const code = report.source.codeSamples ?? 0;
+  if (!d && code === 0) return null;
+  const name = d ? SCAN_DEPTHS[d.name].label : 'Standard';
+  const parts = [`${n(report.source.limits.caps.commits)} commits`, `${n(report.source.limits.caps.prs)} pull requests`];
+  if (code > 0) parts.push(`${String(code)} code sample${code === 1 ? '' : 's'}`);
+  return `${name} scan: ${parts.join(', ')}.`;
+}
+
+/** One line when a deeper scan stopped early, or null. */
+export function depthStoppedLine(d: ScanDepthInfo | null | undefined): string | null {
+  if (!d || d.stopped === null) return null;
+  if (d.stopped === 'token_low') return "Our GitHub allowance is running low, so this report uses the standard scan's history instead of a deeper one.";
+  if (d.stopped === 'rate_limited') return 'You have run several deeper scans in the last few minutes, so this report uses what was read so far.';
+  return 'GitHub did not answer for some older history, so this report uses what was read so far.';
 }

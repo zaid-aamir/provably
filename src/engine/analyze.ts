@@ -317,6 +317,8 @@ export function analyze(scan: ScanData, options: AnalyzeOptions = {}): Report {
       fetchedAt: scan.fetchedAt,
       headSha: repo.headSha,
       limits,
+      depth: scan.depth ?? null,
+      codeSamples: (scan.codeSamples ?? []).length,
     },
   };
 }

@@ -355,6 +355,12 @@
   color: var(--c-text-muted);
 }
 
+.verdict__depth {
+  margin-top: var(--s-2);
+  color: var(--c-text-2);
+  font-size: var(--fs-small);
+}
+
 .verdict__range {
   margin-top: var(--s-2);
   color: var(--c-text-2);

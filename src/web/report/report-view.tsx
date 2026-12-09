@@ -11,6 +11,8 @@
  *   #evidence  #patterns  #questions  #about-scan   open that tab
  *   #ev-<id>   #pat-<id>  #squashtrace-help         open the item's tab and go to the item
  */
+import type { ComponentChildren } from 'preact';
+import { depthLine, depthStoppedLine } from '../../engine/depth';
 import { useCallback, useLayoutEffect, useMemo, useState } from 'preact/hooks';
 import type { RepoRef } from '../../engine/repo';
 import type { CacheStatus, Report } from '../../engine/types';
@@ -41,6 +43,8 @@ export interface ReportViewProps {
   cache: CacheStatus | null;
   /** Site origin for share/badge links (defaults to location.origin). */
   origin?: string;
+  /** The "Scan settings" control, drawn under the header (the report page passes it). */
+  settingsControl?: ComponentChildren;
 }
 
 const TABS_ID_BASE = 'report';
@@ -63,7 +67,7 @@ function tabHolding(elementId: string, report: Report): ReportTabId | null {
   return elementId === SQUASHTRACE_HELP_ID ? 'evidence' : tabForElementId(elementId, report);
 }
 
-export function ReportView({ report, requested, cache, origin }: ReportViewProps) {
+export function ReportView({ report, requested, cache, origin, settingsControl }: ReportViewProps) {
   const siteOrigin = origin ?? location.origin;
 
   // First render: a deep link (#patterns, #ev-...) decides the tab and the item to go to.
@@ -136,7 +140,8 @@ export function ReportView({ report, requested, cache, origin }: ReportViewProps
     <RevealContext.Provider value={revealApi}>
       <div class="report">
         <ReportHeader report={report} requested={requested} origin={siteOrigin} />
-        <VerdictCard estimate={report.estimate} />
+        {settingsControl}
+        <VerdictCard estimate={report.estimate} depth={depthLine(report)} depthStopped={depthStoppedLine(report.source.depth)} />
         <section class="proof" aria-labelledby="proof-title">
           <h2 id="proof-title" class="proof__title">
             Proof we found

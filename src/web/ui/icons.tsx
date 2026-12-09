@@ -4,7 +4,7 @@
  * words next to them carry the meaning.
  */
 
-export type IconName = 'arrow-left' | 'check' | 'copy' | 'link' | 'badge' | 'search' | 'info' | 'clock' | 'lock' | 'alert';
+export type IconName = 'arrow-left' | 'check' | 'copy' | 'link' | 'badge' | 'search' | 'info' | 'clock' | 'lock' | 'alert' | 'gear';
 
 /** A circle of radius 9 in the middle of the grid, shared by the round icons. */
 const RING = 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z';
@@ -20,6 +20,7 @@ const PATHS: Record<IconName, string> = {
   clock: `${RING}M12 7v5l3.2 2`,
   lock: 'M7 11h10a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',
   alert: `${RING}M12 7.5v5.5M12 16.4v.1`,
+  gear: 'M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8',
 };
 
 export interface IconProps {

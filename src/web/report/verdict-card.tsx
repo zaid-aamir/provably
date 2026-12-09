@@ -44,7 +44,15 @@ export function kindAccuracyLine(estimate: Estimate): string | null {
   return `The pattern check was right on ${pc(k.accuracy)} of the ${String(k.repos)} ${k.label} we tested it on.`;
 }
 
-export function VerdictCard({ estimate }: { estimate: Estimate }) {
+export interface VerdictCardProps {
+  estimate: Estimate;
+  /** "Deep scan: 2,000 commits, 600 pull requests, 12 code samples." (null: a standard scan). */
+  depth?: string | null;
+  /** Why a deeper scan stopped early, or null. */
+  depthStopped?: string | null;
+}
+
+export function VerdictCard({ estimate, depth = null, depthStopped = null }: VerdictCardProps) {
   const cantTell = estimate.verdict === 'cant-tell';
   const on = cantTell ? 0 : Math.round((estimate.percent / 100) * RING_TICKS);
   const share = `${String(Math.round(ESTIMATE_SHARE * 100))}%`;
@@ -91,6 +99,8 @@ export function VerdictCard({ estimate }: { estimate: Estimate }) {
           </p>
         )}
         {range && <p class="verdict__range nums">{range}</p>}
+        {depth && <p class="verdict__depth nums">{depth}</p>}
+        {depthStopped && <p class="verdict__depth">{depthStopped}</p>}
 
         {estimate.hard.length > 0 && (
           <>

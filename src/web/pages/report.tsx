@@ -1,14 +1,17 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useCallback, useEffect, useState } from 'preact/hooks';
 import { analyze as engineAnalyze } from '../../engine';
 import { repoKey, type RepoRef } from '../../engine/repo';
 import type { CacheStatus, Report } from '../../engine/types';
 import { ErrorState } from '../report/error-state';
 import type { FriendlyError } from '../report/errors';
+import { deepen, type DeeperProgress } from '../report/deeper';
 import { fetchScan, runAnalyze, type AnalyzeFn, type FetchLike } from '../report/load';
 import { LoadingScreen } from '../report/loading-screen';
 import { loadTextModel } from '../report/text-model';
 import { PageHead } from '../report/page-head';
 import { ReportView } from '../report/report-view';
+import { loadSettings, saveSettings, settingsFromSearch, settingsQuery, type ScanSettings } from '../scan-settings';
+import { ScanSettingsControl } from '../ui/scan-settings';
 
 export interface ReportPageProps {
   repo: RepoRef;
@@ -21,12 +24,16 @@ export interface ReportPageProps {
 }
 
 type State =
-  | { phase: 'fetching' }
+  | { phase: 'fetching'; progress?: string | null }
   | { phase: 'analysing' }
   | { phase: 'error'; error: FriendlyError; detail?: string }
   | { phase: 'ready'; report: Report; cache: CacheStatus | null };
 
 const defaultFetch: FetchLike = (input, init) => fetch(input, init);
+
+function progressText(p: DeeperProgress): string {
+  return p.kind === 'code' ? 'Reading code samples…' : `Reading older history… ${String(p.done)} of ${String(p.total)}`;
+}
 
 /** Let the browser paint the "working out the report" message before analyze() runs. */
 const nextFrame = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
@@ -39,7 +46,19 @@ const nextFrame = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 export function ReportPage({ repo, analyze, fetchImpl = defaultFetch, origin }: ReportPageProps) {
   const [state, setState] = useState<State>({ phase: 'fetching' });
   const [attempt, setAttempt] = useState(0);
+  const [settings, setSettings] = useState<ScanSettings>(() => settingsFromSearch(location.search, loadSettings()));
   const key = repoKey(repo);
+
+  /** A new choice in "Scan settings": remember it, put it in the address, scan again. */
+  const changeSettings = useCallback((s: ScanSettings) => {
+    setSettings(s);
+    saveSettings(s);
+    try {
+      history.replaceState(history.state, '', `${location.pathname}${settingsQuery(s)}${location.hash}`);
+    } catch {
+      // The address could not be changed: the scan still runs with the new settings.
+    }
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -55,13 +74,17 @@ export function ReportPage({ repo, analyze, fetchImpl = defaultFetch, origin }: 
           setState({ phase: 'error', error: res.error });
           return;
         }
+        const scan = await deepen(res.scan, settings, fetchImpl, controller.signal, (p) => {
+          if (!cancelled) setState({ phase: 'fetching', progress: progressText(p) });
+        });
+        if (cancelled) return;
         setState({ phase: 'analysing' });
         await nextFrame();
         if (cancelled) return;
         const tm = await textModel;
         if (cancelled) return;
-        const run: AnalyzeFn = analyze ?? ((scan) => engineAnalyze(scan, { textModel: tm }));
-        const out = runAnalyze(res.scan, run, repo);
+        const run: AnalyzeFn = analyze ?? ((s) => engineAnalyze(s, { textModel: tm }));
+        const out = runAnalyze(scan, run, repo);
         if (cancelled) return;
         setState(
           out.ok
@@ -78,9 +101,10 @@ export function ReportPage({ repo, analyze, fetchImpl = defaultFetch, origin }: 
     };
     // `repo` is represented by `key`; re-run on retry.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, attempt, analyze, fetchImpl]);
+  }, [key, attempt, analyze, fetchImpl, settings.depth, settings.code]);
 
   const loading = state.phase === 'fetching' || state.phase === 'analysing';
+  const control = <ScanSettingsControl value={settings} onChange={changeSettings} idBase="report-settings" />;
 
   // Every state has the page head (the way back and the one <h1>, "owner/name"): this file
   // draws it while loading and for errors; the finished report draws its own (ReportView).
@@ -89,16 +113,20 @@ export function ReportPage({ repo, analyze, fetchImpl = defaultFetch, origin }: 
       {(state.phase === 'fetching' || state.phase === 'analysing') && (
         <>
           <PageHead owner={repo.owner} name={repo.name} sub="Scanning now. This takes 10 to 30 seconds the first time." />
-          <LoadingScreen repo={repo} phase={state.phase} />
+          {control}
+          <LoadingScreen repo={repo} phase={state.phase} progress={state.phase === 'fetching' ? (state.progress ?? null) : null} />
         </>
       )}
       {state.phase === 'error' && (
         <>
           <PageHead owner={repo.owner} name={repo.name} />
+          {control}
           <ErrorState repo={repo} error={state.error} detail={state.detail} onRetry={() => setAttempt((n) => n + 1)} />
         </>
       )}
-      {state.phase === 'ready' && <ReportView report={state.report} requested={repo} cache={state.cache} origin={origin} />}
+      {state.phase === 'ready' && (
+        <ReportView report={state.report} requested={repo} cache={state.cache} origin={origin} settingsControl={control} />
+      )}
     </section>
   );
 }

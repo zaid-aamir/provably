@@ -151,6 +151,11 @@ export interface ScanData {
   prCommits: PrCommitsNode[];
   limits: ScanLimits;
   /**
+   * Where the merged-PR list stops (the last PR page's endCursor) when more PRs exist, so a
+   * deeper scan can read on from there. Absent in older scans (deeper scans then read only commits).
+   */
+  prsCursor?: string | null;
+  /**
    * Set by the BROWSER after a deeper scan (never by the Worker): which depth was asked for, how
    * many history parts arrived and why it stopped early. Absent = a standard scan.
    */
@@ -635,6 +640,10 @@ export interface Report {
     fetchedAt: string;
     headSha: string | null;
     limits: ScanLimits;
+    /** Deeper scan info (null: a standard scan). */
+    depth?: ScanDepthInfo | null;
+    /** Code samples the code check measured (0 or absent: it did not run). */
+    codeSamples?: number;
   };
 }
 

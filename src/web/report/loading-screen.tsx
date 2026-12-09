@@ -17,6 +17,8 @@ import { Icon } from '../ui/icons';
 export interface LoadingScreenProps {
   repo: RepoRef;
   phase: 'fetching' | 'analysing';
+  /** A deeper scan's progress ("Reading older history… 2 of 3"): shown on step 3 while set. */
+  progress?: string | null;
 }
 
 /** The four steps, in order. `detail` is shown under the step while it is the current one. */
@@ -39,7 +41,7 @@ export const ELAPSED_AFTER_SECONDS = 10;
 /** Placeholder rows under the card. */
 const SKELETON_ROWS = [0, 1, 2] as const;
 
-export function LoadingScreen({ repo, phase }: LoadingScreenProps) {
+export function LoadingScreen({ repo, phase, progress = null }: LoadingScreenProps) {
   /** How far the clock has moved the steps while fetching: 0, 1 or 2 (steps 1 to 3). */
   const [paced, setPaced] = useState(0);
   const [seconds, setSeconds] = useState(0);
@@ -58,7 +60,7 @@ export function LoadingScreen({ repo, phase }: LoadingScreenProps) {
   }, [key]);
 
   const last = SCAN_STEPS.length - 1;
-  const current = phase === 'analysing' ? last : Math.min(paced, last - 1);
+  const current = phase === 'analysing' ? last : progress ? last - 1 : Math.min(paced, last - 1);
   const step = SCAN_STEPS[current] ?? SCAN_STEPS[0];
 
   return (
@@ -67,7 +69,7 @@ export function LoadingScreen({ repo, phase }: LoadingScreenProps) {
         {/* The one live region: its text changes only when the step changes, so a screen
             reader hears each step once. The seconds counter is kept out of it on purpose. */}
         <p class="visually-hidden" role="status">
-          {`Step ${current + 1} of ${SCAN_STEPS.length}: ${step.label}`}
+          {`Step ${current + 1} of ${SCAN_STEPS.length}: ${step.label}${progress && current === last - 1 ? ` ${progress}` : ''}`}
         </p>
 
         <div class="loading__row">
@@ -91,7 +93,7 @@ export function LoadingScreen({ repo, phase }: LoadingScreenProps) {
                   </span>
                   <span class="stepper__label">{s.label}</span>
                   {status === 'done' && <span class="stepper__note">Done</span>}
-                  {status === 'active' && <span class="stepper__note">{s.detail}</span>}
+                  {status === 'active' && <span class="stepper__note">{progress && i === last - 1 ? progress : s.detail}</span>}
                 </li>
               );
             })}
