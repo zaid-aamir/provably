@@ -221,3 +221,20 @@ false flags ~5%.
       (lazy import); report/feedback.tsx = "Is this right?" (Yes / No, more AI / No, less AI + "I maintain
       this repo", once per repo+HEAD via localStorage). Privacy page has the required sentence plus what the
       summary holds.
+
+## Round 2 additions (docs/plan/accuracy-round2-additions.md, received 2026-12-10 01:23)
+
+Folded into the steps (new SIGNALS kept only if held-out improves; D, E, F always ship):
+- [ ] A (step 4) "Where to look": src/engine/leads.ts (top 5 unsigned commits / PRs by text-model score,
+      reason from the strongest present style traits; placeholder comments from the code check). UI pending.
+- [ ] C (step 1) size noise: GitHub's commit history gives only TOTAL additions/deletions per commit (and
+      for big repos none); per-file sizes need one REST call per commit (500+ calls, over the 40-call
+      budget). So: dependency / lockfile / generated-file commits are spotted by their MESSAGE and left out
+      of size signals and of the line weighting in aiShare. Retrain once, report.
+- [ ] D (proof sweep) .gitignore hiding AI tool files + AI config files added then deleted (history by path,
+      aliased in one GraphQL call).
+- [ ] E guards: templateRepository + known starter commits -> lower the likelihood, with a reason.
+- [ ] F (step 4) clickable evidence timeline; questions tied to specific flagged commits/PRs.
+- [ ] B, G (step 5) per-author code shift; duplication and over-defensive guards from the diff corpus.
+      Churn and test symmetry need data the corpus does not have (it keeps added lines of non-test files
+      only); say so unless cheap.

@@ -13,6 +13,7 @@ import { commitUrl, prCommitUrl, prUrl, repoUrl } from './github-urls';
 import { buildNotes, buildPatterns, buildQuestions, buildSeries } from './insights';
 import { classifyMerge, type MergeStyle } from './merge-style';
 import { estimate, MODEL } from './estimate';
+import { whereToLook } from './leads';
 import type { TextModel } from './text-model';
 import type { RepoRef } from './repo';
 import {
@@ -305,6 +306,7 @@ export function analyze(scan: ScanData, options: AnalyzeOptions = {}): Report {
     },
     headline: headlines,
     estimate: windowEstimate(scan, { headline: headlines, repoEvidence, unverified: unverifiedItems, patterns, evidence }, options.textModel ?? null),
+    leads: whereToLook(scan, evidence, options.textModel ?? null),
     evidence,
     repoEvidence,
     unverified: unverifiedItems,

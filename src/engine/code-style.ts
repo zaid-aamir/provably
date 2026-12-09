@@ -76,7 +76,12 @@ const KEYWORDS = new Set(
 type Metrics = Omit<CodeSample, 'sha' | 'date'>;
 
 /** Style of one diff's added code lines, or null when it has fewer than 5 of them. */
+/** Placeholder comments an assistant leaves for the user to fill in ("// Add your logic here"). */
+export const PLACEHOLDER_COMMENT =
+  /add your (own )?(logic|code|implementation)|your (code|logic) (goes )?here|todo:?\s*(implement|add|fill)|implement (this|me|the logic)|placeholder (implementation|logic)|\.\.\.\s*(rest|existing) (of|code)|replace (this|with (your|actual|real))/i;
+
 export function diffMetrics(diff: string): Metrics | null {
+  let placeholders = 0;
   let keep = false;
   let lines = 0;
   let comments = 0;
@@ -102,6 +107,7 @@ export function diffMetrics(diff: string): Metrics | null {
     lengthSum += Math.min(line.length, 200);
     if (COMMENT.test(line)) {
       if (!BLANK_COMMENT.test(line)) comments++;
+      if (PLACEHOLDER_COMMENT.test(line)) placeholders++;
       continue;
     }
     conditionals += (line.match(CONDITIONAL) ?? []).length;
@@ -120,6 +126,7 @@ export function diffMetrics(diff: string): Metrics | null {
     conditionals: conditionals / lines,
     broadCatch: (broad / lines) * 100,
     identLength: identCount > 0 ? identSum / identCount : 0,
+    placeholders,
   };
 }
 

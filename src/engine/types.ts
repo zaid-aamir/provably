@@ -264,6 +264,8 @@ export interface CodeSample {
   broadCatch: number;
   /** Mean identifier length. */
   identLength: number;
+  /** Placeholder comments in the added code ("// Add your logic here"); absent in older scans. */
+  placeholders?: number;
 }
 
 export interface RepoInfo {
