@@ -45,7 +45,14 @@ export async function deepen(
   if (settings.depth === 'standard' && !code) return scan;
   const depth = settings.depth;
   const want = SCAN_DEPTHS[depth].parts;
-  const info: ScanDepthInfo = { name: depth, partsWanted: want, partsDone: 1, stopped: null, points: null };
+  const info: ScanDepthInfo = {
+    name: depth,
+    partsWanted: want,
+    partsDone: 1,
+    stopped: null,
+    points: null,
+    base: { commits: scan.commits.length, prs: scan.prs.length },
+  };
   const repo = scan.repo.nameWithOwner;
   const head = scan.repo.headSha;
   let s = scan;

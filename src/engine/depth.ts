@@ -16,6 +16,33 @@ export function partReadsPrs(depth: ScanDepth, part: number): boolean {
   return SCAN_CAPS.prs + (part - 1) * PRS_PER_PART < SCAN_DEPTHS[depth].prs;
 }
 
+/**
+ * The standard scan's part of a (possibly deeper) scan: the newest SCAN_CAPS commits and merged
+ * PRs, exactly what part 0 read. The AI estimate scores only this window at every depth, so a
+ * deeper scan never changes the estimate (the model was trained on standard scans); older history
+ * feeds the proof lists. Parts are appended oldest-last by mergePart, so the window is a prefix.
+ */
+export function standardWindow(scan: ScanData): ScanData {
+  const base = scan.depth?.base;
+  const nc = base?.commits ?? SCAN_CAPS.commits;
+  const np = base?.prs ?? SCAN_CAPS.prs;
+  if (scan.commits.length <= nc && scan.prs.length <= np) return scan;
+  const commits = scan.commits.slice(0, nc);
+  const prs = scan.prs.slice(0, np);
+  const numbers = new Set(prs.map((p) => p.number));
+  return {
+    ...scan,
+    commits,
+    prs,
+    prCommits: scan.prCommits.filter((g) => g && numbers.has(g.number)),
+    limits: {
+      ...scan.limits,
+      caps: { ...scan.limits.caps, commits: commits.length, prs: prs.length },
+      hit: { ...scan.limits.hit, commits: scan.limits.hit.commits || scan.commits.length > nc, prs: scan.limits.hit.prs || scan.prs.length > np },
+    },
+  };
+}
+
 /** Merge one history part into a scan. Duplicates (by sha / PR number) are dropped. */
 export function mergePart(scan: ScanData, part: ScanPart): ScanData {
   const shas = new Set(scan.commits.map((c) => c.sha));

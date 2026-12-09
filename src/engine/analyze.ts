@@ -6,6 +6,7 @@
  * Pure and deterministic: same ScanData in, same Report out. No clock, no randomness.
  */
 import { countDeclared, percentFloor } from './counting';
+import { standardWindow } from './depth';
 import { detectConfigFiles } from './config-files';
 import { clip, detectCommit, detectPrAuthor, detectPrDescription, redactEmails, type Hit } from './detectors';
 import { commitUrl, prCommitUrl, prUrl, repoUrl } from './github-urls';
@@ -303,7 +304,7 @@ export function analyze(scan: ScanData, options: AnalyzeOptions = {}): Report {
       pushedAt: repo.pushedAt,
     },
     headline: headlines,
-    estimate: estimate({ scan, report: { headline: headlines, repoEvidence, unverified: unverifiedItems, patterns, evidence } }, MODEL, options.textModel ?? null),
+    estimate: windowEstimate(scan, { headline: headlines, repoEvidence, unverified: unverifiedItems, patterns, evidence }, options.textModel ?? null),
     evidence,
     repoEvidence,
     unverified: unverifiedItems,
@@ -321,6 +322,34 @@ export function analyze(scan: ScanData, options: AnalyzeOptions = {}): Report {
       codeSamples: (scan.codeSamples ?? []).length,
     },
   };
+}
+
+/**
+ * The estimate on the standard window only (the newest 500 commits / 200 merged PRs), so Deep and
+ * Max scans give the same estimate as a standard scan. Proof counts are re-made for the window;
+ * the report's own headline and proof lists still cover everything read.
+ */
+function windowEstimate(scan: ScanData, report: Pick<Report, 'headline' | 'repoEvidence' | 'unverified' | 'patterns' | 'evidence'>, textModel: TextModel | null): Report['estimate'] {
+  const win = standardWindow(scan);
+  if (win === scan) return estimate({ scan, report }, MODEL, textModel);
+  const shas = new Set(win.commits.filter(isPresent).map((c) => c.sha));
+  const numbers = new Set(win.prs.filter(isPresent).map((p) => p.number));
+  const inWindow = <T extends Pick<Evidence, 'counts'>>(e: T): T | null => {
+    const commit = e.counts.commit !== null && shas.has(e.counts.commit) ? e.counts.commit : null;
+    const pr = e.counts.pr !== null && numbers.has(e.counts.pr) ? e.counts.pr : null;
+    return commit === null && pr === null ? null : { ...e, counts: { commit, pr } };
+  };
+  const evidence = report.evidence.map(inWindow).filter(isPresent);
+  const unverified = report.unverified.map(inWindow).filter(isPresent);
+  const head = (key: 'commit' | 'pr', h: Headline, sampleSize: number): Headline => {
+    const counted = countDeclared(evidence, key);
+    return { ...h, ...counted, sampleSize, percentFloor: percentFloor(counted.declared, sampleSize) };
+  };
+  const headline = {
+    commits: head('commit', report.headline.commits, win.commits.filter(isPresent).length),
+    prs: head('pr', report.headline.prs, win.prs.filter(isPresent).length),
+  };
+  return estimate({ scan: win, report: { ...report, headline, evidence, unverified } }, MODEL, textModel);
 }
 
 /** Newest first by date (undated last). Stable, so ties keep detection order. */

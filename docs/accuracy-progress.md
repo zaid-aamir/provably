@@ -100,3 +100,25 @@ the share and the model was trained on 500-commit scans.
   message text, and its host (anonymous.4open.science) timed out. Not used.
 - AIDev (hao-li/AIDev, CC BY 4.0): read page by page through the Hugging Face rows API, so nothing big
   is downloaded. Agent PRs only (positives); negatives come from our own modern repos.
+
+# Round 2: accuracy + "AI likelihood" positioning (started 2026-12-10)
+
+Brief: the owner's round-2 message (steps 0-5). Run rules: commit locally after every sub-step and
+update this file; no typecheck/lint/tests/build/screenshots until after step 5 (accuracy runs are
+allowed); then one check round, push to origin/main, don't deploy. Long jobs resumable, stream to disk.
+
+TARGET (held-out test repos, patterns alone): AI-heavy caught >= 75% (likelihood >= 50%); report the
+cost on modern human (modern-low) and mixed; calibrated likelihood. Start: AI-heavy 48%, modern-low
+false flags ~5%.
+
+## Step 0: same result at every depth
+
+- [x] 0.1 The estimate scores only the standard window (newest 500 commits / 200 merged PRs, exactly
+      what part 0 read: `ScanDepthInfo.base`, `standardWindow` in src/engine/depth.ts). Proof counts
+      for the estimate are re-made on the window (`windowEstimate` in analyze.ts); the report's
+      headline and proof lists still cover all history read.
+      Decision: the change-vs-own-past signals are measured on the window too, not on the deeper
+      history: the model was trained on standard scans, so a longer baseline would shift those
+      signals in a way no test covers and could flip results again. Deeper history feeds the
+      proof lists.
+- [ ] 0.2 Re-run the 5-repo depth check (`scripts/estimate/depth-check.ts`), React must agree.

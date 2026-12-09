@@ -230,6 +230,11 @@ export interface ScanDepthInfo {
   stopped: null | 'token_low' | 'rate_limited' | 'error';
   /** GitHub points the deeper parts used (part 0 not included), when known. */
   points: number | null;
+  /**
+   * Commits and merged PRs the standard scan (part 0) read. The estimate scores only these, the
+   * newest ones, at every depth; older parts feed the proof lists. Missing = SCAN_CAPS.
+   */
+  base?: { commits: number; prs: number };
 }
 
 /** GET /api/code: sampled commit diffs as plain text, each block led by "${CODE_DIFF_MARK} <sha>
