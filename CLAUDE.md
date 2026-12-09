@@ -96,15 +96,27 @@ docs/            idea, plan, owner setup guide, design.md (the look: read before
 - Pattern model: logistic regression, weights in `src/engine/estimate-model.json`, runs in the browser,
   deterministic, no AI service. Signatures/declarations are stripped from messages before measuring patterns.
   Timing signals are per author (a big team is not one fast agent).
+- Text model (`src/engine/text-model.ts`, weights `text-model.json`, int8, ~170 KB): hashed word + character
+  n-grams and named style features → logistic regression, one head for commit messages, one for PR texts. Proof is
+  MASKED first (trailers, footers, links, "Initial plan", tool/bot names, agent branches); uncommon words become
+  their shape (topics don't carry across repos). The browser loads it lazily (`src/web/report/text-model.ts`):
+  never import the JSON statically from `src/web` (it would land in the main bundle). Its mean scores are two
+  signals of the pattern model.
+- Headline metric (`docs/estimate-validation.md`): balanced held-out accuracy = mean over modern-low, mixed and
+  AI-heavy test repos, patterns alone, owner-split. Calling everything "not AI" scores 67% on it, so read it
+  next to the AI-heavy accuracy.
 - Training groups: old human (pre-2021), **modern low-AI** (recent repos found without searching for AI, < 5%
   declared), mixed, AI-heavy. The 50 big repos in `../research/state-of-ai-2026-12` are test only, never trained on.
   train.ts switches off signals that track team size or project era (signal check in the validation doc).
 - Big modern projects must not come out "Likely AI-built" without proof (the launch blocker of Dec 2026):
   config files add little (+0.25), agent branches count by their share of PRs, and while `lowProofCap` is on,
   under 5% declared and under 10% agent-branch PRs caps the verdict at "Partly AI-built".
-- Re-tune: `npx tsx scripts/estimate/collect.ts` (needs the token in .dev.vars; resumable, caches in .cache/),
-  then `npx tsx scripts/estimate/train.ts` (writes the model JSON and `docs/estimate-validation.md`, with the
-  per-group results and the 50-repo before/after table).
+- Re-tune: `npx tsx scripts/estimate/collect.ts [--more]` (needs the token in .dev.vars; resumable, caches in
+  .cache/), `npx tsx scripts/estimate/aidev.ts` (AIDev sample, CC BY 4.0, resumable),
+  `npx tsx scripts/estimate/prepare.ts` (one scan at a time → small per-repo files; never load all scans at once,
+  the owner's laptop ran out of memory), then `npx tsx scripts/estimate/train.ts` (~25 min; caches each text model
+  in .cache/estimate/models/; writes both model JSONs and `docs/estimate-validation.md`). Choose text-model
+  settings with `EXPERIMENT=1` (training repos' out-of-fold results only), never on test repos.
 
 ## Design ("Mist & blush": full rules in `docs/design.md`)
 - Exactly the owner's 15 colours, as tokens in `src/web/styles/tokens.css`; no colour values anywhere else.
