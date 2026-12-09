@@ -25,3 +25,4 @@ export * from './score-dist';
 export * from './record';
 export * from './leads';
 export * from './housekeeping';
+export * from './timeline';

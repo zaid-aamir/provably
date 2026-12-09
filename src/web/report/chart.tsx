@@ -14,6 +14,7 @@
  * The bars grow from the baseline one after another. That is a CSS animation, so it starts when
  * the Patterns tab is shown (a hidden panel is display: none) and needs no script.
  */
+import type { MarkerKind, TimelineMarker } from '../../engine/timeline';
 import type { CommitSeries, SeriesBucket } from '../../engine/types';
 import { stagger } from '../ui/motion';
 import { formatDate, plural } from './format';
@@ -86,7 +87,40 @@ export function chartSummary(series: CommitSeries): string {
   );
 }
 
-export function CommitChart({ series }: { series: CommitSeries }) {
+/** Marker rows under the bars (top to bottom) and their words. */
+const MARK_ROW: Readonly<Record<MarkerKind, number>> = { proof: 0, lead: 1, 'config-added': 2, 'config-removed': 2, 'change-point': 2 };
+export const MARK_WORDS: Readonly<Record<MarkerKind, string>> = {
+  proof: 'Declared AI use (proof)',
+  lead: 'Reads like an AI agent’s, no signature ("Where to look")',
+  'config-added': 'AI tool config file added',
+  'config-removed': 'AI tool config file deleted',
+  'change-point': 'Messages start to read more like an AI agent’s (estimated)',
+};
+
+/** Index of the bucket a date falls in, or -1 outside the chart. */
+export function bucketIndex(buckets: readonly SeriesBucket[], iso: string): number {
+  const day = iso.slice(0, 10);
+  if (buckets.length === 0 || day < (buckets[0]?.start ?? '')) return -1;
+  let i = 0;
+  while (i + 1 < buckets.length && (buckets[i + 1]?.start ?? '') <= day) i++;
+  return i;
+}
+
+/** One marker per bucket and kind (the first); `more` = how many others it stands for. */
+export function placeMarkers(buckets: readonly SeriesBucket[], markers: readonly TimelineMarker[]): Array<{ m: TimelineMarker; at: number; more: number }> {
+  const byKey = new Map<string, { m: TimelineMarker; at: number; more: number }>();
+  for (const m of markers) {
+    const i = bucketIndex(buckets, m.date);
+    if (i < 0) continue;
+    const key = `${String(i)}|${m.kind}`;
+    const had = byKey.get(key);
+    if (had) had.more++;
+    else byKey.set(key, { m, at: i, more: 0 });
+  }
+  return [...byKey.values()];
+}
+
+export function CommitChart({ series, markers = [] }: { series: CommitSeries; markers?: readonly TimelineMarker[] }) {
   const buckets = series.buckets;
   if (buckets.length === 0) {
     return <p class="muted">No commits to chart.</p>;
@@ -104,6 +138,9 @@ export function CommitChart({ series }: { series: CommitSeries }) {
   // A long chart keeps a readable bar width and scrolls sideways inside its own box. A box that
   // scrolls must be reachable with the keyboard, so it then takes focus and has a name.
   const scrolls = count >= SCROLLS_FROM;
+  const placed = placeMarkers(buckets, markers);
+  const kinds = (Object.keys(MARK_WORDS) as MarkerKind[]).filter((k) => placed.some((p) => p.m.kind === k));
+  const change = placed.find((p) => p.m.kind === 'change-point');
 
   return (
     <figure class="chart">
@@ -148,6 +185,7 @@ export function CommitChart({ series }: { series: CommitSeries }) {
                   );
                 })}
 
+                {change && <line class="chart-change" x1={(change.at + 0.5) * slot} x2={(change.at + 0.5) * slot} y1={HEAD} y2={BASE} />}
                 <line class="chart-axis" x1={0} x2={W} y1={BASE} y2={BASE} />
               </svg>
               {covered > 0 && (
@@ -156,6 +194,21 @@ export function CommitChart({ series }: { series: CommitSeries }) {
                 </span>
               )}
             </div>
+            {placed.length > 0 && (
+              <ul class="chart-marks" aria-label="Timeline markers: each opens GitHub">
+                {placed.map(({ m, at, more }) => (
+                  <li key={`${m.kind}-${String(at)}`} class={`chart-mark chart-mark--${m.kind}`} style={{ '--at': Number(((at + 0.5) / count).toFixed(4)), '--row': MARK_ROW[m.kind] }}>
+                    <a href={m.url} rel="noopener noreferrer" title={more > 0 ? `${m.label} (and ${String(more)} more here)` : m.label}>
+                      <span class="chart-mark__dot" aria-hidden="true" />
+                      <span class="visually-hidden">
+                        {m.label}
+                        {more > 0 ? ` (and ${String(more)} more in this ${per})` : ''}
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
             <div class="chart__x nums" aria-hidden="true">
               <span>{bucketLabel(series.interval, first.start)}</span>
               {count > 1 && <span>{bucketLabel(series.interval, last.start)}</span>}
@@ -172,6 +225,11 @@ export function CommitChart({ series }: { series: CommitSeries }) {
           <li>
             <span class="chart-swatch chart-swatch--total" aria-hidden="true" /> Other commits
           </li>
+          {kinds.map((k) => (
+            <li key={k}>
+              <span class={`chart-mark__dot chart-mark__dot--key chart-mark--${k}`} aria-hidden="true" /> {MARK_WORDS[k]}
+            </li>
+          ))}
           {covered > 0 && (
             <li>
               <span class="chart-swatch chart-swatch--nodata" aria-hidden="true" /> No pull request data for this period, so
@@ -184,6 +242,21 @@ export function CommitChart({ series }: { series: CommitSeries }) {
             The pull request list could not be fetched, so squash-merged work could not be credited anywhere on this
             chart.
           </p>
+        )}
+        {markers.length > 0 && (
+          <details class="chart-table">
+            <summary>Show the timeline markers as a list</summary>
+            <ul class="chart-marklist">
+              {markers.map((m, i) => (
+                <li key={`${m.kind}-${String(i)}`}>
+                  <span class="nums">{formatDate(m.date)}</span> · {MARK_WORDS[m.kind]}:{' '}
+                  <a href={m.url} rel="noopener noreferrer">
+                    {m.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </details>
         )}
         <details class="chart-table">
           <summary>Show the chart as a table</summary>

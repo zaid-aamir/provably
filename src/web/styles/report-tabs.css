@@ -478,3 +478,87 @@
     padding-inline: var(--s-4);
   }
 }
+
+/* The evidence timeline (chart.tsx): markers under the bars, one row per kind, each a link to
+   GitHub. Blush = a credit was found; hollow ring = reads like an agent, no signature; slate
+   diamond = config added; dashed ring = config deleted or the estimated change point (dashed =
+   not on the record). --at is the marker's place along the chart (0..1), --row its row. */
+.chart-change {
+  stroke: var(--c-slate);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.chart-marks {
+  position: relative;
+  height: calc(3 * 16px + 6px);
+  margin-top: 6px;
+}
+
+.chart-mark {
+  position: absolute;
+  top: calc(var(--row, 0) * 16px);
+  left: calc(var(--at, 0) * 100%);
+  transform: translateX(-50%);
+}
+
+.chart-mark a {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 16px;
+  border-radius: var(--r-pill);
+}
+
+.chart-mark__dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--c-slate);
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+  vertical-align: middle;
+}
+
+.chart-mark--proof .chart-mark__dot,
+.chart-mark__dot.chart-mark--proof {
+  background: var(--c-blush);
+}
+
+.chart-mark--lead .chart-mark__dot,
+.chart-mark__dot.chart-mark--lead {
+  border-color: var(--c-accent);
+}
+
+.chart-mark--config-added .chart-mark__dot,
+.chart-mark__dot.chart-mark--config-added {
+  border-radius: 1px;
+  background: var(--c-slate);
+  transform: rotate(45deg) scale(0.8);
+}
+
+.chart-mark--config-removed .chart-mark__dot,
+.chart-mark__dot.chart-mark--config-removed,
+.chart-mark--change-point .chart-mark__dot,
+.chart-mark__dot.chart-mark--change-point {
+  border-style: dashed;
+}
+
+.chart-mark a:hover .chart-mark__dot,
+.chart-mark a:focus-visible .chart-mark__dot {
+  transform: scale(1.3);
+}
+
+.chart-mark--config-added a:hover .chart-mark__dot,
+.chart-mark--config-added a:focus-visible .chart-mark__dot {
+  transform: rotate(45deg) scale(1.1);
+}
+
+.chart-marklist {
+  display: grid;
+  gap: 4px;
+  margin-top: var(--s-2);
+  color: var(--c-text-2);
+  font-size: var(--fs-small);
+}

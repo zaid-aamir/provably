@@ -245,7 +245,12 @@ Folded into the steps (new SIGNALS kept only if held-out improves; D, E, F alway
       Lovable/Bolt/v0 deliberately NOT listed) -> fixed -0.4 with a "down" reason. Fixed, not fitted (no
       training repos carry the field). Forks: no effect (a fork's history is its parent's; lowering it would
       be wrong), the report's existing fork note stays.
-- [ ] F (step 4) clickable evidence timeline; questions tied to specific flagged commits/PRs.
+- [x] F (step 4) src/engine/timeline.ts: markers (proof, "where to look" leads, config added/deleted,
+      change point = the split of dated commits where the mean text score rises most, >= 15 commits each
+      side and a rise of >= 0.15) -> Report.timeline. chart.tsx draws them under the bars as links (one per
+      bucket and kind, "and N more"), a dashed line at the change point, legend entries, and a list in a
+      <details>. Questions: up to 3 new ones tied to the top leads (1 PR + 2 commits), each with a link
+      ("In commit abc1234 ("…"), walk through the main change…"); Question.link. Template-based, no AI.
 - [ ] B, G (step 5) per-author code shift; duplication and over-defensive guards from the diff corpus.
       Churn and test symmetry need data the corpus does not have (it keeps added lines of non-test files
       only); say so unless cheap.

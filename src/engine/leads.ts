@@ -64,24 +64,40 @@ export function leadReason(model: TextModel, kind: TextKind, raw: string): strin
 
 const PLACEHOLDER_WHY = 'Placeholder comments in added code';
 
-export function whereToLook(scan: ScanData, evidence: readonly Evidence[], model: TextModel | null | undefined): Leads {
+/** Every work commit's text-model score (bots and merges left out), in scan order. Empty without a model. */
+export interface ScoredCommit {
+  sha: string;
+  date: string;
+  score: number;
+  message: string;
+}
+
+export function scoreCommits(scan: ScanData, model: TextModel | null | undefined): ScoredCommit[] {
+  if (!model) return [];
+  return scan.commits.filter(isWork).map((c) => ({ sha: c.sha, date: c.authoredDate, score: scoreText(model, 'commit', c.message), message: c.message }));
+}
+
+export function whereToLook(
+  scan: ScanData,
+  evidence: readonly Evidence[],
+  model: TextModel | null | undefined,
+  scored: readonly ScoredCommit[] = scoreCommits(scan, model),
+): Leads {
   if (!model) return { commits: [], prs: [] };
   const ref: RepoRef = { owner: scan.repo.owner, name: scan.repo.name };
   const signedCommits = new Set(evidence.map((e) => e.counts.commit).filter((x): x is string => x !== null));
   const signedPrs = new Set(evidence.map((e) => e.counts.pr).filter((x): x is number => x !== null));
 
   const commitLeads: Lead[] = [];
-  for (const c of scan.commits) {
-    if (!isWork(c) || signedCommits.has(c.sha)) continue;
-    const score = scoreText(model, 'commit', c.message);
-    if (score < model.commit.threshold) continue;
+  for (const c of scored) {
+    if (signedCommits.has(c.sha) || c.score < model.commit.threshold) continue;
     commitLeads.push({
       kind: 'commit',
       id: c.sha,
       title: clip(redactEmails((c.message.split('\n')[0] ?? '').trim()), TITLE_MAX),
       url: commitUrl(ref, c.sha),
-      date: c.authoredDate,
-      score,
+      date: c.date,
+      score: c.score,
       why: leadReason(model, 'commit', c.message),
     });
   }

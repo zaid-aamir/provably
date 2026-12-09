@@ -11,6 +11,7 @@
  */
 import type { Estimate } from './estimate';
 import type { Leads } from './leads';
+import type { TimelineMarker } from './timeline';
 
 /* ========================================================================================
  * Caps and budget (CLAUDE.md: free plan = 50 subrequests and 10 ms CPU per Worker request)
@@ -627,6 +628,8 @@ export interface Report {
    * (src/engine/leads.ts). A place to start checking, never proof; empty without the text model.
    */
   leads?: Leads;
+  /** Markers for the commits-over-time chart, oldest first, each a GitHub link (src/engine/timeline.ts). */
+  timeline?: TimelineMarker[];
   /** Two separate proof headlines; the UI always says which one it shows and its sample size. */
   headline: {
     commits: Headline;
@@ -947,6 +950,8 @@ export interface Question {
   text: string;
   /** What prompted it. */
   basis: { patternIds: string[]; evidenceIds: string[] };
+  /** The specific commit or PR it is about, when it is tied to one ("Where to look"). */
+  link?: { url: GitHubUrl; label: string };
 }
 
 export interface Note {

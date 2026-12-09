@@ -22,9 +22,10 @@ export function PatternsTab({ report }: { report: Report }) {
         above.
       </p>
 
-      <h3>Commits over time</h3>
+      <h3>Timeline: commits over time</h3>
+      <p class="muted">Markers under the bars open the commit or pull request on GitHub.</p>
       <div class="panel patterns__panel">
-        <CommitChart series={report.series} />
+        <CommitChart series={report.series} markers={report.timeline ?? []} />
       </div>
 
       <h3>Observations</h3>

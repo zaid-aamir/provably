@@ -51,6 +51,14 @@ export function QuestionsTab({ report }: { report: Report }) {
                 </span>
                 <div class="question__body">
                   <p class="question__text">{q.text}</p>
+                  {q.link && (
+                    <p class="question__basis">
+                      Look at:{' '}
+                      <a href={q.link.url} rel="noopener noreferrer">
+                        {q.link.label}
+                      </a>
+                    </p>
+                  )}
                   {links.length > 0 && (
                     <p class="question__basis">
                       Based on:{' '}

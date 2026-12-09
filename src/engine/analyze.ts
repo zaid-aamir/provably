@@ -13,7 +13,8 @@ import { commitUrl, prCommitUrl, prUrl, repoUrl } from './github-urls';
 import { buildNotes, buildPatterns, buildQuestions, buildSeries } from './insights';
 import { classifyMerge, type MergeStyle } from './merge-style';
 import { estimate, MODEL } from './estimate';
-import { whereToLook } from './leads';
+import { scoreCommits, whereToLook } from './leads';
+import { buildTimeline, changePoint } from './timeline';
 import type { TextModel } from './text-model';
 import type { RepoRef } from './repo';
 import {
@@ -289,6 +290,10 @@ export function analyze(scan: ScanData, options: AnalyzeOptions = {}): Report {
   const patterns = buildPatterns(scan, unverifiedItems);
   const renamed = scan.requested.toLowerCase() !== repo.nameWithOwner.toLowerCase();
   const headlines = { commits: headline('commit'), prs: headline('pr') };
+  // Item scores (text model), once: "Where to look", the change point on the timeline, questions.
+  const scored = scoreCommits(scan, options.textModel ?? null);
+  const leads = whereToLook(scan, evidence, options.textModel ?? null, scored);
+  const cp = changePoint(scored);
 
   return {
     schemaVersion: REPORT_SCHEMA_VERSION,
@@ -306,14 +311,15 @@ export function analyze(scan: ScanData, options: AnalyzeOptions = {}): Report {
     },
     headline: headlines,
     estimate: windowEstimate(scan, { headline: headlines, repoEvidence, unverified: unverifiedItems, patterns, evidence }, options.textModel ?? null),
-    leads: whereToLook(scan, evidence, options.textModel ?? null),
+    leads,
+    timeline: buildTimeline(scan, evidence, leads, cp),
     evidence,
     repoEvidence,
     unverified: unverifiedItems,
     tools: toolCounts(evidence, repoEvidence),
     patterns,
     series,
-    questions: buildQuestions(patterns, evidence, repoEvidence),
+    questions: buildQuestions(patterns, evidence, repoEvidence, leads),
     notes: buildNotes(scan, series.prCoverage),
     source: {
       scanSchemaVersion: scan.schemaVersion,

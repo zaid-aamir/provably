@@ -10,6 +10,7 @@
 import { isHousekeeping } from './housekeeping';
 import { commitUrl, commitsUrl, compareUrl, prUrl, repoUrl } from './github-urls';
 import type { RepoRef } from './repo';
+import type { Leads } from './leads';
 import type {
   CommitNode,
   CommitSeries,
@@ -343,8 +344,20 @@ export function buildQuestions(
   patterns: readonly Pattern[],
   evidence: readonly Evidence[],
   repoEvidence: readonly Evidence[],
+  leads: Leads = { commits: [], prs: [] },
 ): Question[] {
   const out: Question[] = [];
+  // Tied to specific work (round 2): the top "Where to look" items, a PR first, then commits.
+  const picks = [...leads.prs.slice(0, 1), ...leads.commits.slice(0, 2)];
+  for (const l of picks) {
+    const ref = l.kind === 'commit' ? `commit ${l.id.slice(0, 7)}` : `pull request #${l.id}`;
+    out.push({
+      id: `q-lead-${l.kind}-${l.id.slice(0, 12)}`,
+      text: `In ${ref} (“${l.title}”), walk through the main change: what was it for, which parts did you write yourself, and how did you check that it works?`,
+      basis: { patternIds: [], evidenceIds: [] },
+      link: { url: l.url, label: l.kind === 'commit' ? `Commit ${l.id.slice(0, 7)} on GitHub` : `Pull request #${l.id} on GitHub` },
+    });
+  }
   const ids = (kinds: string[]) => patterns.filter((p) => kinds.includes(p.kind)).map((p) => p.id);
   const ask = (id: string, text: string, patternIds: string[], evidenceIds: string[] = []) => {
     if (patternIds.length + evidenceIds.length > 0) out.push({ id, text, basis: { patternIds, evidenceIds } });
