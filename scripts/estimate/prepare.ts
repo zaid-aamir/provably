@@ -15,6 +15,7 @@ import {
   agentBranchShare,
   analyze,
   evidenceByItem,
+  strongDeclaredShare,
   extractFeatures,
   isWork,
   type Evidence,
@@ -27,7 +28,7 @@ import { CACHE_DIR, CANDIDATES_FILE, MODERN_FILE, MORE_FILE, RESEARCH_DIR, SCANS
 
 export const PREPARED_DIR = join(CACHE_DIR, 'prepared');
 /** Bump when the prepared shape or what goes into it changes: every repo is prepared again. */
-export const PREP_VERSION = 2;
+export const PREP_VERSION = 3;
 
 export type Source = Candidate['group'] | 'check';
 
@@ -64,6 +65,8 @@ export interface Prepared {
   declared: number;
   commitsShare: number;
   prsShare: number;
+  /** Declared share without items whose only proof is a ticked disclosure box (the 30% rule uses this). */
+  strongShare: number;
   configFiles: number;
   unverified: number;
   branchShare: number;
@@ -105,6 +108,7 @@ export function prepareScan(scan: ScanData, source: Source, stars: number): Prep
     declared: Math.max(share(report.headline.commits), share(report.headline.prs)),
     commitsShare: share(report.headline.commits),
     prsShare: share(report.headline.prs),
+    strongShare: strongDeclaredShare(report),
     configFiles: report.repoEvidence.length,
     unverified: report.unverified.length,
     branchShare: branches.share,

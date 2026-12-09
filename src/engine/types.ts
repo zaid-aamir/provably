@@ -606,6 +606,12 @@ export type EvidenceKind =
   | 'config-file'
   /** Tier B: explicit human declaration ("- [x] AI assistance was used", "Made with AI", ...). */
   | 'declaration'
+  /**
+   * Tier B, weaker: a disclosure that AI helped, without saying how much: a ticked box ("- [x] If AI tools
+   * were used, I have disclosed which ones") or an "Assisted-by: Claude" line, with nothing saying the AI wrote the code. Declared AI use, shown with its link, but it does not
+   * count toward the 30%-declared rule (it covers anything from "helped investigate" to "wrote it all").
+   */
+  | 'disclosure'
   /** Tier C: org-internal agent we cannot verify. */
   | 'unverified-agent';
 

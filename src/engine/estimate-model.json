@@ -1,49 +1,49 @@
 {
-  "version": 3,
-  "intercept": -1.08,
+  "version": 4,
+  "intercept": -1.0686,
   "features": {
     "quickSuccession": {
-      "mean": 0.3218,
-      "std": 0.1773,
-      "weight": 0.1805
+      "mean": 0.3223,
+      "std": 0.177,
+      "weight": 0.1796
     },
     "burstShare": {
-      "mean": 0.2146,
-      "std": 0.2433,
-      "weight": 0.0523
+      "mean": 0.215,
+      "std": 0.2431,
+      "weight": 0.0304
     },
     "commitsPerDay": {
-      "mean": 2.4374,
-      "std": 1.0337,
+      "mean": 2.4401,
+      "std": 1.0331,
       "weight": 0
     },
     "hourSpread": {
-      "mean": 0.8035,
-      "std": 0.1051,
+      "mean": 0.8038,
+      "std": 0.105,
       "weight": 0
     },
     "bodyShare": {
-      "mean": 0.4811,
-      "std": 0.3126,
-      "weight": 0.2309
+      "mean": 0.4813,
+      "std": 0.3128,
+      "weight": 0.1592
     },
     "bulletBodies": {
       "mean": 0.2412,
-      "std": 0.2461,
-      "weight": 0.1184
+      "std": 0.246,
+      "weight": 0.1373
     },
     "bodyLines": {
-      "mean": 2.1884,
-      "std": 1.4786,
-      "weight": 0.1661
+      "mean": 2.1911,
+      "std": 1.4818,
+      "weight": 0.1546
     },
     "subjectLength": {
-      "mean": 54.0581,
-      "std": 20.6807,
+      "mean": 54.0993,
+      "std": 20.6846,
       "weight": 0
     },
     "subjectUniformity": {
-      "mean": 0.6154,
+      "mean": 0.6153,
       "std": 0.1759,
       "weight": 0
     },
@@ -53,58 +53,93 @@
       "weight": 0
     },
     "agentWords": {
-      "mean": 0.0333,
+      "mean": 0.0332,
       "std": 0.0809,
-      "weight": 0.1769
+      "weight": 0.1879
     },
     "imperativeTitles": {
-      "mean": 0.1647,
-      "std": 0.1966,
+      "mean": 0.164,
+      "std": 0.1958,
       "weight": 0
     },
     "prTemplate": {
       "mean": 0.1179,
-      "std": 0.2038,
-      "weight": 0.3728
+      "std": 0.2036,
+      "weight": 0.3602
     },
     "prBullets": {
-      "mean": 0.5268,
+      "mean": 0.5276,
       "std": 0.356,
       "weight": 0
     },
     "prBodyLength": {
-      "mean": 8.4231,
-      "std": 3.2628,
-      "weight": 0.1094
+      "mean": 8.4297,
+      "std": 3.2617,
+      "weight": 0.0961
     },
     "bigCommits": {
-      "mean": 0.2311,
-      "std": 0.176,
+      "mean": 0.2312,
+      "std": 0.1742,
       "weight": 0
     },
     "firstCommitSize": {
-      "mean": 2.9583,
-      "std": 1.3715,
+      "mean": 2.9553,
+      "std": 1.368,
       "weight": 0
     },
     "singleDrop": {
-      "mean": 0.3731,
-      "std": 0.2053,
-      "weight": -0.0021
+      "mean": 0.3701,
+      "std": 0.2043,
+      "weight": -0.0028
     },
     "textCommits": {
-      "mean": 0.5016,
-      "std": 0.2139,
-      "weight": 0.6996
+      "mean": 0.5121,
+      "std": 0.2129,
+      "weight": 0.3319
     },
     "textPrs": {
-      "mean": 0.5118,
-      "std": 0.2798,
-      "weight": 0.6128
+      "mean": 0.527,
+      "std": 0.2821,
+      "weight": 0.4567
+    },
+    "shiftText": {
+      "mean": 0.0343,
+      "std": 0.2026,
+      "weight": 0
+    },
+    "shiftLength": {
+      "mean": 0.4651,
+      "std": 1.3505,
+      "weight": -0.1096
+    },
+    "shiftPace": {
+      "mean": -0.1569,
+      "std": 0.8923,
+      "weight": 0.1359
+    },
+    "adoptionShift": {
+      "mean": 0.0673,
+      "std": 0.2001,
+      "weight": 0.0809
+    },
+    "aiShare": {
+      "mean": 0.4213,
+      "std": 0.3835,
+      "weight": 0.5636
     }
   },
-  "accuracy": 0.785,
+  "accuracy": 0.76,
   "testRepos": 217,
   "trainRepos": 496,
-  "lowProofCap": true
+  "lowProofCap": true,
+  "accuracyByKind": {
+    "small": {
+      "accuracy": 0.71,
+      "repos": 78
+    },
+    "team": {
+      "accuracy": 0.75,
+      "repos": 124
+    }
+  }
 }

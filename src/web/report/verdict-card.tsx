@@ -33,6 +33,7 @@ const pc = (x: number) => `${String(Math.round(x * 100))}%`;
 export function shareLine(estimate: Estimate): string | null {
   const s = estimate.share;
   if (!s) return null;
+  if (s.high < 0.05) return "Under 5% of the work reads like an AI agent's.";
   return `About ${pc(s.value)} of the work reads like an AI agent's (likely ${pc(s.low)}–${pc(s.high)}).`;
 }
 

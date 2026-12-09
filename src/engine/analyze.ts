@@ -303,7 +303,7 @@ export function analyze(scan: ScanData, options: AnalyzeOptions = {}): Report {
       pushedAt: repo.pushedAt,
     },
     headline: headlines,
-    estimate: estimate({ scan, report: { headline: headlines, repoEvidence, unverified: unverifiedItems, patterns } }, MODEL, options.textModel ?? null),
+    estimate: estimate({ scan, report: { headline: headlines, repoEvidence, unverified: unverifiedItems, patterns, evidence } }, MODEL, options.textModel ?? null),
     evidence,
     repoEvidence,
     unverified: unverifiedItems,

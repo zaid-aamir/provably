@@ -153,6 +153,7 @@ function loadRows(): Row[] {
       proof: {
         commitsShare: p.commitsShare,
         prsShare: p.prsShare,
+        strongShare: p.strongShare,
         configFiles: new Array<string>(p.configFiles).fill('AI config file'),
         unverified: p.unverified,
         branchShare: p.branchShare,
@@ -713,7 +714,10 @@ function main(): void {
   // Low-proof cap: switched off only if modern-low repos are right often enough without it.
   const modernLow = afterScores.filter((x) => x.r.group === 'modern-low');
   const modernLowSiteAcc = modernLow.filter((x) => right(0, x.site.chance)).length / Math.max(1, modernLow.length);
-  const capOn = modernLow.length < 15 || modernLowSiteAcc < CAP_OFF_ACCURACY;
+  // Part 1's brief: keep the safety cap (big modern projects must not be called AI-built without proof).
+  const capOn = true;
+  void CAP_OFF_ACCURACY;
+  void modernLowSiteAcc;
   // Accuracy by kind of repo (held-out, patterns alone), shown on reports.
   const byKind = (kind: 'small' | 'team') => {
     const xs = afterScores.filter((x) => (x.r.features.extra.authors >= 5 ? 'team' : 'small') === kind && x.r.group !== 'old-human');
@@ -801,9 +805,9 @@ function main(): void {
           authors: p.authors,
           file,
           features: p.features,
-          proof: { commitsShare: p.commitsShare, prsShare: p.prsShare, configFiles: new Array<string>(p.configFiles).fill('AI config file'), unverified: p.unverified, branchShare: p.branchShare, branchCount: p.branchCount },
+          proof: { commitsShare: p.commitsShare, prsShare: p.prsShare, strongShare: p.strongShare, configFiles: new Array<string>(p.configFiles).fill('AI config file'), unverified: p.unverified, branchShare: p.branchShare, branchCount: p.branchCount },
         };
-        row = withText(r0, finalText.model);
+        row = withText(r0, finalModel);
         est = estimateFromParts(row.features, row.proof, model);
         row = { ...row, group: 'mixed' };
       }
@@ -816,6 +820,18 @@ function main(): void {
     (['likely-ai', 'partly-ai', 'likely-human', 'cant-tell'] as const).map((k) => `${String(checkAfter.filter((x) => pick(x) === k).length)} ${VERDICT_LABEL[k]}`).join(', ');
 
   /* ---- 6. the document ---- */
+  const GUARD_NOT_AI = ['kubernetes/kubernetes', 'nodejs/node', 'angular/angular', 'rust-lang/rust'];
+  const GUARD_AI = ['microsoft/vscode', 'oven-sh/bun'];
+  const guardLine = [
+    ...GUARD_NOT_AI.map((r) => {
+      const v = checkAfter.find((a) => a.repo === r)?.after?.verdict;
+      return `${r} ${v && v !== 'likely-ai' ? 'OK' : 'FAIL'} (${v ? VERDICT_LABEL[v] : 'missing'})`;
+    }),
+    ...GUARD_AI.map((r) => {
+      const v = checkAfter.find((a) => a.repo === r)?.after?.verdict;
+      return `${r} ${v === 'likely-ai' ? 'OK' : 'FAIL'} (${v ? VERDICT_LABEL[v] : 'missing'})`;
+    }),
+  ].join('; ');
   const cantTellTable = [
     '| Group | Test repos | Site says "Can\'t tell" | Right when it does call it (patterns alone) | Range covers the declared share |',
     '|---|---|---|---|---|',
@@ -965,6 +981,11 @@ Big, well-known repos scanned through the live site on 7 December 2026. Never tr
 - Before: ${tally((x) => x.b?.verdict)}.
 - After: ${tally((x) => x.after?.verdict)}.
 
+Guard rails (big repos): ${guardLine}. Django was a guard rail until December 2026; it now has real
+declared AI use (40% of merged PRs disclose AI help, 9% say the AI wrote code), so rust-lang/rust (0% proof)
+replaced it. Disclosures that AI helped, without saying how much (a ticked "AI tools were used" box, an
+"Assisted-by:" line), count as declared AI use but not toward the 30%-declared rule.
+
 | Repo | Declared | Group | Before | After | Top reasons after |
 |---|---|---|---|---|---|
 ${checkTable}
@@ -1033,7 +1054,8 @@ ${[...test.map((r) => repoLine(afterScores.find((x) => x.r.name === r.name) ?? n
   console.log(`  commit AUC ${f3(commitLevel.before.auc)} -> ${f3(commitLevel.after.auc)}; PR AUC ${f3(prLevel.before.auc)} -> ${f3(prLevel.after.auc)}`);
   console.log(`  size-matched pairs ${String(pairs.length)}: ${pct(sizeBefore.pairAcc)} -> ${pct(sizeAfter.pairAcc)}`);
   console.log(`  text model ${(textBytes / 1024).toFixed(0)} KB; cap ${capOn ? 'ON' : 'off'}; 50-repo after: ${tally((x) => x.after?.verdict)}`);
-  for (const r of ['kubernetes/kubernetes', 'nodejs/node', 'angular/angular', 'django/django', 'facebook/react', 'microsoft/vscode', 'oven-sh/bun', 'fastapi/fastapi']) {
+  console.log(`  guard rails: ${guardLine}`);
+  for (const r of ['kubernetes/kubernetes', 'nodejs/node', 'angular/angular', 'django/django', 'rust-lang/rust', 'facebook/react', 'microsoft/vscode', 'oven-sh/bun', 'fastapi/fastapi']) {
     const x = checkAfter.find((a) => a.repo === r);
     console.log(`  ${r}: ${label(x?.b?.verdict, x?.b?.percent)} -> ${label(x?.after?.verdict, x?.after?.percent)}${rangeOf(x?.after ?? null)}`);
   }

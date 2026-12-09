@@ -201,6 +201,7 @@ export const KIND_LABEL: Record<EvidenceKind, string> = {
   'pr-author': 'Pull request opened by an AI agent',
   'config-file': 'AI tool config file',
   declaration: 'Declaration of AI use',
+  disclosure: 'AI help disclosed (how much is not said)',
   'unverified-agent': 'Possible internal agent',
 };
 

@@ -24,6 +24,7 @@ import { AGENT_BRANCH, findBursts } from './insights';
 import { maskText, scoreText, STYLE_IDS, styleFeatures, stripSignatureLines, type TextModel, type StyleId } from './text-model';
 import { changeSignals, shareEstimate, type ChangeSignals, type LightCommit, type ShareEstimate } from './change';
 import { adoptionDate } from './config-files';
+import { evidenceByItem } from './counting';
 import type { CommitNode, Report, ScanData } from './types';
 
 /* ========================================================================================
@@ -702,7 +703,7 @@ function featureText(id: FeatureId, f: Features, high: boolean): string {
 
 export interface EstimateInputs {
   scan: ScanData;
-  report: Pick<Report, 'headline' | 'repoEvidence' | 'unverified' | 'patterns'>;
+  report: Pick<Report, 'headline' | 'repoEvidence' | 'unverified' | 'patterns'> & Partial<Pick<Report, 'evidence'>>;
 }
 
 /** What the proof layer reads: the shares and counts the scan's proof gives. */
@@ -710,6 +711,11 @@ export interface ProofSummary {
   /** Declared (tier A/B) share of sampled commits and of merged PRs. */
   commitsShare: number;
   prsShare: number;
+  /**
+   * Like the larger of the two shares, but without items whose only proof is a ticked disclosure box
+   * (EvidenceKind 'disclosure'): only this share can trigger the 30%-declared rule. Missing = same.
+   */
+  strongShare?: number;
   /** AI config files found (paths or tool names, for the reason text). */
   configFiles: string[];
   /** Tier C (unverified agent) items. */
@@ -719,12 +725,24 @@ export interface ProofSummary {
   branchCount: number;
 }
 
+/** Share of items with proof other than a ticked disclosure box alone. Pure. */
+export function strongDeclaredShare(report: Pick<Report, 'evidence' | 'headline'>): number {
+  const of = (key: 'commit' | 'pr', h: Report['headline']['commits']) => {
+    if (h.sampleSize === 0) return 0;
+    let n = 0;
+    for (const items of evidenceByItem(report.evidence, key).values()) if (items.some((e) => e.kind !== 'disclosure')) n++;
+    return n / h.sampleSize;
+  };
+  return Math.max(of('commit', report.headline.commits), of('pr', report.headline.prs));
+}
+
 export function proofSummary(scan: ScanData, report: EstimateInputs['report']): ProofSummary {
   const shareOf = (h: Report['headline']['commits']) => (h.sampleSize > 0 ? h.declared / h.sampleSize : 0);
   const branches = agentBranchShare(scan);
   return {
     commitsShare: shareOf(report.headline.commits),
     prsShare: shareOf(report.headline.prs),
+    strongShare: report.evidence ? strongDeclaredShare({ evidence: report.evidence, headline: report.headline }) : undefined,
     configFiles: report.repoEvidence.map((e) => (e.subject.type === 'file' ? e.subject.path : e.tool)),
     unverified: report.unverified.length,
     branchShare: branches.share,
@@ -742,6 +760,7 @@ export function estimateFromParts(f: Features, proof: ProofSummary, m: EstimateM
   const p = patternChance(f, m);
   const { commitsShare, prsShare } = proof;
   const declared = Math.max(commitsShare, prsShare);
+  const strong = Math.min(declared, proof.strongShare ?? declared);
   const declaredOn = prsShare > commitsShare ? 'merged pull requests' : 'commits';
 
   const reasons: EstimateReason[] = [];
@@ -751,9 +770,11 @@ export function estimateFromParts(f: Features, proof: ProofSummary, m: EstimateM
     const effect = EVIDENCE_WEIGHTS.declaredAny + EVIDENCE_WEIGHTS.declaredPerShare * declared;
     reasons.push({
       id: 'declared',
-      text: `${declared < 0.01 ? 'Under 1%' : `${String(Math.floor(declared * 100))}%`} of ${declaredOn} carry an AI tool's signature or a declaration`,
+      text: `${declared < 0.01 ? 'Under 1%' : `${String(Math.floor(declared * 100))}%`} of ${declaredOn} carry an AI tool's signature or a declaration${
+        strong < declared ? ` (${strong < 0.01 ? 'under 1%' : `${String(Math.floor(strong * 100))}%`} say the AI wrote code; the rest only disclose AI help)` : ''
+      }`,
       direction: 'up',
-      effect: declared >= ESTIMATE_SHARE ? 100 : effect,
+      effect: strong >= ESTIMATE_SHARE ? 100 : effect,
     });
     logit += effect;
   }
@@ -791,7 +812,7 @@ export function estimateFromParts(f: Features, proof: ProofSummary, m: EstimateM
     reasons.push({ id, text: featureText(id, f, high), direction: effect > 0 ? 'up' : 'down', effect });
   }
 
-  const basis = declared >= ESTIMATE_SHARE ? 'declared' : 'patterns';
+  const basis = strong >= ESTIMATE_SHARE ? 'declared' : 'patterns';
   let chance = basis === 'declared' ? DECLARED_CHANCE : sigmoid(logit);
   let capReason: EstimateReason | null = null;
   if (m.lowProofCap && basis === 'patterns' && declared < LOW_PROOF.share && branches.share < LOW_PROOF.branchShare && chance > LOW_PROOF.chance) {

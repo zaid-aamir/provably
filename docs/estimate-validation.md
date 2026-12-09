@@ -8,7 +8,7 @@ Weights the site uses: `src/engine/estimate-model.json` (repo level) and
 
 ## Headline
 
-**Balanced accuracy: 79% (target 70%)**, before this upgrade 76% (old signals, same
+**Balanced accuracy: 76% (target 70%)**, before this upgrade 77% (old signals, same
 honest test).
 
 Balanced accuracy = the mean of the accuracies on modern human-made (modern-low), mixed and AI-heavy
@@ -19,25 +19,38 @@ repo is AI-heavy. The pre-2021 group (old-human) is reported but does not count.
 | Model | old-human | modern-low | mixed | ai-heavy | Balanced |
 |---|---|---|---|---|---|
 | As published before (Dec 2026 doc: its own test set) | 100% | 75% | 50% | 56% | 60% |
-| Published model, on this test set | 100% | 94% | 100% | 18% | 71% |
-| Before: old signals, retrained the same way | 100% | 92% | 84% | 51% | **76%** |
-| After: old signals + text model | 100% | 94% | 80% | 62% | **79%** |
+| Published model, on this test set | 100% | 97% | 92% | 38% | 75% |
+| Before: old signals, retrained the same way | 100% | 93% | 85% | 53% | **77%** |
+| Part 1: old signals + text model | 100% | 95% | 85% | 50% | **77%** |
+| After: part 1 + change vs own past + AI share | 100% | 95% | 85% | 48% | **76%** |
 
-Test repos: 15 old-human, 63 modern-low, 61 mixed, 78 ai-heavy (50 of them from the 50-repo check).
-Training repos: 44 old-human, 141 modern-low, 114 mixed, 197 ai-heavy. Training accuracy (after): 76%.
+Out of fold on the training repos (used to decide what to keep): old signals 73% (modern-low 93%, mixed 83%, ai-heavy 43%);
++ text 75% (modern-low 95%, mixed 83%, ai-heavy 48%); + part 2 76% (modern-low 93%, mixed 82%, ai-heavy 53%).
+
+### "Can't tell" and the AI-share range (test repos, after)
+
+| Group | Test repos | Site says "Can't tell" | Right when it does call it (patterns alone) | Range covers the declared share |
+|---|---|---|---|---|
+| old-human | 15 | 0 (0%) | 100% | 100% |
+| modern-low | 60 | 1 (2%) | 95% | 38% |
+| mixed | 62 | 1 (2%) | 85% | 6% |
+| ai-heavy | 80 | 0 (0%) | 48% | 18% |
+
+Test repos: 15 old-human, 60 modern-low, 62 mixed, 80 ai-heavy (50 of them from the 50-repo check).
+Training repos: 44 old-human, 137 modern-low, 115 mixed, 200 ai-heavy. Training accuracy (after): 76%.
 The published model's row is only roughly comparable: some of these test repos were in its training set.
 
 ## What a report shows (test repos, after)
 
 Verdict thresholds: Likely AI-built at 70% or more, Partly AI-built from 40%, else Likely human-built.
-Low-proof cap **ON** (modern-low site accuracy without it: 84%, n=63; it switches off at 85%).
+Low-proof cap **ON** (modern-low site accuracy without it: 88%, n=60; it switches off at 85%).
 
-| Group | Test repos | Right, patterns alone | Right, site | Site: Likely AI-built | Partly AI-built | Likely human-built |
-|---|---|---|---|---|---|---|
-| old-human | 15 | 100% | 100% | 0 | 0 | 15 |
-| modern-low | 63 (16 from the 50-repo check) | 94% | 84% | 0 | 16 | 47 |
-| mixed | 61 (22 from the 50-repo check) | 80% | 30% | 26 | 23 | 12 |
-| ai-heavy | 78 (12 from the 50-repo check) | 62% | 100% | 78 | 0 | 0 |
+| Group | Test repos | Right, patterns alone | Right, site | Site: Likely AI-built | Partly AI-built | No clear signs of AI | Can't tell |
+|---|---|---|---|---|---|---|---|
+| old-human | 15 | 100% | 100% | 0 | 0 | 15 | 0 |
+| modern-low | 60 (14 from the 50-repo check) | 95% | 88% | 0 | 11 | 48 | 1 |
+| mixed | 62 (23 from the 50-repo check) | 85% | 42% | 23 | 20 | 18 | 1 |
+| ai-heavy | 80 (13 from the 50-repo check) | 48% | 100% | 79 | 1 | 0 | 0 |
 
 ## Commit and PR level (test repos only)
 
@@ -49,23 +62,23 @@ same items. AUC: 0.5 is a coin flip, 1.0 perfect. Balanced = mean of the share o
 
 | Test | AI / human items | AUC | Balanced | TPR | FPR |
 |---|---|---|---|---|---|
-| Commit messages, before | 16612 / 21783 | 0.760 | 70% | 80% | 40% |
-| Commit messages, after | 16612 / 21783 | 0.789 | 73% | 78% | 33% |
-| Commit messages, AIDev test-side agents vs our human commits | 4064 / 21783 | 0.695 | 64% | 61% | 33% |
-| PR texts, before | 6610 / 8061 | 0.789 | 72% | 76% | 32% |
-| PR texts, after | 6610 / 8061 | 0.817 | 75% | 84% | 35% |
-| PR texts, AIDev test-side agents vs our human PRs | 3887 / 8061 | 0.876 | 77% | 89% | 35% |
+| Commit messages, before | 17341 / 20297 | 0.753 | 70% | 78% | 38% |
+| Commit messages, after | 17341 / 20297 | 0.766 | 71% | 74% | 32% |
+| Commit messages, AIDev test-side agents vs our human commits | 4064 / 20297 | 0.683 | 63% | 58% | 32% |
+| PR texts, before | 6896 / 7659 | 0.788 | 72% | 77% | 33% |
+| PR texts, after | 6896 / 7659 | 0.785 | 72% | 77% | 33% |
+| PR texts, AIDev test-side agents vs our human PRs | 3887 / 7659 | 0.867 | 77% | 87% | 33% |
 
 ### Size-matched commits
 
 Each AI commit paired with the human commit nearest in size (lines and files changed; only commits
-with size stats, i.e. small repos). 270 pairs. Pair accuracy = share of pairs where the AI
+with size stats, i.e. small repos). 258 pairs. Pair accuracy = share of pairs where the AI
 commit scores higher.
 
 | Model | Pairs | Pair accuracy | Balanced at 50% |
 |---|---|---|---|
-| Before | 270 | 86% | 76% |
-| After | 270 | 91% | 76% |
+| Before | 258 | 86% | 75% |
+| After | 258 | 88% | 76% |
 
 ### Unseen tool
 
@@ -75,16 +88,16 @@ tool, for comparison.
 
 | Tool | Kind | AI items | AUC before | AUC unseen | AUC seen | Recall unseen | Recall seen |
 |---|---|---|---|---|---|---|---|
-| Claude | commits | 14500 | 0.755 | 0.570 | 0.815 | 38% | 82% |
-| Claude | PRs | 5647 | 0.793 | 0.723 | 0.852 | 52% | 88% |
-| Copilot | commits | 1594 | 0.588 | 0.627 | 0.657 | 50% | 59% |
-| Copilot | PRs | 1230 | 0.792 | 0.763 | 0.836 | 77% | 85% |
-| Codex | commits | 1603 | 0.513 | 0.632 | 0.665 | 45% | 53% |
-| Codex | PRs | 1128 | 0.802 | 0.663 | 0.790 | 52% | 79% |
-| Devin | commits | 1085 | 0.493 | 0.707 | 0.722 | 56% | 66% |
-| Devin | PRs | 879 | 0.846 | 0.878 | 0.930 | 86% | 96% |
-| Cursor | commits | 1556 | 0.453 | 0.643 | 0.664 | 48% | 57% |
-| Cursor | PRs | 1340 | 0.561 | 0.686 | 0.779 | 56% | 78% |
+| Claude | commits | 14478 | 0.773 | 0.603 | 0.804 | 45% | 80% |
+| Claude | PRs | 5639 | 0.793 | 0.725 | 0.835 | 57% | 85% |
+| Copilot | commits | 1616 | 0.582 | 0.608 | 0.627 | 48% | 53% |
+| Copilot | PRs | 1230 | 0.798 | 0.719 | 0.818 | 66% | 81% |
+| Codex | commits | 1603 | 0.509 | 0.601 | 0.646 | 44% | 50% |
+| Codex | PRs | 1128 | 0.806 | 0.673 | 0.756 | 68% | 68% |
+| Devin | commits | 1085 | 0.491 | 0.695 | 0.716 | 61% | 64% |
+| Devin | PRs | 879 | 0.846 | 0.869 | 0.923 | 93% | 96% |
+| Cursor | commits | 1556 | 0.455 | 0.616 | 0.644 | 46% | 52% |
+| Cursor | PRs | 1340 | 0.567 | 0.670 | 0.767 | 53% | 73% |
 
 ### Newest months
 
@@ -92,78 +105,83 @@ Trained only on items dated before 2026-07-01; tested on test-repo items from 20
 
 | Kind | AI / human items | AUC before | AUC after | Balanced before | Balanced after |
 |---|---|---|---|---|---|
-| Commit messages | 9593 / 13807 | 0.693 | 0.698 | 63% | 65% |
-| PR texts | 4660 / 5877 | 0.769 | 0.727 | 72% | 65% |
+| Commit messages | 10085 / 12914 | 0.680 | 0.678 | 63% | 63% |
+| PR texts | 4922 / 5507 | 0.766 | 0.660 | 71% | 62% |
 
 Out-of-fold flag rates on the training repos (stored in text-model.json for the share estimate):
-commits TPR 81% / FPR 30%, PRs TPR 83% / FPR 32%.
+commits TPR 76% / FPR 23%, PRs TPR 80% / FPR 27%.
 
 ## The 50-repo check, before and after
 
 Big, well-known repos scanned through the live site on 7 December 2026. Never trained on.
 "Before" is the first published model (results.json); "after" is this one, as a report shows it.
 
-- Before: 43 Likely AI-built, 5 Partly AI-built, 2 Likely human-built.
-- After: 20 Likely AI-built, 14 Partly AI-built, 16 Likely human-built.
+- Before: 43 Likely AI-built, 5 Partly AI-built, 2 No clear signs of AI, 0 Can't tell.
+- After: 19 Likely AI-built, 12 Partly AI-built, 19 No clear signs of AI, 0 Can't tell.
+
+Guard rails (big repos): kubernetes/kubernetes OK (No clear signs of AI); nodejs/node OK (Partly AI-built); angular/angular OK (No clear signs of AI); rust-lang/rust OK (No clear signs of AI); microsoft/vscode OK (Likely AI-built); oven-sh/bun OK (Likely AI-built). Django was a guard rail until December 2026; it now has real
+declared AI use (40% of merged PRs disclose AI help, 9% say the AI wrote code), so rust-lang/rust (0% proof)
+replaced it. Disclosures that AI helped, without saying how much (a ticked "AI tools were used" box, an
+"Assisted-by:" line), count as declared AI use but not toward the 30%-declared rule.
 
 | Repo | Declared | Group | Before | After | Top reasons after |
 |---|---|---|---|---|---|
-| facebook/react | 24% | not used | Likely AI-built (99%) | Likely AI-built (87%) | ↑ 23% of merged pull requests carry an AI tool's signature or a declaration; ↑ Commit messages read like an AI agent's: code names in backticks and headed sections |
-| vercel/next.js | 9% | mixed | Likely AI-built (99%) | Likely AI-built (96%) | ↑ Commit messages read like an AI agent's: code names in backticks and headed sections; ↑ 8% of merged pull requests carry an AI tool's signature or a declaration |
-| vitejs/vite | 7% | mixed | Partly AI-built (64%) | Likely human-built (11%) | ↓ Commit messages read like a person's; ↓ Pull request descriptions read like a person's |
-| vuejs/core | 5% | modern-low | Likely AI-built (74%) | Likely human-built (15%) | ↓ Commit messages read like a person's; ↓ Pull request descriptions read like a person's |
-| sveltejs/svelte | 4% | modern-low | Likely AI-built (97%) | Partly AI-built (60%) | ↑ 4% of commits carry an AI tool's signature or a declaration; ↑ 93% of commit messages have a detailed body |
-| angular/angular | 0% | modern-low | Likely AI-built (82%) | Likely human-built (31%) | ↓ Pull request descriptions follow no AI-style template; ↓ Each author's commits are spread out over time |
-| withastro/astro | 5% | mixed | Likely AI-built (95%) | Partly AI-built (67%) | ↑ 78% of pull requests use a "Summary / Test plan" layout; ↑ 5% of merged pull requests carry an AI tool's signature or a declaration |
-| remix-run/react-router | 21% | mixed | Likely AI-built (79%) | Partly AI-built (48%) | ↑ 21% of merged pull requests carry an AI tool's signature or a declaration; ↑ AI config file and AI config file in the repo (AI tool instructions) |
-| tailwindlabs/tailwindcss | 9% | mixed | Likely AI-built (96%) | Likely AI-built (86%) | ↑ 8% of merged pull requests carry an AI tool's signature or a declaration; ↑ 44% of pull requests use a "Summary / Test plan" layout |
-| shadcn-ui/ui | 6% | mixed | Likely AI-built (73%) | Partly AI-built (47%) | ↑ 5% of commits carry an AI tool's signature or a declaration; ↑ Pull request descriptions read like an AI agent's: code names in backticks and bullet lists |
-| denoland/deno | 5% | mixed | Likely AI-built (97%) | Partly AI-built (59%) | ↑ 5% of merged pull requests carry an AI tool's signature or a declaration; ↑ AI config file and AI config file in the repo (AI tool instructions) |
-| oven-sh/bun | 95% | ai-heavy | Likely AI-built (99%) | Likely AI-built (99%) | ↑ 95% of merged pull requests carry an AI tool's signature or a declaration; ↑ Commit messages read like an AI agent's: code names in backticks and headed sections |
-| microsoft/TypeScript | 26% | mixed | Likely AI-built (84%) | Likely human-built (38%) | ↓ Commit messages read like a person's; ↓ Pull request descriptions read like a person's |
-| microsoft/vscode | 96% | ai-heavy | Likely AI-built (99%) | Likely AI-built (99%) | ↑ 95% of merged pull requests carry an AI tool's signature or a declaration; ↑ Pull request descriptions read like an AI agent's: code names in backticks and bullet lists |
-| astral-sh/uv | 0% | modern-low | Likely AI-built (88%) | Partly AI-built (42%) | ↑ 95% of commit messages have a detailed body; ↑ Commit messages read like an AI agent's: code names in backticks |
-| astral-sh/ruff | 0% | modern-low | Likely AI-built (99%) | Partly AI-built (67%) | ↑ Under 1% of commits carry an AI tool's signature or a declaration; ↑ Commit messages read like an AI agent's: headed sections and code names in backticks |
+| facebook/react | 24% | not used | Likely AI-built (99%) | Likely AI-built (79%) [share 23%–28%] | ↑ 23% of merged pull requests carry an AI tool's signature or a declaration; ↑ AI config file and AI config file in the repo (AI tool instructions) |
+| vercel/next.js | 9% | mixed | Likely AI-built (99%) | Likely AI-built (92%) [share 56%–65%] | ↑ 8% of merged pull requests carry an AI tool's signature or a declaration; ↑ 22% of merged pull requests come from AI agent branches (like "claude/…" or "codex/…") |
+| vitejs/vite | 7% | mixed | Partly AI-built (64%) | No clear signs of AI (11%) [share 0%–0%] | ↓ Little of the work reads like an AI agent's (about 0%); ↓ Pull request descriptions read like a person's |
+| vuejs/core | 5% | modern-low | Likely AI-built (74%) | No clear signs of AI (12%) [share 0%–0%] | ↓ Little of the work reads like an AI agent's (about 0%); ↓ Commit messages read like a person's |
+| sveltejs/svelte | 4% | modern-low | Likely AI-built (97%) | Partly AI-built (50%) [share 28%–39%] | ↑ 4% of commits carry an AI tool's signature or a declaration; ↑ AI config file in the repo (AI tool instructions) |
+| angular/angular | 0% | modern-low | Likely AI-built (82%) | No clear signs of AI (20%) [share 20%–26%] | ↓ Little of the work reads like an AI agent's (about 22%); ↓ Pull request descriptions read like a person's |
+| withastro/astro | 5% | mixed | Likely AI-built (95%) | Partly AI-built (67%) [share 38%–49%] | ↑ 78% of pull requests use a "Summary / Test plan" layout; ↑ 5% of merged pull requests carry an AI tool's signature or a declaration |
+| remix-run/react-router | 21% | mixed | Likely AI-built (79%) | No clear signs of AI (35%) [share 0%–6%] | ↓ Little of the work reads like an AI agent's (about 2%); ↓ Commit messages read like a person's |
+| tailwindlabs/tailwindcss | 9% | mixed | Likely AI-built (96%) | Likely AI-built (81%) [share 43%–53%] | ↑ 8% of merged pull requests carry an AI tool's signature or a declaration; ↑ 44% of pull requests use a "Summary / Test plan" layout |
+| shadcn-ui/ui | 6% | mixed | Likely AI-built (73%) | No clear signs of AI (36%) [share 8%–21%] | ↓ Little of the work reads like an AI agent's (about 14%); ↓ Each author's commits are spread out over time |
+| denoland/deno | 5% | mixed | Likely AI-built (97%) | Partly AI-built (44%) [share 18%–26%] | ↑ 5% of merged pull requests carry an AI tool's signature or a declaration; ↑ AI config file and AI config file and more in the repo (AI tool instructions) |
+| oven-sh/bun | 95% | ai-heavy | Likely AI-built (99%) | Likely AI-built (99%) | ↑ 95% of merged pull requests carry an AI tool's signature or a declaration; ↑ 78% of merged pull requests come from AI agent branches (like "claude/…" or "codex/…") |
+| microsoft/TypeScript | 26% | mixed | Likely AI-built (84%) | No clear signs of AI (37%) [share 0%–0%] | ↓ Little of the work reads like an AI agent's (about 0%); ↓ Commit messages read like a person's |
+| microsoft/vscode | 96% | ai-heavy | Likely AI-built (99%) | Likely AI-built (99%) | ↑ 95% of merged pull requests carry an AI tool's signature or a declaration; ↑ AI config file and AI config file in the repo (AI tool instructions) |
+| astral-sh/uv | 0% | modern-low | Likely AI-built (88%) | No clear signs of AI (28%) [share 17%–24%] | ↓ Pull request descriptions read like a person's; ↓ Little of the work reads like an AI agent's (about 20%) |
+| astral-sh/ruff | 1% | modern-low | Likely AI-built (99%) | Partly AI-built (55%) [share 30%–36%] | ↑ Under 1% of merged pull requests carry an AI tool's signature or a declaration (under 1% say the AI wrote code; the rest only disclose AI help); ↑ Commit messages are long and detailed |
 | biomejs/biome | 32% | ai-heavy | Likely AI-built (99%) | Likely AI-built (99%) | ↑ 31% of merged pull requests carry an AI tool's signature or a declaration; ↑ 99% of pull requests use a "Summary / Test plan" layout |
-| rust-lang/rust | 0% | modern-low | Partly AI-built (41%) | Likely human-built (7%) | ↓ Commit messages read like a person's; ↓ Pull request descriptions read like a person's |
-| python/cpython | 17% | mixed | Likely AI-built (95%) | Partly AI-built (44%) | ↑ 17% of merged pull requests carry an AI tool's signature or a declaration; ↑ AI config file in the repo (AI tool instructions) |
-| nodejs/node | 0% | modern-low | Likely AI-built (87%) | Likely human-built (20%) | ↓ Pull request descriptions read like a person's; ↓ Commit messages read like a person's |
-| django/django | 1% | modern-low | Likely AI-built (84%) | Likely human-built (14%) | ↓ Commit messages read like a person's; ↓ Pull request descriptions read like a person's |
-| fastapi/fastapi | 0% | modern-low | Likely human-built (18%) | Likely human-built (11%) | ↓ Commit messages read like a person's; ↓ Pull request descriptions read like a person's |
-| pydantic/pydantic | 6% | mixed | Partly AI-built (65%) | Likely human-built (22%) | ↓ Commit messages read like a person's; ↓ Most commit messages are a single line |
-| huggingface/transformers | 32% | ai-heavy | Likely AI-built (99%) | Likely AI-built (99%) | ↑ 32% of merged pull requests carry an AI tool's signature or a declaration; ↑ 89% of commit messages have a detailed body |
-| pytorch/pytorch | 14% | mixed | Likely AI-built (99%) | Likely AI-built (77%) | ↑ 14% of commits carry an AI tool's signature or a declaration; ↑ 100% of commit messages have a detailed body |
-| excalidraw/excalidraw | 8% | mixed | Likely AI-built (91%) | Partly AI-built (46%) | ↑ 7% of merged pull requests carry an AI tool's signature or a declaration; ↑ AI config file and AI config file and more in the repo (AI tool instructions) |
+| rust-lang/rust | 0% | modern-low | Partly AI-built (41%) | No clear signs of AI (6%) [share 0%–0%] | ↓ Little of the work reads like an AI agent's (about 0%); ↓ Pull request descriptions read like a person's |
+| python/cpython | 17% | mixed | Likely AI-built (95%) | No clear signs of AI (37%) [share 1%–9%] | ↓ Little of the work reads like an AI agent's (about 3%); ↓ Each author's commits are spread out over time |
+| nodejs/node | 25% | mixed | Likely AI-built (87%) | Partly AI-built (49%) [share 0%–1%] | ↑ 25% of commits carry an AI tool's signature or a declaration (under 1% say the AI wrote code; the rest only disclose AI help); ↑ 100% of commit messages have a detailed body |
+| django/django | 41% | ai-heavy | Likely AI-built (84%) | Partly AI-built (60%) [share 0%–0%] | ↑ 40% of merged pull requests carry an AI tool's signature or a declaration (8% say the AI wrote code; the rest only disclose AI help); ↑ AI config file in the repo (AI tool instructions) |
+| fastapi/fastapi | 0% | modern-low | No clear signs of AI (18%) | No clear signs of AI (9%) [share 0%–0%] | ↓ Little of the work reads like an AI agent's (about 0%); ↓ Pull request descriptions read like a person's |
+| pydantic/pydantic | 6% | mixed | Partly AI-built (65%) | No clear signs of AI (24%) [share 17%–26%] | ↓ Commit messages read like a person's; ↓ Little of the work reads like an AI agent's (about 21%) |
+| huggingface/transformers | 33% | ai-heavy | Likely AI-built (99%) | Likely AI-built (99%) | ↑ 32% of merged pull requests carry an AI tool's signature or a declaration (32% say the AI wrote code; the rest only disclose AI help); ↑ AI config file and AI config file and more in the repo (AI tool instructions) |
+| pytorch/pytorch | 14% | mixed | Likely AI-built (99%) | Partly AI-built (65%) [share 20%–26%] | ↑ 14% of commits carry an AI tool's signature or a declaration; ↑ Commit messages are long and detailed |
+| excalidraw/excalidraw | 8% | mixed | Likely AI-built (91%) | No clear signs of AI (35%) [share 9%–17%] | ↓ Little of the work reads like an AI agent's (about 13%); ↓ Each author's commits are spread out over time |
 | n8n-io/n8n | 40% | ai-heavy | Likely AI-built (99%) | Likely AI-built (99%) | ↑ 40% of commits carry an AI tool's signature or a declaration; ↑ 89% of pull requests use a "Summary / Test plan" layout |
-| supabase/supabase | 14% | mixed | Likely AI-built (99%) | Likely AI-built (92%) | ↑ 13% of merged pull requests carry an AI tool's signature or a declaration; ↑ Commit messages read like an AI agent's: headed sections and bullet lists |
+| supabase/supabase | 14% | mixed | Likely AI-built (99%) | Likely AI-built (90%) [share 74%–84%] | ↑ 13% of merged pull requests carry an AI tool's signature or a declaration; ↑ About 79% of the work reads like an AI agent's (range 74%–84%) |
 | PostHog/posthog | 56% | ai-heavy | Likely AI-built (99%) | Likely AI-built (99%) | ↑ 56% of merged pull requests carry an AI tool's signature or a declaration; ↑ Pull request descriptions read like an AI agent's: code names in backticks and headed sections |
-| immich-app/immich | 1% | modern-low | Partly AI-built (66%) | Likely human-built (13%) | ↓ Commit messages read like a person's; ↓ Pull request descriptions read like a person's |
-| home-assistant/core | 21% | mixed | Likely AI-built (99%) | Partly AI-built (52%) | ↑ 21% of commits carry an AI tool's signature or a declaration; ↑ Pull request descriptions read like an AI agent's: code names in backticks and bold labels |
-| grafana/grafana | 26% | mixed | Likely AI-built (99%) | Likely AI-built (90%) | ↑ 26% of merged pull requests carry an AI tool's signature or a declaration; ↑ A coding agent appears in the history |
-| zed-industries/zed | 7% | mixed | Likely AI-built (99%) | Likely AI-built (93%) | ↑ 6% of commits carry an AI tool's signature or a declaration; ↑ 60% of pull requests use a "Summary / Test plan" layout |
-| tauri-apps/tauri | 8% | mixed | Likely AI-built (85%) | Likely human-built (32%) | ↓ Commit messages read like a person's; ↓ Each author's commits are spread out over time |
-| electron/electron | 74% | ai-heavy | Likely AI-built (99%) | Likely AI-built (99%) | ↑ 74% of merged pull requests carry an AI tool's signature or a declaration; ↑ 33% of merged pull requests come from AI agent branches (like "claude/…" or "codex/…") |
-| kubernetes/kubernetes | 0% | modern-low | Likely AI-built (76%) | Likely human-built (24%) | ↓ Pull request descriptions read like a person's; ↓ Pull request descriptions follow no AI-style template |
-| ollama/ollama | 4% | modern-low | Likely AI-built (75%) | Likely human-built (24%) | ↓ Pull request descriptions read like a person's; ↓ Commit messages read like a person's |
-| open-webui/open-webui | 11% | mixed | Likely human-built (36%) | Likely human-built (12%) | ↓ Pull request descriptions read like a person's; ↓ Commit messages read like a person's |
-| openai/codex | 0% | modern-low | Likely AI-built (86%) | Partly AI-built (62%) | ↑ Commit messages read like an AI agent's: headed sections and code names in backticks; ↑ 100% of commit messages have a detailed body |
-| google-gemini/gemini-cli | 4% | modern-low | Partly AI-built (49%) | Likely human-built (18%) | ↓ Commit messages read like a person's; ↓ Most commit messages are a single line |
+| immich-app/immich | 1% | modern-low | Partly AI-built (66%) | No clear signs of AI (12%) [share 0%–0%] | ↓ Little of the work reads like an AI agent's (about 0%); ↓ Pull request descriptions read like a person's |
+| home-assistant/core | 21% | mixed | Likely AI-built (99%) | Partly AI-built (63%) [share 43%–50%] | ↑ 21% of commits carry an AI tool's signature or a declaration; ↑ Pull request descriptions read like an AI agent's: code names in backticks and bold labels |
+| grafana/grafana | 26% | mixed | Likely AI-built (99%) | Likely AI-built (84%) [share 17%–28%] | ↑ 26% of merged pull requests carry an AI tool's signature or a declaration; ↑ A coding agent appears in the history |
+| zed-industries/zed | 7% | mixed | Likely AI-built (99%) | Likely AI-built (90%) [share 52%–61%] | ↑ 6% of commits carry an AI tool's signature or a declaration; ↑ 60% of pull requests use a "Summary / Test plan" layout |
+| tauri-apps/tauri | 8% | mixed | Likely AI-built (85%) | No clear signs of AI (24%) [share 0%–3%] | ↓ Little of the work reads like an AI agent's (about 0%); ↓ Commit messages read like a person's |
+| electron/electron | 77% | ai-heavy | Likely AI-built (99%) | Likely AI-built (99%) | ↑ 76% of merged pull requests carry an AI tool's signature or a declaration (74% say the AI wrote code; the rest only disclose AI help); ↑ 33% of merged pull requests come from AI agent branches (like "claude/…" or "codex/…") |
+| kubernetes/kubernetes | 0% | modern-low | Likely AI-built (76%) | No clear signs of AI (15%) [share 13%–19%] | ↓ Pull request descriptions read like a person's; ↓ Little of the work reads like an AI agent's (about 16%) |
+| ollama/ollama | 4% | modern-low | Likely AI-built (75%) | No clear signs of AI (19%) [share 0%–5%] | ↓ Little of the work reads like an AI agent's (about 2%); ↓ Pull request descriptions read like a person's |
+| open-webui/open-webui | 11% | mixed | No clear signs of AI (36%) | No clear signs of AI (12%) [share 0%–0%] | ↓ Pull request descriptions read like a person's; ↓ Little of the work reads like an AI agent's (about 0%) |
+| openai/codex | 0% | modern-low | Likely AI-built (86%) | Partly AI-built (62%) [share 100%–100%] | ↑ About 100% of the work reads like an AI agent's (range 100%–100%); ↑ Commit messages read like an AI agent's: headed sections and code names in backticks |
+| google-gemini/gemini-cli | 4% | modern-low | Partly AI-built (49%) | No clear signs of AI (22%) [share 20%–28%] | ↓ Commit messages read like a person's; ↓ Little of the work reads like an AI agent's (about 25%) |
 | anthropics/claude-code | 39% | ai-heavy | Likely AI-built (99%) | Likely AI-built (99%) | ↑ 38% of merged pull requests carry an AI tool's signature or a declaration; ↑ 30% of pull requests use a "Summary / Test plan" layout |
-| cline/cline | 6% | mixed | Likely AI-built (98%) | Likely AI-built (71%) | ↑ 6% of merged pull requests carry an AI tool's signature or a declaration; ↑ Pull request descriptions read like an AI agent's: code names in backticks and bullet lists |
-| sst/opencode | 0% | not used | Likely AI-built (88%) | Likely human-built (7%) | ↓ Commit messages read like a person's; ↓ Most commit messages are a single line |
-| vercel/ai | 4% | modern-low | Likely AI-built (99%) | Partly AI-built (69%) | ↑ Commit messages read like an AI agent's: headed sections and code names in backticks; ↑ 4% of merged pull requests carry an AI tool's signature or a declaration |
-| langchain-ai/langchain | 8% | mixed | Likely AI-built (89%) | Partly AI-built (64%) | ↑ 7% of merged pull requests carry an AI tool's signature or a declaration; ↑ AI config file in the repo (AI tool instructions) |
-| BerriAI/litellm | 76% | ai-heavy | Likely AI-built (99%) | Likely AI-built (99%) | ↑ 75% of merged pull requests carry an AI tool's signature or a declaration; ↑ Pull request descriptions read like an AI agent's: code names in backticks and bullet lists |
-| vllm-project/vllm | 86% | ai-heavy | Likely AI-built (99%) | Likely AI-built (99%) | ↑ 86% of merged pull requests carry an AI tool's signature or a declaration; ↑ Pull request descriptions read like an AI agent's: code names in backticks and headed sections |
+| cline/cline | 6% | mixed | Likely AI-built (98%) | Likely AI-built (71%) [share 50%–60%] | ↑ 6% of merged pull requests carry an AI tool's signature or a declaration; ↑ Pull request descriptions read like an AI agent's: code names in backticks and bullet lists |
+| sst/opencode | 0% | not used | Likely AI-built (88%) | No clear signs of AI (13%) [share 23%–32%] | ↓ Commit messages read like a person's; ↓ Most commit messages are a single line |
+| vercel/ai | 4% | modern-low | Likely AI-built (99%) | Partly AI-built (69%) [share 75%–83%] | ↑ 4% of merged pull requests carry an AI tool's signature or a declaration; ↑ Commit messages read like an AI agent's: headed sections and code names in backticks |
+| langchain-ai/langchain | 8% | mixed | Likely AI-built (89%) | Partly AI-built (59%) [share 36%–49%] | ↑ 7% of merged pull requests carry an AI tool's signature or a declaration; ↑ AI config file in the repo (AI tool instructions) |
+| BerriAI/litellm | 76% | ai-heavy | Likely AI-built (99%) | Likely AI-built (99%) | ↑ 75% of merged pull requests carry an AI tool's signature or a declaration; ↑ 14% of merged pull requests come from AI agent branches (like "claude/…" or "codex/…") |
+| vllm-project/vllm | 86% | ai-heavy | Likely AI-built (99%) | Likely AI-built (99%) | ↑ 86% of merged pull requests carry an AI tool's signature or a declaration; ↑ A coding agent appears in the history |
 | All-Hands-AI/OpenHands | 31% | not used | Likely AI-built (99%) | Likely AI-built (99%) | ↑ 31% of commits carry an AI tool's signature or a declaration; ↑ 99% of pull requests use a "Summary / Test plan" layout |
-| block/goose | 10% | not used | Likely AI-built (96%) | Partly AI-built (58%) | ↑ 10% of commits carry an AI tool's signature or a declaration; ↑ 72% of pull requests use a "Summary / Test plan" layout |
-| modelcontextprotocol/servers | 50% | ai-heavy | Likely AI-built (99%) | Likely AI-built (99%) | ↑ 50% of commits carry an AI tool's signature or a declaration; ↑ Pull request descriptions read like an AI agent's: bullet lists and headed sections |
+| block/goose | 10% | not used | Likely AI-built (96%) | Partly AI-built (62%) [share 32%–42%] | ↑ 10% of commits carry an AI tool's signature or a declaration (10% say the AI wrote code; the rest only disclose AI help); ↑ 72% of pull requests use a "Summary / Test plan" layout |
+| modelcontextprotocol/servers | 50% | ai-heavy | Likely AI-built (99%) | Likely AI-built (99%) | ↑ 50% of commits carry an AI tool's signature or a declaration; ↑ About 80% of the work reads like an AI agent's (range 75%–83%) |
 
 ## Training data
 
-- Our repos: 713 usable (59 old-human, 204 modern-low, 175 mixed, 275 ai-heavy), at most one per owner.
+- Our repos: 713 usable (59 old-human, 197 modern-low, 177 mixed, 280 ai-heavy), at most one per owner.
 - Text items from our training repos (capped at 150 commits and 80 PRs of each label per repo):
-  25593 AI commits, 19578 human commits, 9202 AI PRs, 6639 human PRs.
+  25846 AI commits, 18978 human commits, 9395 AI PRs, 6374 human PRs.
 - AIDev (hao-li/AIDev, CC BY 4.0; agent PRs by Codex, Devin, Copilot, Cursor and Claude Code, and
   those PRs' commits; read page by page): commits 9656 trainable + 4064 test-side, PRs 10422 trainable + 3887 test-side. One owner in four is
   test-side only; owners of our test repos never train. AIDev carries at most a third of the
@@ -190,53 +208,63 @@ Big, well-known repos scanned through the live site on 7 December 2026. Never tr
 
 | Signal | AI vs modern low-AI | Era (modern vs old) | Team size (r) | Decision |
 |---|---|---|---|---|
-| quickSuccession | +0.54 | −0.01 | −0.27 | kept |
-| burstShare | +0.65 | +0.44 | −0.37 | kept |
-| commitsPerDay | +0.75 | +0.60 | −0.55 | off: follows team size |
-| hourSpread | +0.30 | +0.41 | −0.35 | off: mostly project era |
-| bodyShare | +1.45 | +0.50 | +0.21 | kept |
-| bulletBodies | +1.13 | +0.65 | +0.20 | kept |
-| bodyLines | +1.44 | +0.70 | +0.18 | kept |
-| subjectLength | +0.59 | +0.67 | −0.10 | off: mostly project era |
-| subjectUniformity | +0.66 | +0.72 | +0.08 | off: mostly project era |
-| conventional | +0.37 | +0.86 | −0.06 | off: mostly project era |
-| agentWords | +0.51 | +0.18 | +0.01 | kept |
-| imperativeTitles | −0.12 | −0.69 | +0.12 | off: mostly project era |
-| prTemplate | +0.65 | +0.45 | −0.18 | kept |
-| prBullets | +1.02 | +1.12 | −0.15 | off: mostly project era |
-| prBodyLength | +0.81 | +0.68 | +0.08 | kept |
+| quickSuccession | +0.56 | −0.02 | −0.27 | kept |
+| burstShare | +0.64 | +0.43 | −0.37 | kept |
+| commitsPerDay | +0.73 | +0.62 | −0.55 | off: follows team size |
+| hourSpread | +0.25 | +0.46 | −0.35 | off: mostly project era |
+| bodyShare | +1.49 | +0.48 | +0.20 | kept |
+| bulletBodies | +1.17 | +0.66 | +0.20 | kept |
+| bodyLines | +1.49 | +0.69 | +0.17 | kept |
+| subjectLength | +0.61 | +0.66 | −0.10 | off: mostly project era |
+| subjectUniformity | +0.68 | +0.69 | +0.08 | off: mostly project era |
+| conventional | +0.36 | +0.87 | −0.06 | off: mostly project era |
+| agentWords | +0.50 | +0.19 | +0.01 | kept |
+| imperativeTitles | −0.12 | −0.71 | +0.12 | off: mostly project era |
+| prTemplate | +0.62 | +0.46 | −0.17 | kept |
+| prBullets | +1.06 | +1.11 | −0.16 | off: mostly project era |
+| prBodyLength | +0.85 | +0.65 | +0.08 | kept |
 | bigCommits | +0.05 | +0.61 | −0.28 | off: mostly project era |
-| firstCommitSize | +0.06 | +0.48 | −0.04 | off: mostly project era |
-| singleDrop | −0.79 | +0.85 | +0.10 | kept |
-| textCommits | +1.68 | +0.81 | −0.01 | kept |
-| textPrs | +1.46 | +1.08 | −0.20 | kept |
+| firstCommitSize | +0.08 | +0.47 | −0.04 | off: mostly project era |
+| singleDrop | −0.82 | +0.85 | +0.10 | kept |
+| textCommits | +1.64 | +0.75 | −0.00 | kept |
+| textPrs | +1.48 | +1.03 | −0.18 | kept |
+| shiftText | +0.02 | +0.22 | +0.08 | off: mostly project era |
+| shiftLength | −0.02 | +0.25 | +0.07 | kept |
+| shiftPace | −0.03 | +0.34 | +0.04 | kept |
+| adoptionShift | +0.35 | +0.00 | +0.03 | kept |
+| aiShare | +1.93 | +0.65 | −0.08 | kept |
 
 ## Weights (strongest first; positive pushes towards AI-heavy)
 
 | Signal | Weight | Mean | Std |
 |---|---|---|---|
-| textCommits | +0.700 | 0.502 | 0.214 |
-| textPrs | +0.613 | 0.512 | 0.280 |
-| prTemplate | +0.373 | 0.118 | 0.204 |
-| bodyShare | +0.231 | 0.481 | 0.313 |
+| aiShare | +0.564 | 0.421 | 0.384 |
+| textPrs | +0.457 | 0.527 | 0.282 |
+| prTemplate | +0.360 | 0.118 | 0.204 |
+| textCommits | +0.332 | 0.512 | 0.213 |
+| agentWords | +0.188 | 0.033 | 0.081 |
 | quickSuccession | +0.180 | 0.322 | 0.177 |
-| agentWords | +0.177 | 0.033 | 0.081 |
-| bodyLines | +0.166 | 2.188 | 1.479 |
-| bulletBodies | +0.118 | 0.241 | 0.246 |
-| prBodyLength | +0.109 | 8.423 | 3.263 |
-| burstShare | +0.052 | 0.215 | 0.243 |
-| singleDrop | -0.002 | 0.373 | 0.205 |
-| commitsPerDay | 0.000 | 2.437 | 1.034 |
-| hourSpread | 0.000 | 0.803 | 0.105 |
-| subjectLength | 0.000 | 54.058 | 20.681 |
+| bodyShare | +0.159 | 0.481 | 0.313 |
+| bodyLines | +0.155 | 2.191 | 1.482 |
+| bulletBodies | +0.137 | 0.241 | 0.246 |
+| shiftPace | +0.136 | -0.157 | 0.892 |
+| shiftLength | -0.110 | 0.465 | 1.351 |
+| prBodyLength | +0.096 | 8.430 | 3.262 |
+| adoptionShift | +0.081 | 0.067 | 0.200 |
+| burstShare | +0.030 | 0.215 | 0.243 |
+| singleDrop | -0.003 | 0.370 | 0.204 |
+| commitsPerDay | 0.000 | 2.440 | 1.033 |
+| hourSpread | 0.000 | 0.804 | 0.105 |
+| subjectLength | 0.000 | 54.099 | 20.685 |
 | subjectUniformity | 0.000 | 0.615 | 0.176 |
 | conventional | 0.000 | 0.413 | 0.392 |
-| imperativeTitles | 0.000 | 0.165 | 0.197 |
-| prBullets | 0.000 | 0.527 | 0.356 |
-| bigCommits | 0.000 | 0.231 | 0.176 |
-| firstCommitSize | 0.000 | 2.958 | 1.371 |
+| imperativeTitles | 0.000 | 0.164 | 0.196 |
+| prBullets | 0.000 | 0.528 | 0.356 |
+| bigCommits | 0.000 | 0.231 | 0.174 |
+| firstCommitSize | 0.000 | 2.955 | 1.368 |
+| shiftText | 0.000 | 0.034 | 0.203 |
 
-Intercept: -1.080
+Intercept: -1.069
 
 ## Known weak spots
 
@@ -249,223 +277,223 @@ Intercept: -1.080
 
 | Repo | Set | Group | Declared | Commits measured | Authors | Patterns chance | Site verdict |
 |---|---|---|---|---|---|---|---|
-| 1995parham/github-do-not-ban-us | test | old-human | 0% | 245 | 144 | 2% | Likely human-built (2%) |
-| 1Panel-dev/CordysCRM | test | modern-low | 0% | 500 | 9 | 4% | Likely human-built (5%) |
-| 88lin/workbuddy-auto-signin | test | modern-low | 0% | 87 | 9 | 11% | Likely human-built (21%) |
-| 9866494/graphiti-mcp | test | mixed | 21% | 441 | 31 | 30% | Likely AI-built (77%) |
-| AMD-AGI/Primus-SaFE | test | ai-heavy | 87% | 415 | 8 | 68% | Likely AI-built (99%) |
-| AZHi-xinxin/Orbis | test | modern-low | 0% | 44 | 1 | 13% | Likely human-built (16%) |
-| Agentic-System-Lab/agent-loop-visualizer | test | ai-heavy | 80% | 50 | 3 | 50% | Likely AI-built (99%) |
-| OpenHands/OpenHands | test (check) | ai-heavy | 31% | 291 | 48 | 44% | Likely AI-built (99%) |
-| Apps2Samsung/Apps2Samsung | test | modern-low | 2% | 469 | 3 | 28% | Partly AI-built (44%) |
-| Azure/azure-quickstart-templates | test | mixed | 21% | 459 | 96 | 8% | Likely human-built (34%) |
-| BerriAI/litellm | test (check) | ai-heavy | 76% | 384 | 28 | 48% | Likely AI-built (99%) |
-| ChazY11/medradar | test | modern-low | 0% | 353 | 3 | 35% | Partly AI-built (41%) |
-| ColinusM/Piano-Jazz-Concept | test | ai-heavy | 100% | 184 | 2 | 56% | Likely AI-built (99%) |
-| Comfy-Org/registry-web | test | ai-heavy | 47% | 365 | 14 | 42% | Likely AI-built (99%) |
-| Concord-Voice/Self-Hosted | test | ai-heavy | 54% | 362 | 3 | 75% | Likely AI-built (99%) |
-| Cyletix/CyIME | test | modern-low | 0% | 498 | 6 | 12% | Likely human-built (12%) |
-| David-Crty/databasement | test | modern-low | 5% | 410 | 15 | 53% | Partly AI-built (69%) |
-| DengKaiCQ/Pi-Long | test | modern-low | 0% | 47 | 3 | 10% | Likely human-built (10%) |
-| Fender1992/cachegpt | test | ai-heavy | 83% | 497 | 3 | 78% | Likely AI-built (99%) |
-| GanyuanRan/Autoloom | test | modern-low | 0% | 34 | 1 | 13% | Likely human-built (13%) |
-| GarrickZ2/grove | test | ai-heavy | 69% | 484 | 4 | 47% | Likely AI-built (99%) |
-| GoogleCloudPlatform/nodejs-docs-samples | test | modern-low | 3% | 500 | 67 | 36% | Partly AI-built (56%) |
-| Graphify-Labs/graphify | test | ai-heavy | 51% | 492 | 66 | 53% | Likely AI-built (99%) |
-| ImMALWARE/dns.malw.link | test | modern-low | 0% | 102 | 4 | 4% | Likely human-built (4%) |
-| IrakliDevelop/fieldnotes | test | ai-heavy | 69% | 359 | 2 | 78% | Likely AI-built (99%) |
-| IsaacEryn/humanizer-ko | test | mixed | 16% | 46 | 11 | 37% | Likely AI-built (78%) |
-| JingMatrix/TEESimulator | test | modern-low | 0% | 77 | 2 | 43% | Partly AI-built (43%) |
-| JoinFreeWorld/product_sizzle_reel_generator | test | ai-heavy | 92% | 71 | 2 | 92% | Likely AI-built (99%) |
-| JoshVorick/openai-hackathon-letsgo | test | ai-heavy | 36% | 51 | 4 | 38% | Likely AI-built (99%) |
-| JuliaLang/julia | test | ai-heavy | 45% | 460 | 54 | 26% | Likely AI-built (99%) |
-| KangsanKim07/harbor | test | mixed | 23% | 472 | 139 | 27% | Likely AI-built (77%) |
-| KirovAir/muxarr | test | mixed | 13% | 394 | 6 | 10% | Likely human-built (30%) |
-| Leviidev/Henge | test | ai-heavy | 41% | 410 | 21 | 17% | Likely AI-built (99%) |
-| Migz93/hubarr | test | ai-heavy | 45% | 224 | 2 | 74% | Likely AI-built (99%) |
-| Nxdus/lomra-app | test | ai-heavy | 34% | 39 | 1 | 17% | Likely AI-built (99%) |
-| OWASP/Nest | test | modern-low | 0% | 196 | 40 | 25% | Likely human-built (25%) |
-| PHPOffice/PHPExcel | test | old-human | 0% | 391 | 56 | 6% | Likely human-built (6%) |
-| PimpinPumpkin/Vela | test | modern-low | 2% | 457 | 23 | 21% | Partly AI-built (41%) |
-| Plong-Wasin/weft | test | ai-heavy | 70% | 237 | 1 | 67% | Likely AI-built (99%) |
-| PostHog/posthog | test (check) | ai-heavy | 56% | 439 | 76 | 53% | Likely AI-built (99%) |
-| Powerlevel9k/powerlevel9k | test | old-human | 0% | 380 | 59 | 5% | Likely human-built (5%) |
-| Prinzhorn/skrollr | test | old-human | 0% | 447 | 28 | 3% | Likely human-built (3%) |
-| Synalix/CitrineLauncher | test | ai-heavy | 50% | 41 | 1 | 34% | Likely AI-built (99%) |
-| TeleAI-UAGI/telemem | test | mixed | 26% | 174 | 9 | 18% | Partly AI-built (65%) |
-| Vali-98/ChatterUI | test | modern-low | 0% | 494 | 4 | 5% | Likely human-built (5%) |
-| Zexyen/Hotel-Luigi | test | ai-heavy | 67% | 162 | 5 | 61% | Likely AI-built (99%) |
+| 1995parham/github-do-not-ban-us | test | old-human | 0% | 245 | 144 | 3% | No clear signs of AI (3%) |
+| 1Panel-dev/CordysCRM | test | modern-low | 0% | 500 | 9 | 3% | No clear signs of AI (4%) |
+| 88lin/workbuddy-auto-signin | test | modern-low | 0% | 87 | 9 | 12% | No clear signs of AI (23%) |
+| 9866494/graphiti-mcp | test | mixed | 21% | 441 | 31 | 31% | Likely AI-built (78%) |
+| AMD-AGI/Primus-SaFE | test | ai-heavy | 87% | 415 | 8 | 61% | Likely AI-built (99%) |
+| AZHi-xinxin/Orbis | test | modern-low | 0% | 44 | 1 | 10% | No clear signs of AI (12%) |
+| OpenHands/OpenHands | test (check) | ai-heavy | 31% | 291 | 48 | 48% | Likely AI-built (99%) |
+| Apps2Samsung/Apps2Samsung | test | modern-low | 2% | 469 | 3 | 31% | Partly AI-built (47%) |
+| Azure/azure-quickstart-templates | test | mixed | 21% | 459 | 96 | 7% | No clear signs of AI (33%) |
+| BLCtbc/saleor-dashboard | test | mixed | 8% | 486 | 20 | 14% | No clear signs of AI (38%) |
+| BerriAI/litellm | test (check) | ai-heavy | 76% | 384 | 28 | 49% | Likely AI-built (99%) |
+| ChazY11/medradar | test | modern-low | 0% | 353 | 3 | 30% | No clear signs of AI (36%) |
+| ColinusM/Piano-Jazz-Concept | test | ai-heavy | 100% | 184 | 2 | 54% | Likely AI-built (99%) |
+| Comfy-Org/registry-web | test | ai-heavy | 47% | 365 | 14 | 39% | Likely AI-built (99%) |
+| Concord-Voice/Self-Hosted | test | ai-heavy | 54% | 362 | 3 | 65% | Likely AI-built (99%) |
+| Cyletix/CyIME | test | modern-low | 0% | 498 | 6 | 11% | No clear signs of AI (11%) |
+| David-Crty/databasement | test | modern-low | 5% | 410 | 15 | 41% | Partly AI-built (68%) |
+| DengKaiCQ/Pi-Long | test | modern-low | 0% | 47 | 3 | 10% | No clear signs of AI (10%) |
+| Fender1992/cachegpt | test | ai-heavy | 83% | 497 | 3 | 81% | Likely AI-built (99%) |
+| GanyuanRan/Autoloom | test | modern-low | 0% | 34 | 1 | 11% | No clear signs of AI (11%) |
+| GarrickZ2/grove | test | ai-heavy | 69% | 484 | 4 | 46% | Likely AI-built (99%) |
+| GoogleCloudPlatform/nodejs-docs-samples | test | modern-low | 3% | 500 | 67 | 40% | Partly AI-built (60%) |
+| Graphify-Labs/graphify | test | ai-heavy | 51% | 492 | 66 | 37% | Likely AI-built (99%) |
+| ImMALWARE/dns.malw.link | test | modern-low | 0% | 102 | 4 | 4% | No clear signs of AI (4%) |
+| IrakliDevelop/fieldnotes | test | ai-heavy | 69% | 359 | 2 | 71% | Likely AI-built (99%) |
+| IsaacEryn/humanizer-ko | test | mixed | 16% | 46 | 11 | 42% | Likely AI-built (81%) |
+| JingMatrix/TEESimulator | test | modern-low | 0% | 77 | 2 | 23% | No clear signs of AI (23%) |
+| JoinFreeWorld/product_sizzle_reel_generator | test | ai-heavy | 92% | 71 | 2 | 91% | Likely AI-built (99%) |
+| JoshVorick/openai-hackathon-letsgo | test | ai-heavy | 36% | 51 | 4 | 32% | Likely AI-built (99%) |
+| JuliaLang/julia | test | ai-heavy | 81% | 460 | 54 | 17% | Likely AI-built (99%) |
+| KangsanKim07/harbor | test | mixed | 23% | 472 | 139 | 22% | Likely AI-built (72%) |
+| KirovAir/muxarr | test | mixed | 13% | 394 | 6 | 6% | No clear signs of AI (19%) |
+| Leviidev/Henge | test | ai-heavy | 41% | 410 | 21 | 11% | Likely AI-built (99%) |
+| Migz93/hubarr | test | ai-heavy | 45% | 224 | 2 | 66% | Likely AI-built (99%) |
+| Nxdus/lomra-app | test | ai-heavy | 34% | 39 | 1 | 14% | Likely AI-built (99%) |
+| OWASP/Nest | test | modern-low | 0% | 196 | 40 | 17% | No clear signs of AI (17%) |
+| PHPOffice/PHPExcel | test | old-human | 0% | 391 | 56 | 5% | No clear signs of AI (5%) |
+| PimpinPumpkin/Vela | test | modern-low | 2% | 457 | 23 | 13% | No clear signs of AI (28%) |
+| Plong-Wasin/weft | test | ai-heavy | 70% | 237 | 1 | 68% | Likely AI-built (99%) |
+| PostHog/posthog | test (check) | ai-heavy | 56% | 439 | 76 | 51% | Likely AI-built (99%) |
+| Powerlevel9k/powerlevel9k | test | old-human | 0% | 380 | 59 | 4% | No clear signs of AI (4%) |
+| Prinzhorn/skrollr | test | old-human | 0% | 447 | 28 | 3% | No clear signs of AI (3%) |
+| Synalix/CitrineLauncher | test | ai-heavy | 50% | 41 | 1 | 27% | Likely AI-built (99%) |
+| TeleAI-UAGI/telemem | test | mixed | 26% | 174 | 9 | 12% | Partly AI-built (55%) |
+| Vali-98/ChatterUI | test | modern-low | 0% | 494 | 4 | 5% | No clear signs of AI (5%) |
+| Zexyen/Hotel-Luigi | test | ai-heavy | 67% | 162 | 5 | 48% | Likely AI-built (99%) |
 | acartine/foolery | test | ai-heavy | 89% | 396 | 1 | 70% | Likely AI-built (99%) |
-| activetwist/amphion-agent-extension | test | ai-heavy | 70% | 108 | 4 | 16% | Likely AI-built (99%) |
-| affaan-m/ECC | test | mixed | 14% | 278 | 39 | 35% | Likely AI-built (76%) |
+| activetwist/amphion-agent-extension | test | ai-heavy | 70% | 108 | 4 | 11% | Likely AI-built (99%) |
+| affaan-m/ECC | test | mixed | 14% | 278 | 39 | 22% | Partly AI-built (63%) |
 | agentjido/jido | test | mixed | 12% | 473 | 3 | 26% | Likely AI-built (78%) |
-| akofink/image-metadata-extractor | test | ai-heavy | 100% | 225 | 1 | 95% | Likely AI-built (99%) |
-| alexchiangcg/UniteControlFrontend | test | mixed | 9% | 184 | 1 | 10% | Likely human-built (32%) |
-| alexgreensh/anidoodle | test | modern-low | 0% | 290 | 4 | 27% | Likely human-built (27%) |
-| algorastudio/foliarium | test | ai-heavy | 99% | 344 | 2 | 85% | Likely AI-built (99%) |
-| alpsla/codequal | test | ai-heavy | 69% | 464 | 3 | 69% | Likely AI-built (99%) |
-| ampproject/amphtml | test | modern-low | 3% | 186 | 64 | 8% | Likely human-built (15%) |
-| angular/angular | test (check) | modern-low | 0% | 500 | 62 | 26% | Likely human-built (31%) |
-| anomalyco/opencode | test | modern-low | 0% | 451 | 21 | 7% | Likely human-built (9%) |
-| anonfaded/FadCam | test | modern-low | 0% | 484 | 6 | 34% | Partly AI-built (40%) |
-| ansxor/f3-recomp | test | ai-heavy | 30% | 199 | 2 | 35% | Likely AI-built (99%) |
-| anthropics/claude-code | test (check) | ai-heavy | 39% | 484 | 9 | 11% | Likely AI-built (99%) |
-| apimarth/gpt-image-2.5-ext-reverse-api-fr | test | modern-low | 0% | 58 | 2 | 5% | Likely human-built (5%) |
-| arxdeus/xcross | test | modern-low | 1% | 474 | 10 | 38% | Partly AI-built (59%) |
-| asakaguchi/cc-safe-stack | test | ai-heavy | 73% | 155 | 1 | 77% | Likely AI-built (99%) |
-| asiniscalchi/siniscalco | test | ai-heavy | 56% | 260 | 2 | 16% | Likely AI-built (99%) |
-| aslancaglar/kdz2 | test | mixed | 1% | 94 | 2 | 21% | Likely human-built (34%) |
-| astral-sh/ruff | test (check) | modern-low | 0% | 469 | 30 | 41% | Partly AI-built (67%) |
-| astral-sh/uv | test (check) | modern-low | 0% | 299 | 25 | 31% | Partly AI-built (42%) |
-| aws-samples/well-architected-iac-analyzer | test | modern-low | 0% | 171 | 8 | 13% | Likely human-built (16%) |
-| ayumuwall/SwiftMail | test | ai-heavy | 100% | 37 | 2 | 56% | Likely AI-built (99%) |
-| backpine/effect-worker-mono | test | mixed | 20% | 35 | 1 | 11% | Partly AI-built (50%) |
-| basecamp/kamal | test | modern-low | 2% | 287 | 64 | 10% | Likely human-built (18%) |
-| bea4dev/AntiWebUI | test | mixed | 29% | 90 | 4 | 8% | Partly AI-built (47%) |
-| biomejs/biome | test (check) | ai-heavy | 32% | 466 | 42 | 37% | Likely AI-built (99%) |
-| bitcoin-corp/bapps | test | ai-heavy | 63% | 139 | 1 | 55% | Likely AI-built (99%) |
-| bitnook-cc/nimble | test | ai-heavy | 77% | 497 | 4 | 63% | Likely AI-built (99%) |
-| aaif-goose/goose | test (check) | mixed | 10% | 402 | 111 | 24% | Partly AI-built (58%) |
-| bookout-labs/tools | test | ai-heavy | 91% | 90 | 1 | 53% | Likely AI-built (99%) |
-| brainlid/langchain | test | ai-heavy | 33% | 485 | 84 | 30% | Likely AI-built (99%) |
-| choihyunsus/n2-arachne | test | modern-low | 2% | 52 | 2 | 22% | Likely human-built (36%) |
-| chrisryugj/korean-law-mcp | test | ai-heavy | 78% | 461 | 24 | 78% | Likely AI-built (99%) |
-| clash-verge-rev/clash-verge-rev | test | mixed | 9% | 414 | 40 | 22% | Partly AI-built (52%) |
-| cline/cline | test (check) | mixed | 6% | 499 | 44 | 42% | Likely AI-built (71%) |
-| cmu-pasta/fray | test | mixed | 20% | 456 | 9 | 2% | Likely human-built (13%) |
-| coderzc/open-xiaoai-bridge | test | mixed | 25% | 156 | 8 | 27% | Likely AI-built (91%) |
-| compozy/compozy | test | ai-heavy | 42% | 500 | 12 | 50% | Likely AI-built (99%) |
-| dail8859/NotepadNext | test | modern-low | 1% | 473 | 71 | 4% | Likely human-built (7%) |
-| danielvu1023/NeedOneV2 | test | ai-heavy | 78% | 45 | 1 | 35% | Likely AI-built (99%) |
-| dart-lang/web | test | modern-low | 1% | 271 | 22 | 6% | Likely human-built (11%) |
-| dartdavros/MarkMello | test | ai-heavy | 32% | 196 | 9 | 14% | Likely AI-built (99%) |
-| dedicatedcode/reitti | test | modern-low | 2% | 331 | 18 | 7% | Likely human-built (13%) |
-| denoland/deno | test (check) | mixed | 5% | 498 | 65 | 31% | Partly AI-built (59%) |
-| digitaldemocracy2030/kouchou-ai | test | ai-heavy | 89% | 419 | 8 | 77% | Likely AI-built (99%) |
-| django/django | test (check) | modern-low | 1% | 500 | 131 | 6% | Likely human-built (14%) |
-| dragno6565-ship-it/legacy-odyssey | test | ai-heavy | 77% | 496 | 1 | 50% | Likely AI-built (99%) |
-| dulaiduwang003/Pavise-Game | test | modern-low | 0% | 101 | 6 | 7% | Likely human-built (7%) |
+| akofink/image-metadata-extractor | test | ai-heavy | 100% | 225 | 1 | 93% | Likely AI-built (99%) |
+| alexchiangcg/UniteControlFrontend | test | mixed | 9% | 184 | 1 | 10% | No clear signs of AI (32%) |
+| alexgreensh/anidoodle | test | modern-low | 0% | 290 | 4 | 15% | No clear signs of AI (15%) |
+| algorastudio/foliarium | test | ai-heavy | 99% | 344 | 2 | 82% | Likely AI-built (99%) |
+| alpsla/codequal | test | ai-heavy | 69% | 464 | 3 | 64% | Likely AI-built (99%) |
+| ampproject/amphtml | test | modern-low | 3% | 186 | 64 | 6% | No clear signs of AI (12%) |
+| angular/angular | test (check) | modern-low | 0% | 500 | 62 | 16% | No clear signs of AI (20%) |
+| anomalyco/opencode | test | modern-low | 0% | 451 | 21 | 13% | No clear signs of AI (16%) |
+| anonfaded/FadCam | test | modern-low | 0% | 484 | 6 | 22% | No clear signs of AI (27%) |
+| ansxor/f3-recomp | test | ai-heavy | 30% | 199 | 2 | 17% | Likely AI-built (99%) |
+| anthropics/claude-code | test (check) | ai-heavy | 39% | 484 | 9 | 16% | Likely AI-built (99%) |
+| apimarth/gpt-image-2.5-ext-reverse-api-fr | test | modern-low | 0% | 58 | 2 | 6% | No clear signs of AI (6%) |
+| arxdeus/xcross | test | modern-low | 1% | 474 | 10 | 25% | Partly AI-built (44%) |
+| asakaguchi/cc-safe-stack | test | ai-heavy | 73% | 155 | 1 | 76% | Likely AI-built (99%) |
+| asiniscalchi/siniscalco | test | ai-heavy | 56% | 260 | 2 | 9% | Likely AI-built (99%) |
+| aslancaglar/kdz2 | test | mixed | 1% | 94 | 2 | 17% | Can't tell (29%) |
+| astral-sh/ruff | test (check) | modern-low | 1% | 469 | 30 | 29% | Partly AI-built (55%) |
+| astral-sh/uv | test (check) | modern-low | 0% | 299 | 25 | 20% | No clear signs of AI (28%) |
+| aws-samples/well-architected-iac-analyzer | test | modern-low | 0% | 171 | 8 | 12% | No clear signs of AI (15%) |
+| ayumuwall/SwiftMail | test | ai-heavy | 100% | 37 | 2 | 55% | Likely AI-built (99%) |
+| backpine/effect-worker-mono | test | mixed | 20% | 35 | 1 | 9% | Partly AI-built (45%) |
+| basecamp/kamal | test | modern-low | 2% | 287 | 64 | 7% | No clear signs of AI (13%) |
+| bea4dev/AntiWebUI | test | mixed | 29% | 90 | 4 | 5% | No clear signs of AI (36%) |
+| biomejs/biome | test (check) | ai-heavy | 32% | 466 | 42 | 44% | Likely AI-built (99%) |
+| bitcoin-corp/bapps | test | ai-heavy | 63% | 139 | 1 | 57% | Likely AI-built (99%) |
+| bitnook-cc/nimble | test | ai-heavy | 77% | 497 | 4 | 69% | Likely AI-built (99%) |
+| aaif-goose/goose | test (check) | mixed | 10% | 402 | 111 | 27% | Partly AI-built (62%) |
+| bookout-labs/tools | test | ai-heavy | 91% | 90 | 1 | 54% | Likely AI-built (99%) |
+| brainlid/langchain | test | ai-heavy | 33% | 485 | 84 | 25% | Likely AI-built (99%) |
+| choihyunsus/n2-arachne | test | modern-low | 2% | 52 | 2 | 18% | Can't tell (31%) |
+| chrisryugj/korean-law-mcp | test | ai-heavy | 78% | 461 | 24 | 76% | Likely AI-built (99%) |
+| clash-verge-rev/clash-verge-rev | test | mixed | 11% | 414 | 40 | 14% | Partly AI-built (43%) |
+| cline/cline | test (check) | mixed | 6% | 499 | 44 | 43% | Likely AI-built (71%) |
+| cmu-pasta/fray | test | mixed | 20% | 456 | 9 | 2% | No clear signs of AI (14%) |
+| coderzc/open-xiaoai-bridge | test | mixed | 25% | 156 | 8 | 25% | Likely AI-built (90%) |
+| compozy/compozy | test | ai-heavy | 42% | 500 | 12 | 39% | Likely AI-built (99%) |
+| dail8859/NotepadNext | test | modern-low | 1% | 473 | 71 | 3% | No clear signs of AI (6%) |
+| danielvu1023/NeedOneV2 | test | ai-heavy | 78% | 45 | 1 | 40% | Likely AI-built (99%) |
+| dart-lang/web | test | modern-low | 1% | 271 | 22 | 5% | No clear signs of AI (10%) |
+| dartdavros/MarkMello | test | ai-heavy | 32% | 196 | 9 | 9% | Likely AI-built (99%) |
+| dedicatedcode/reitti | test | modern-low | 2% | 331 | 18 | 5% | No clear signs of AI (10%) |
+| denoland/deno | test (check) | mixed | 5% | 498 | 65 | 20% | Partly AI-built (44%) |
+| digitaldemocracy2030/kouchou-ai | test | ai-heavy | 89% | 419 | 8 | 73% | Likely AI-built (99%) |
+| django/django | test (check) | ai-heavy | 41% | 500 | 131 | 5% | Partly AI-built (60%) |
+| dragno6565-ship-it/legacy-odyssey | test | ai-heavy | 77% | 496 | 1 | 55% | Likely AI-built (99%) |
+| dulaiduwang003/Pavise-Game | test | modern-low | 0% | 101 | 6 | 7% | No clear signs of AI (7%) |
 | dunnston/Project-Veritas | test | ai-heavy | 100% | 58 | 2 | 93% | Likely AI-built (99%) |
 | dwalleck/cyril | test | mixed | 17% | 395 | 1 | 68% | Likely AI-built (93%) |
-| ejfkdev/dj | test | mixed | 16% | 73 | 1 | 42% | Likely AI-built (78%) |
-| ekzhu/datasketch | test | mixed | 9% | 284 | 44 | 5% | Likely human-built (17%) |
-| elastic/logstash | test | mixed | 14% | 377 | 37 | 20% | Partly AI-built (59%) |
-| electron/electron | test (check) | ai-heavy | 74% | 287 | 48 | 45% | Likely AI-built (99%) |
-| elipsitz/gamebub | test | modern-low | 0% | 500 | 4 | 8% | Likely human-built (8%) |
-| excalidraw/excalidraw | test (check) | mixed | 8% | 500 | 79 | 19% | Partly AI-built (46%) |
-| react/react | test (check) | mixed | 24% | 496 | 90 | 37% | Likely AI-built (87%) |
-| faded-penguin021/Tideo-Auto-Brightness | test | ai-heavy | 89% | 207 | 3 | 84% | Likely AI-built (99%) |
-| fantazzk/server | test | mixed | 19% | 73 | 2 | 63% | Likely AI-built (97%) |
-| farawaychen/welo-graphiti | test | mixed | 12% | 442 | 35 | 24% | Partly AI-built (60%) |
-| farion1231/cc-switch | test | modern-low | 4% | 500 | 91 | 35% | Partly AI-built (61%) |
-| fastapi/fastapi | test (check) | modern-low | 0% | 111 | 5 | 4% | Likely human-built (11%) |
-| firecrawl/firecrawl | test | mixed | 13% | 468 | 20 | 52% | Likely AI-built (84%) |
-| flutter/flutter | test | modern-low | 1% | 500 | 108 | 65% | Partly AI-built (69%) |
-| freeCodeCamp/freeCodeCamp | test | modern-low | 1% | 399 | 136 | 3% | Likely human-built (6%) |
-| g4-Web4/web4 | test | ai-heavy | 92% | 490 | 3 | 67% | Likely AI-built (99%) |
-| gameautoresearch/gameautoresearch.github.io | test | ai-heavy | 52% | 75 | 2 | 19% | Likely AI-built (99%) |
-| gennitdev/ai-beta-reader-frontend | test | ai-heavy | 30% | 367 | 2 | 70% | Likely AI-built (99%) |
-| getditto/quickstart | test | ai-heavy | 38% | 157 | 26 | 23% | Likely AI-built (99%) |
-| getsphericon/sphericon | test | ai-heavy | 100% | 500 | 3 | 48% | Likely AI-built (99%) |
-| getzep/graphiti | test | ai-heavy | 64% | 347 | 40 | 80% | Likely AI-built (99%) |
-| google-gemini/gemini-cli | test (check) | modern-low | 4% | 500 | 63 | 9% | Likely human-built (18%) |
-| grafana/grafana | test (check) | mixed | 26% | 397 | 116 | 31% | Likely AI-built (90%) |
-| h2y/Shadowrocket-ADBlock-Rules | test | old-human | 0% | 197 | 9 | 4% | Likely human-built (4%) |
-| harry7557558/spirula-studio | test | mixed | 14% | 490 | 40 | 22% | Partly AI-built (64%) |
-| hekmon/comfyui-openai-api | test | ai-heavy | 59% | 180 | 3 | 32% | Likely AI-built (99%) |
-| hiroyaiizuka/taskchute-for-obsidian | test | ai-heavy | 66% | 402 | 4 | 79% | Likely AI-built (99%) |
-| hiveuprss/HivePoA | test | mixed | 16% | 202 | 3 | 53% | Likely AI-built (87%) |
-| home-assistant/core | test (check) | mixed | 21% | 492 | 122 | 10% | Partly AI-built (52%) |
-| hosseinmoein/DataFrame | test | modern-low | 0% | 468 | 4 | 2% | Likely human-built (2%) |
-| huggingface/transformers | test (check) | ai-heavy | 32% | 483 | 141 | 29% | Likely AI-built (99%) |
-| hyzyla/pdfium | test | mixed | 11% | 271 | 11 | 9% | Likely human-built (25%) |
-| imeepos/test | test | ai-heavy | 53% | 149 | 3 | 24% | Likely AI-built (99%) |
-| immich-app/immich | test (check) | modern-low | 1% | 392 | 62 | 6% | Likely human-built (13%) |
-| intel/agent-toolkit | test | mixed | 6% | 36 | 10 | 30% | Partly AI-built (52%) |
-| jardysuntan/discord-claude-app-builder | test | ai-heavy | 78% | 125 | 1 | 72% | Likely AI-built (99%) |
-| jonathanjie/sofa-arcade | test | mixed | 26% | 98 | 2 | 30% | Likely AI-built (82%) |
-| josephstaley/touchspin | test | ai-heavy | 68% | 478 | 1 | 76% | Likely AI-built (99%) |
-| jscraik/Agent-Skills | test | ai-heavy | 94% | 443 | 1 | 69% | Likely AI-built (99%) |
-| kevinzhow/PNChart | test | old-human | 0% | 352 | 84 | 3% | Likely human-built (3%) |
-| klang-studio/komponist | test | ai-heavy | 64% | 394 | 3 | 53% | Likely AI-built (99%) |
-| kristoferjoseph/flexboxgrid | test | old-human | 0% | 154 | 24 | 4% | Likely human-built (4%) |
-| ksky521/nodeppt | test | old-human | 0% | 414 | 35 | 2% | Likely human-built (2%) |
-| kubernetes/kubernetes | test (check) | modern-low | 0% | 326 | 75 | 20% | Likely human-built (24%) |
-| langchain-ai/langchain | test (check) | mixed | 8% | 263 | 29 | 32% | Partly AI-built (64%) |
-| leptonai/gpud | test | mixed | 9% | 490 | 21 | 43% | Partly AI-built (70%) |
-| lgvalle/Material-Animations | test | old-human | 0% | 64 | 10 | 6% | Likely human-built (6%) |
-| llm-d/llm-d-kv-cache | test | mixed | 7% | 394 | 64 | 30% | Partly AI-built (54%) |
-| llm4s/llm4s | test | ai-heavy | 63% | 481 | 29 | 77% | Likely AI-built (99%) |
-| lyallcooper/justif | test | ai-heavy | 34% | 433 | 2 | 51% | Likely AI-built (99%) |
-| max-mapper/art-of-node | test | old-human | 0% | 158 | 41 | 3% | Likely human-built (3%) |
-| mcasillas17/ScoreArc | test | ai-heavy | 77% | 283 | 5 | 54% | Likely AI-built (99%) |
-| microsoft/TypeScript | test (check) | mixed | 26% | 480 | 68 | 3% | Likely human-built (38%) |
-| microsoft/vscode | test (check) | ai-heavy | 96% | 500 | 47 | 50% | Likely AI-built (99%) |
-| modelcontextprotocol/servers | test (check) | ai-heavy | 50% | 245 | 1 | 65% | Likely AI-built (99%) |
-| n8n-io/n8n | test (check) | ai-heavy | 40% | 410 | 84 | 51% | Likely AI-built (99%) |
-| nani-a11y/Tom-Personal-AI-Assistant | test | mixed | 20% | 302 | 78 | 41% | Likely AI-built (80%) |
-| nbedos/termtosvg | test | old-human | 0% | 175 | 14 | 4% | Likely human-built (4%) |
-| neavo/LinguaGacha | test | modern-low | 1% | 498 | 1 | 2% | Likely human-built (4%) |
-| nobrainer-tech/langflow-mcp | test | mixed | 9% | 66 | 1 | 72% | Likely AI-built (95%) |
-| node-inspector/node-inspector | test | old-human | 0% | 496 | 63 | 5% | Likely human-built (5%) |
-| nodejs/node | test (check) | modern-low | 0% | 484 | 99 | 16% | Likely human-built (20%) |
-| o8-run/o8 | test | ai-heavy | 77% | 499 | 2 | 58% | Likely AI-built (99%) |
-| ohmyzsh/ohmyzsh | test | ai-heavy | 32% | 364 | 230 | 9% | Likely AI-built (99%) |
-| ollama/ollama | test (check) | modern-low | 4% | 466 | 35 | 9% | Likely human-built (24%) |
-| onivim/oni | test | old-human | 0% | 483 | 54 | 7% | Likely human-built (7%) |
-| open-webui/open-webui | test (check) | mixed | 11% | 498 | 5 | 4% | Likely human-built (12%) |
+| ejfkdev/dj | test | mixed | 16% | 73 | 1 | 51% | Likely AI-built (83%) |
+| ekzhu/datasketch | test | mixed | 9% | 284 | 44 | 3% | No clear signs of AI (12%) |
+| elastic/logstash | test | mixed | 14% | 377 | 37 | 22% | Partly AI-built (62%) |
+| electron/electron | test (check) | ai-heavy | 77% | 287 | 48 | 34% | Likely AI-built (99%) |
+| elipsitz/gamebub | test | ai-heavy | 100% | 500 | 4 | 7% | Likely AI-built (98%) |
+| excalidraw/excalidraw | test (check) | mixed | 8% | 500 | 79 | 13% | No clear signs of AI (35%) |
+| react/react | test (check) | mixed | 24% | 496 | 90 | 26% | Likely AI-built (79%) |
+| faded-penguin021/Tideo-Auto-Brightness | test | ai-heavy | 89% | 207 | 3 | 81% | Likely AI-built (99%) |
+| fantazzk/server | test | mixed | 19% | 73 | 2 | 66% | Likely AI-built (98%) |
+| farawaychen/welo-graphiti | test | mixed | 12% | 442 | 35 | 21% | Partly AI-built (56%) |
+| farion1231/cc-switch | test | modern-low | 4% | 500 | 91 | 25% | Partly AI-built (49%) |
+| fastapi/fastapi | test (check) | modern-low | 0% | 111 | 5 | 4% | No clear signs of AI (9%) |
+| firecrawl/firecrawl | test | mixed | 13% | 468 | 20 | 48% | Likely AI-built (82%) |
+| flutter/flutter | test | modern-low | 1% | 500 | 108 | 56% | Partly AI-built (69%) |
+| freeCodeCamp/freeCodeCamp | test | modern-low | 1% | 399 | 136 | 3% | No clear signs of AI (7%) |
+| g4-Web4/web4 | test | ai-heavy | 92% | 490 | 3 | 69% | Likely AI-built (99%) |
+| gameautoresearch/gameautoresearch.github.io | test | ai-heavy | 52% | 75 | 2 | 16% | Likely AI-built (99%) |
+| gennitdev/ai-beta-reader-frontend | test | ai-heavy | 30% | 367 | 2 | 71% | Likely AI-built (99%) |
+| getditto/quickstart | test | ai-heavy | 38% | 157 | 26 | 19% | Likely AI-built (99%) |
+| getsphericon/sphericon | test | ai-heavy | 100% | 500 | 3 | 39% | Likely AI-built (99%) |
+| getzep/graphiti | test | ai-heavy | 64% | 347 | 40 | 85% | Likely AI-built (99%) |
+| google-gemini/gemini-cli | test (check) | modern-low | 4% | 500 | 63 | 9% | No clear signs of AI (22%) |
+| grafana/grafana | test (check) | mixed | 26% | 397 | 116 | 20% | Likely AI-built (84%) |
+| h2y/Shadowrocket-ADBlock-Rules | test | old-human | 0% | 197 | 9 | 4% | No clear signs of AI (4%) |
+| harry7557558/spirula-studio | test | mixed | 14% | 490 | 40 | 19% | Partly AI-built (60%) |
+| hekmon/comfyui-openai-api | test | ai-heavy | 59% | 180 | 3 | 25% | Likely AI-built (99%) |
+| hiroyaiizuka/taskchute-for-obsidian | test | ai-heavy | 66% | 402 | 4 | 75% | Likely AI-built (99%) |
+| hiveuprss/HivePoA | test | ai-heavy | 99% | 202 | 3 | 42% | Likely AI-built (99%) |
+| home-assistant/core | test (check) | mixed | 21% | 492 | 122 | 15% | Partly AI-built (63%) |
+| hosseinmoein/DataFrame | test | modern-low | 0% | 468 | 4 | 2% | No clear signs of AI (2%) |
+| huggingface/transformers | test (check) | ai-heavy | 33% | 483 | 141 | 26% | Likely AI-built (99%) |
+| hyzyla/pdfium | test | mixed | 11% | 271 | 11 | 9% | No clear signs of AI (24%) |
+| imeepos/test | test | ai-heavy | 53% | 149 | 3 | 20% | Likely AI-built (99%) |
+| immich-app/immich | test (check) | modern-low | 1% | 392 | 62 | 5% | No clear signs of AI (12%) |
+| intel/agent-toolkit | test | mixed | 6% | 36 | 10 | 25% | Partly AI-built (46%) |
+| jardysuntan/discord-claude-app-builder | test | ai-heavy | 78% | 125 | 1 | 71% | Likely AI-built (99%) |
+| jonathanjie/sofa-arcade | test | mixed | 26% | 98 | 2 | 20% | Likely AI-built (73%) |
+| josephstaley/touchspin | test | ai-heavy | 68% | 478 | 1 | 80% | Likely AI-built (99%) |
+| jscraik/Agent-Skills | test | ai-heavy | 94% | 443 | 1 | 44% | Likely AI-built (99%) |
+| kevinzhow/PNChart | test | old-human | 0% | 352 | 84 | 3% | No clear signs of AI (3%) |
+| klang-studio/komponist | test | ai-heavy | 64% | 394 | 3 | 32% | Likely AI-built (99%) |
+| kristoferjoseph/flexboxgrid | test | old-human | 0% | 154 | 24 | 4% | No clear signs of AI (4%) |
+| ksky521/nodeppt | test | old-human | 0% | 414 | 35 | 2% | No clear signs of AI (2%) |
+| kubernetes/kubernetes | test (check) | modern-low | 0% | 326 | 75 | 12% | No clear signs of AI (15%) |
+| langchain-ai/langchain | test (check) | mixed | 8% | 263 | 29 | 28% | Partly AI-built (59%) |
+| leptonai/gpud | test | mixed | 9% | 490 | 21 | 33% | Partly AI-built (60%) |
+| lgvalle/Material-Animations | test | old-human | 0% | 64 | 10 | 7% | No clear signs of AI (7%) |
+| llm-d/llm-d-kv-cache | test | mixed | 8% | 394 | 64 | 23% | Partly AI-built (46%) |
+| llm4s/llm4s | test | ai-heavy | 63% | 481 | 29 | 75% | Likely AI-built (99%) |
+| lyallcooper/justif | test | ai-heavy | 34% | 433 | 2 | 43% | Likely AI-built (99%) |
+| max-mapper/art-of-node | test | old-human | 0% | 158 | 41 | 3% | No clear signs of AI (3%) |
+| mcasillas17/ScoreArc | test | ai-heavy | 77% | 283 | 5 | 44% | Likely AI-built (99%) |
+| microsoft/TypeScript | test (check) | mixed | 26% | 480 | 68 | 3% | No clear signs of AI (37%) |
+| microsoft/vscode | test (check) | ai-heavy | 96% | 500 | 47 | 40% | Likely AI-built (99%) |
+| modelcontextprotocol/servers | test (check) | ai-heavy | 50% | 245 | 1 | 68% | Likely AI-built (99%) |
+| n8n-io/n8n | test (check) | ai-heavy | 40% | 410 | 84 | 48% | Likely AI-built (99%) |
+| nani-a11y/Tom-Personal-AI-Assistant | test | mixed | 20% | 302 | 78 | 46% | Likely AI-built (84%) |
+| nbedos/termtosvg | test | old-human | 0% | 175 | 14 | 4% | No clear signs of AI (4%) |
+| neavo/LinguaGacha | test | modern-low | 1% | 498 | 1 | 2% | No clear signs of AI (6%) |
+| nobrainer-tech/langflow-mcp | test | mixed | 9% | 66 | 1 | 68% | Likely AI-built (94%) |
+| node-inspector/node-inspector | test | old-human | 0% | 496 | 63 | 4% | No clear signs of AI (4%) |
+| nodejs/node | test (check) | mixed | 25% | 484 | 99 | 8% | Partly AI-built (49%) |
+| o8-run/o8 | test | ai-heavy | 77% | 499 | 2 | 52% | Likely AI-built (99%) |
+| ohmyzsh/ohmyzsh | test | ai-heavy | 69% | 364 | 230 | 10% | Likely AI-built (99%) |
+| ollama/ollama | test (check) | modern-low | 4% | 466 | 35 | 7% | No clear signs of AI (19%) |
+| onivim/oni | test | old-human | 0% | 483 | 54 | 5% | No clear signs of AI (5%) |
+| open-webui/open-webui | test (check) | mixed | 11% | 498 | 5 | 4% | No clear signs of AI (12%) |
 | openai/codex | test (check) | modern-low | 0% | 500 | 87 | 62% | Partly AI-built (62%) |
-| openctp/openctp | test | modern-low | 0% | 91 | 3 | 2% | Likely human-built (2%) |
-| openflowfm/visuals | test | ai-heavy | 54% | 239 | 1 | 73% | Likely AI-built (99%) |
-| openfrontio/OpenFrontIO | test | ai-heavy | 74% | 500 | 40 | 91% | Likely AI-built (99%) |
-| oven-sh/bun | test (check) | ai-heavy | 95% | 500 | 8 | 78% | Likely AI-built (99%) |
-| palmier-io/palmier-pro | test | mixed | 24% | 467 | 22 | 54% | Likely AI-built (97%) |
-| paperswithbacktest/pwb-toolbox | test | ai-heavy | 100% | 280 | 2 | 47% | Likely AI-built (99%) |
-| plabayo/venndb | test | modern-low | 0% | 128 | 2 | 9% | Likely human-built (9%) |
-| pydantic/pydantic | test (check) | mixed | 6% | 427 | 98 | 5% | Likely human-built (22%) |
-| pytest-dev/pytest | test | ai-heavy | 36% | 292 | 78 | 32% | Likely AI-built (99%) |
-| python/cpython | test (check) | mixed | 17% | 497 | 171 | 11% | Partly AI-built (44%) |
-| pytorch/pytorch | test (check) | mixed | 14% | 500 | 183 | 39% | Likely AI-built (77%) |
-| qaribhaider/ollama-to-lmstudio-symlinks | test | modern-low | 0% | 91 | 2 | 19% | Likely human-built (23%) |
-| qingchencloud/clawpanel | test | mixed | 11% | 449 | 3 | 25% | Partly AI-built (65%) |
-| quik-sms/quik | test | modern-low | 1% | 423 | 58 | 4% | Likely human-built (8%) |
-| quiltdata/quilt-mcp-server | test | ai-heavy | 79% | 231 | 5 | 87% | Likely AI-built (99%) |
-| remix-run/react-router | test (check) | mixed | 21% | 454 | 103 | 10% | Partly AI-built (48%) |
-| roryclear/clearcam | test | modern-low | 0% | 500 | 2 | 3% | Likely human-built (3%) |
-| rust-lang/rust | test (check) | modern-low | 0% | 260 | 82 | 5% | Likely human-built (7%) |
-| s977043/river-review | test | ai-heavy | 56% | 378 | 1 | 70% | Likely AI-built (99%) |
-| schickling/chromeless | test | old-human | 0% | 352 | 49 | 4% | Likely human-built (4%) |
-| scottjehl/Respond | test | old-human | 0% | 232 | 36 | 4% | Likely human-built (4%) |
-| selmeci/wedding-agent | test | ai-heavy | 100% | 126 | 1 | 59% | Likely AI-built (99%) |
-| semantica-agi/semantica | test | mixed | 8% | 412 | 96 | 66% | Likely AI-built (85%) |
-| shadcn-ui/ui | test (check) | mixed | 6% | 309 | 119 | 24% | Partly AI-built (47%) |
-| shadow1ng/fscan | test | modern-low | 0% | 459 | 16 | 5% | Likely human-built (5%) |
-| shakacode/react-webpack-rails-tutorial | test | mixed | 24% | 427 | 48 | 27% | Likely AI-built (80%) |
-| shirudo-dev/shirudo | test | modern-low | 2% | 491 | 24 | 39% | Partly AI-built (63%) |
-| showdownjs/showdown | test | modern-low | 0% | 435 | 46 | 13% | Likely human-built (22%) |
-| sleepunit-agents/loom | test | mixed | 21% | 498 | 1 | 59% | Likely AI-built (90%) |
-| snoww/loa-logs | test | modern-low | 3% | 470 | 6 | 4% | Likely human-built (8%) |
-| sonic-net/SONiC | test | mixed | 9% | 415 | 127 | 23% | Partly AI-built (54%) |
+| openctp/openctp | test | modern-low | 0% | 91 | 3 | 3% | No clear signs of AI (3%) |
+| openflowfm/visuals | test | ai-heavy | 54% | 239 | 1 | 68% | Likely AI-built (99%) |
+| openfrontio/OpenFrontIO | test | ai-heavy | 74% | 500 | 40 | 89% | Likely AI-built (99%) |
+| oven-sh/bun | test (check) | ai-heavy | 95% | 500 | 8 | 80% | Likely AI-built (99%) |
+| palmier-io/palmier-pro | test | mixed | 24% | 467 | 22 | 47% | Likely AI-built (96%) |
+| paperswithbacktest/pwb-toolbox | test | ai-heavy | 100% | 280 | 2 | 42% | Likely AI-built (99%) |
+| plabayo/venndb | test | modern-low | 0% | 128 | 2 | 9% | No clear signs of AI (9%) |
+| pydantic/pydantic | test (check) | mixed | 6% | 427 | 98 | 6% | No clear signs of AI (24%) |
+| pytest-dev/pytest | test | ai-heavy | 39% | 292 | 78 | 22% | Likely AI-built (99%) |
+| python/cpython | test (check) | mixed | 17% | 497 | 171 | 8% | No clear signs of AI (37%) |
+| pytorch/pytorch | test (check) | mixed | 14% | 500 | 183 | 25% | Partly AI-built (65%) |
+| qaribhaider/ollama-to-lmstudio-symlinks | test | modern-low | 0% | 91 | 2 | 18% | No clear signs of AI (22%) |
+| qingchencloud/clawpanel | test | mixed | 11% | 449 | 3 | 20% | Partly AI-built (57%) |
+| quik-sms/quik | test | modern-low | 1% | 423 | 58 | 3% | No clear signs of AI (6%) |
+| quiltdata/quilt-mcp-server | test | ai-heavy | 79% | 231 | 5 | 86% | Likely AI-built (99%) |
+| remix-run/react-router | test (check) | mixed | 21% | 454 | 103 | 6% | No clear signs of AI (35%) |
+| roryclear/clearcam | test | modern-low | 0% | 500 | 2 | 3% | No clear signs of AI (3%) |
+| rust-lang/rust | test (check) | modern-low | 0% | 260 | 82 | 5% | No clear signs of AI (6%) |
+| s977043/river-review | test | ai-heavy | 56% | 378 | 1 | 68% | Likely AI-built (99%) |
+| schickling/chromeless | test | old-human | 0% | 352 | 49 | 3% | No clear signs of AI (3%) |
+| scottjehl/Respond | test | old-human | 0% | 232 | 36 | 4% | No clear signs of AI (4%) |
+| selmeci/wedding-agent | test | ai-heavy | 100% | 126 | 1 | 47% | Likely AI-built (99%) |
+| semantica-agi/semantica | test | mixed | 8% | 412 | 96 | 70% | Likely AI-built (90%) |
+| shadcn-ui/ui | test (check) | mixed | 6% | 309 | 119 | 13% | No clear signs of AI (36%) |
+| shadow1ng/fscan | test | modern-low | 0% | 459 | 16 | 5% | No clear signs of AI (5%) |
+| shakacode/react-webpack-rails-tutorial | test | mixed | 24% | 427 | 48 | 28% | Likely AI-built (80%) |
+| shirudo-dev/shirudo | test | modern-low | 2% | 491 | 24 | 24% | Partly AI-built (45%) |
+| showdownjs/showdown | test | modern-low | 0% | 435 | 46 | 11% | No clear signs of AI (19%) |
+| sleepunit-agents/loom | test | mixed | 21% | 498 | 1 | 39% | Likely AI-built (80%) |
+| snoww/loa-logs | test | modern-low | 3% | 470 | 6 | 3% | No clear signs of AI (7%) |
+| sonic-net/SONiC | test | mixed | 9% | 415 | 127 | 15% | No clear signs of AI (40%) |
 | sozercan/kaset | test | mixed | 21% | 377 | 56 | 16% | Partly AI-built (62%) |
-| spring-ai-alibaba/examples | test | modern-low | 1% | 362 | 71 | 4% | Likely human-built (10%) |
-| anomalyco/opencode | test (check) | modern-low | 0% | 448 | 27 | 7% | Likely human-built (9%) |
-| supabase/supabase | test (check) | mixed | 14% | 423 | 107 | 69% | Likely AI-built (92%) |
-| sveltejs/svelte | test (check) | modern-low | 4% | 422 | 137 | 34% | Partly AI-built (60%) |
-| tailwindlabs/tailwindcss | test (check) | mixed | 9% | 387 | 88 | 65% | Likely AI-built (86%) |
-| tauri-apps/tauri | test (check) | mixed | 8% | 397 | 105 | 14% | Likely human-built (32%) |
-| teikengstudio/XMPlus | test | modern-low | 0% | 306 | 3 | 4% | Likely human-built (5%) |
-| tensorflow/tensorflow | test | modern-low | 1% | 496 | 113 | 26% | Likely human-built (40%) |
-| transferia/transferia | test | modern-low | 0% | 500 | 23 | 20% | Likely human-built (20%) |
-| vercel/ai | test (check) | modern-low | 4% | 414 | 41 | 87% | Partly AI-built (69%) |
-| vercel/next.js | test (check) | mixed | 9% | 455 | 32 | 71% | Likely AI-built (96%) |
-| visgl/deck.gl | test | ai-heavy | 39% | 442 | 37 | 23% | Likely AI-built (99%) |
-| vitejs/vite | test (check) | mixed | 7% | 429 | 103 | 4% | Likely human-built (11%) |
-| vllm-project/vllm | test (check) | ai-heavy | 86% | 500 | 269 | 10% | Likely AI-built (99%) |
-| vuejs/core | test (check) | modern-low | 5% | 356 | 115 | 7% | Likely human-built (15%) |
-| web-fragments/web-fragments | test | mixed | 19% | 379 | 21 | 11% | Partly AI-built (55%) |
+| spring-ai-alibaba/examples | test | modern-low | 1% | 362 | 71 | 5% | No clear signs of AI (11%) |
+| anomalyco/opencode | test (check) | modern-low | 0% | 448 | 27 | 13% | No clear signs of AI (16%) |
+| supabase/supabase | test (check) | mixed | 14% | 423 | 107 | 62% | Likely AI-built (90%) |
+| sveltejs/svelte | test (check) | modern-low | 4% | 422 | 137 | 25% | Partly AI-built (50%) |
+| tailwindlabs/tailwindcss | test (check) | mixed | 9% | 387 | 88 | 56% | Likely AI-built (81%) |
+| tauri-apps/tauri | test (check) | mixed | 8% | 397 | 105 | 10% | No clear signs of AI (24%) |
+| teikengstudio/XMPlus | test | modern-low | 0% | 306 | 3 | 3% | No clear signs of AI (4%) |
+| tensorflow/tensorflow | test | modern-low | 1% | 496 | 113 | 23% | No clear signs of AI (36%) |
+| transferia/transferia | test | modern-low | 0% | 500 | 23 | 14% | No clear signs of AI (14%) |
+| vercel/ai | test (check) | modern-low | 4% | 414 | 41 | 78% | Partly AI-built (69%) |
+| vercel/next.js | test (check) | mixed | 9% | 455 | 32 | 55% | Likely AI-built (92%) |
+| visgl/deck.gl | test | ai-heavy | 39% | 442 | 37 | 17% | Likely AI-built (99%) |
+| vitejs/vite | test (check) | mixed | 7% | 429 | 103 | 3% | No clear signs of AI (11%) |
+| vllm-project/vllm | test (check) | ai-heavy | 86% | 500 | 269 | 13% | Likely AI-built (99%) |
+| vuejs/core | test (check) | modern-low | 5% | 356 | 115 | 5% | No clear signs of AI (12%) |
+| web-fragments/web-fragments | test | mixed | 19% | 379 | 21 | 8% | Partly AI-built (44%) |
 | withastro/astro | test (check) | mixed | 5% | 226 | 78 | 39% | Partly AI-built (67%) |
-| yusukeshib/box | test | ai-heavy | 87% | 213 | 1 | 91% | Likely AI-built (99%) |
-| zed-industries/zed | test (check) | mixed | 7% | 495 | 160 | 79% | Likely AI-built (93%) |
+| yusukeshib/box | test | ai-heavy | 87% | 213 | 1 | 86% | Likely AI-built (99%) |
+| zed-industries/zed | test (check) | mixed | 7% | 495 | 160 | 72% | Likely AI-built (90%) |
 | 0no-co/gql.tada | train | modern-low | 4% | 433 | 29 | – | – |
 | 0x0nice/tw-systems-portfolio | train | ai-heavy | 100% | 47 | 1 | – | – |
 | 0xfeedface1993/codex | train | mixed | 7% | 499 | 63 | – | – |
@@ -475,9 +503,10 @@ Intercept: -1.080
 | 7723mod/NPatch | train | modern-low | 0% | 500 | 16 | – | – |
 | 777genius/social-monitor | train | modern-low | 0% | 420 | 1 | – | – |
 | AINative-Studio/AINativeStudio-IDE | train | ai-heavy | 62% | 432 | 6 | – | – |
-| Abhijit-Birle/DockDoor-Extended | train | mixed | 2% | 495 | 32 | – | – |
+| Abhijit-Birle/DockDoor-Extended | train | mixed | 3% | 495 | 32 | – | – |
 | AbrahamPaulJ/npuforge | train | ai-heavy | 76% | 78 | 2 | – | – |
 | AgentService/vibe | train | ai-heavy | 92% | 480 | 1 | – | – |
+| Agentic-System-Lab/agent-loop-visualizer | train | ai-heavy | 80% | 50 | 3 | – | – |
 | Agents2AgentsAI/ata | train | mixed | 4% | 445 | 43 | – | – |
 | AlexanderTimofeev/mRemoteNG-robertpopa22 | train | ai-heavy | 52% | 456 | 5 | – | – |
 | AlexxIT/go2rtc | train | mixed | 7% | 382 | 62 | – | – |
@@ -485,7 +514,6 @@ Intercept: -1.080
 | Angle-Brackets/libultraship | train | mixed | 4% | 499 | 53 | – | – |
 | ArcSurge/Termius-Pro-zh_CN | train | modern-low | 0% | 216 | 6 | – | – |
 | Asphaltian/VPhysics-Box3D | train | modern-low | 0% | 40 | 1 | – | – |
-| BLCtbc/saleor-dashboard | train | mixed | 8% | 486 | 20 | – | – |
 | BitMaker-hub/NerdMiner_v2 | train | modern-low | 0% | 335 | 46 | – | – |
 | CIRISAI/CIRISAgent | train | ai-heavy | 95% | 403 | 1 | – | – |
 | CIVSail/civsail-website | train | ai-heavy | 50% | 143 | 3 | – | – |
@@ -513,7 +541,7 @@ Intercept: -1.080
 | FrizzleM/SideInstaller | train | ai-heavy | 74% | 332 | 7 | – | – |
 | GroundedCoreAI/nexusdesk | train | mixed | 16% | 340 | 4 | – | – |
 | Hakimba/cartouche | train | modern-low | 0% | 66 | 1 | – | – |
-| Homebrew/BrewUI | train | ai-heavy | 37% | 341 | 27 | – | – |
+| Homebrew/BrewUI | train | ai-heavy | 44% | 341 | 27 | – | – |
 | Hoshock/orbit | train | ai-heavy | 100% | 39 | 1 | – | – |
 | Husninaazra/struts | train | mixed | 8% | 162 | 9 | – | – |
 | Insightpulseai/odoo | train | ai-heavy | 91% | 493 | 3 | – | – |
@@ -547,7 +575,7 @@ Intercept: -1.080
 | OpenHFT/Chronicle-Map | train | modern-low | 2% | 406 | 22 | – | – |
 | OpenIGI/OpenIGI | train | modern-low | 0% | 487 | 1 | – | – |
 | OpenPortroid/ArmyOfTwoRecompilation | train | modern-low | 0% | 167 | 3 | – | – |
-| OpenVPN/openvpn | train | modern-low | 0% | 500 | 33 | – | – |
+| OpenVPN/openvpn | train | modern-low | 2% | 500 | 33 | – | – |
 | PedroFlaminio/melee-project | train | mixed | 21% | 498 | 29 | – | – |
 | PowerShellMafia/PowerSploit | train | old-human | 0% | 410 | 38 | – | – |
 | Prathamesh250205/plane-time-tracking-search | train | mixed | 18% | 480 | 64 | – | – |
@@ -560,7 +588,7 @@ Intercept: -1.080
 | ReforgeHQ/cli | train | ai-heavy | 31% | 262 | 4 | – | – |
 | RighteousRyan1/melee | train | mixed | 8% | 500 | 35 | – | – |
 | Roboparty/roboto_origin | train | modern-low | 0% | 300 | 14 | – | – |
-| Rust-GCC/gccrs | train | modern-low | 0% | 498 | 97 | – | – |
+| Rust-GCC/gccrs | train | mixed | 15% | 498 | 97 | – | – |
 | Sealjay/sealjay-blog | train | ai-heavy | 66% | 310 | 3 | – | – |
 | Shopify/dashing | train | old-human | 0% | 159 | 54 | – | – |
 | Siddhant-K-code/distill | train | mixed | 21% | 118 | 1 | – | – |
@@ -628,7 +656,7 @@ Intercept: -1.080
 | bilibili/DanmakuFlameMaster | train | old-human | 0% | 474 | 22 | – | – |
 | bilisheep/codey | train | mixed | 1% | 500 | 71 | – | – |
 | binesamit/n8n-nodes-icount | train | ai-heavy | 69% | 51 | 1 | – | – |
-| biolend83/tubehaus | train | mixed | 27% | 443 | 31 | – | – |
+| biolend83/tubehaus | train | ai-heavy | 31% | 443 | 31 | – | – |
 | boltdb/bolt | train | old-human | 0% | 282 | 102 | – | – |
 | bootdotdev/bootdev | train | modern-low | 0% | 307 | 11 | – | – |
 | botiverse/hands | train | ai-heavy | 94% | 50 | 2 | – | – |
@@ -700,7 +728,7 @@ Intercept: -1.080
 | echs-top/proxy | train | modern-low | 0% | 481 | 1 | – | – |
 | eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee | train | old-human | 0% | 226 | 151 | – | – |
 | elviscjn-cjn/antigravity-context-viewer | train | modern-low | 0% | 398 | 30 | – | – |
-| emdash-cms/emdash | train | modern-low | 4% | 277 | 42 | – | – |
+| emdash-cms/emdash | train | ai-heavy | 93% | 277 | 42 | – | – |
 | emiltharris/fradi-drip-planner-garden-companion | train | ai-heavy | 88% | 259 | 12 | – | – |
 | emkguts/quokka | train | modern-low | 1% | 482 | 29 | – | – |
 | ephonic/EDACraft | train | modern-low | 0% | 125 | 7 | – | – |
@@ -708,7 +736,7 @@ Intercept: -1.080
 | espanso/espanso | train | modern-low | 2% | 414 | 58 | – | – |
 | euge-90/turnex | train | mixed | 15% | 137 | 4 | – | – |
 | event-catalog/eventcatalog | train | ai-heavy | 33% | 299 | 7 | – | – |
-| expert-lsp/expert | train | modern-low | 0% | 427 | 66 | – | – |
+| expert-lsp/expert | train | modern-low | 1% | 427 | 66 | – | – |
 | febilly/realtime-subtitle | train | ai-heavy | 50% | 485 | 4 | – | – |
 | feder-positronics/loop-zero | train | ai-heavy | 65% | 500 | 1 | – | – |
 | few-letter/few-be | train | ai-heavy | 60% | 394 | 3 | – | – |
@@ -720,7 +748,7 @@ Intercept: -1.080
 | freestylefly/WeChatBridge | train | ai-heavy | 38% | 173 | 9 | – | – |
 | fuloplevente1998/Native-AI-Studio | train | mixed | 28% | 464 | 5 | – | – |
 | fzn0x/mixmusic | train | modern-low | 0% | 500 | 8 | – | – |
-| gamesexplained/gamesexplained | train | ai-heavy | 97% | 400 | 9 | – | – |
+| gamesexplained/gamesexplained | train | ai-heavy | 98% | 400 | 9 | – | – |
 | gamosoft/NoteDiscovery | train | mixed | 6% | 386 | 21 | – | – |
 | getkern/kern | train | modern-low | 0% | 499 | 1 | – | – |
 | ghuntley/overalls | train | ai-heavy | 90% | 492 | 1 | – | – |
@@ -803,7 +831,7 @@ Intercept: -1.080
 | martymcenroe/AssemblyZero | train | ai-heavy | 75% | 466 | 1 | – | – |
 | mattpocock/skills | train | ai-heavy | 92% | 367 | 7 | – | – |
 | mayoyoyo/mafia | train | ai-heavy | 100% | 286 | 3 | – | – |
-| melpa/melpa | train | modern-low | 0% | 484 | 209 | – | – |
+| melpa/melpa | train | mixed | 20% | 484 | 209 | – | – |
 | mesamirh/MovieBox-Tui | train | mixed | 19% | 494 | 7 | – | – |
 | meyern7/loomkin | train | ai-heavy | 59% | 210 | 5 | – | – |
 | michaelfeil/infinity | train | modern-low | 1% | 418 | 16 | – | – |
@@ -817,17 +845,17 @@ Intercept: -1.080
 | moltis-org/moltis | train | mixed | 8% | 459 | 29 | – | – |
 | mont127/MacNdCheese | train | mixed | 20% | 364 | 5 | – | – |
 | moonD4rk/HackBrowserData | train | modern-low | 3% | 390 | 26 | – | – |
-| morluto/rea | train | modern-low | 0% | 500 | 17 | – | – |
+| morluto/rea | train | modern-low | 1% | 500 | 17 | – | – |
 | mozilla/send | train | old-human | 0% | 484 | 120 | – | – |
 | mrsharpoblunto/MGDF | train | ai-heavy | 97% | 467 | 1 | – | – |
-| msitarzewski/agency-agents | train | mixed | 11% | 284 | 27 | – | – |
+| msitarzewski/agency-agents | train | mixed | 18% | 284 | 27 | – | – |
 | n42n/n3n | train | modern-low | 5% | 444 | 12 | – | – |
 | nWave-ai/nWave-experimental | train | mixed | 5% | 500 | 4 | – | – |
 | nassir90/Baude | train | ai-heavy | 98% | 265 | 1 | – | – |
 | nathanvale/capture-bridge | train | ai-heavy | 90% | 79 | 1 | – | – |
 | ndycode/codex-multi-auth | train | ai-heavy | 82% | 402 | 17 | – | – |
 | neuron-core/neuron-ai | train | ai-heavy | 44% | 449 | 9 | – | – |
-| nextlevelbuilder/ui-ux-pro-max-skill | train | mixed | 28% | 314 | 145 | – | – |
+| nextlevelbuilder/ui-ux-pro-max-skill | train | mixed | 30% | 314 | 145 | – | – |
 | nikhilsoman/synlynk | train | ai-heavy | 51% | 271 | 2 | – | – |
 | nim-lang/nimony | train | ai-heavy | 81% | 500 | 22 | – | – |
 | nnamon/melee | train | mixed | 6% | 500 | 32 | – | – |
@@ -874,7 +902,7 @@ Intercept: -1.080
 | pumped-fn/pumped-fn | train | ai-heavy | 53% | 394 | 2 | – | – |
 | purifycss/purifycss | train | old-human | 0% | 220 | 20 | – | – |
 | pwnapplehat/iPASide | train | ai-heavy | 80% | 67 | 2 | – | – |
-| pyodide/pyodide | train | modern-low | 4% | 445 | 54 | – | – |
+| pyodide/pyodide | train | modern-low | 5% | 445 | 54 | – | – |
 | qamarq/ai-tinkerers-hackathon | train | mixed | 9% | 70 | 5 | – | – |
 | qgis/QGIS | train | modern-low | 0% | 489 | 28 | – | – |
 | qiantongtech/qData-mdm | train | modern-low | 0% | 54 | 8 | – | – |
@@ -924,14 +952,14 @@ Intercept: -1.080
 | thymeleaf/thymeleaf | train | modern-low | 0% | 474 | 5 | – | – |
 | tj/co | train | old-human | 0% | 230 | 58 | – | – |
 | tobiasahlin/SpinKit | train | old-human | 0% | 209 | 15 | – | – |
-| torvalds/linux | train | modern-low | 0% | 419 | 224 | – | – |
+| torvalds/linux | train | modern-low | 1% | 419 | 224 | – | – |
 | trmatter/kerioMirrorGo | train | mixed | 11% | 84 | 1 | – | – |
 | tshemsedinov/reslop | train | modern-low | 0% | 416 | 1 | – | – |
 | turbobeest/modelspec | train | ai-heavy | 89% | 494 | 2 | – | – |
 | twbs/bootstrap | train | ai-heavy | 39% | 433 | 43 | – | – |
 | ucb-bar/ucie | train | modern-low | 1% | 422 | 16 | – | – |
 | ultraworkers/claw-code | train | mixed | 9% | 442 | 60 | – | – |
-| unfr0zen/unfr0zen | train | modern-low | 2% | 285 | 9 | – | – |
+| unfr0zen/unfr0zen | train | mixed | 21% | 285 | 9 | – | – |
 | unjs/jiti | train | modern-low | 0% | 418 | 38 | – | – |
 | useagenthq/useagent | train | mixed | 8% | 313 | 22 | – | – |
 | usestead/stead | train | ai-heavy | 85% | 491 | 1 | – | – |
