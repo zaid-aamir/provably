@@ -6,7 +6,7 @@
  * responses (repo meta, the root commit) and malformed pages (the fallback) are parsed.
  *
  * Call budget (worst case, see SCAN_CAPS): meta (+1 retry) + 5 commit pages (+1 stats retry for
- * a small repo) + 2 PR pages + 1 root commit + 20 PR-commit batches = 31 <= 40. A hard counter
+ * a small repo) + 2 PR pages + 1 root commit + 20 PR-commit batches + 2 config-file dates = 33 <= 40. A hard counter
  * refuses call number 41 whatever happens (limits.hit.budget).
  *
  * Every value sent to GitHub (owner, name, branch, sha, cursors, ids, page sizes) is a GraphQL
@@ -18,12 +18,14 @@ import {
   SCAN_SCHEMA_VERSION,
   type ApiError,
   type ApiErrorCode,
+  type ConfigHistoryEntry,
   type RepoInfo,
   type ScanLimits,
   type ScanWarningCode,
   type TreeEntry,
 } from '../engine/types';
 import { formatRepo, isValidOwner, isValidRepoName } from '../engine/repo';
+import { configFilePaths } from '../engine/config-files';
 
 export const GITHUB_GRAPHQL_URL = 'https://api.github.com/graphql';
 
@@ -722,7 +724,18 @@ export async function scanWithMeta(session: ScanSession, meta: Meta): Promise<Sc
     }, null);
   }
 
+  /** First-added dates of the AI config files (2 small parsed calls), or null. */
+  async function configHistoryTask(): Promise<ConfigHistoryEntry[] | null> {
+    const paths = configFilePaths({ rootFiles: meta.rootFiles ?? [], githubDir: meta.githubDir ?? [] }).slice(0, SCAN_CAPS.configHistory);
+    if (paths.length === 0) return [];
+    return guarded(() => fetchConfigHistory(client, repo.owner, repo.name, meta.headSha, paths), null);
+  }
+
   try {
+    const historyPromise = configHistoryTask().catch((e: unknown) => {
+      if (e instanceof ScanAbort) throw e;
+      return null;
+    });
     const rootPromise = rootTask();
     const [commits, prPages] = await Promise.all([commitsTask(), prsTask()]);
     if (commits.error) {
@@ -732,7 +745,8 @@ export async function scanWithMeta(session: ScanSession, meta: Meta): Promise<Sc
     hit.commits = commits.hit;
 
     // Byte budget, in order: commits, PR list pages, PR own-commit batches.
-    const head = buildHead(meta); // the fixed parts
+    const configHistory = await historyPromise;
+    const head = buildHead(meta, configHistory); // the fixed parts
     let size = encoder.encode(head).length + 4096;
     let sizeCapped = false;
     const fits = (bytes: number): boolean => {
@@ -833,16 +847,81 @@ export async function scanWithMeta(session: ScanSession, meta: Meta): Promise<Sc
     throw e;
   }
 
-  function buildHead(m: Meta): string {
+  function buildHead(m: Meta, configHistory: ConfigHistoryEntry[] | null): string {
     return (
       `{"requested":${JSON.stringify(m.requested)},` +
       `"schemaVersion":${String(SCAN_SCHEMA_VERSION)},` +
       `"fetchedAt":${JSON.stringify(new Date(client.nowMs()).toISOString())},` +
       `"repo":${JSON.stringify(m.repo)},` +
       `"rootFiles":${JSON.stringify(m.rootFiles ?? [])},` +
-      `"githubDir":${JSON.stringify(m.githubDir ?? [])},`
+      `"githubDir":${JSON.stringify(m.githubDir ?? [])},` +
+      `"configHistory":${JSON.stringify(configHistory)},`
     );
   }
+}
+
+/**
+ * When each config file was first added: call 1 counts each path's commits (and gives the only
+ * one when there is one); call 2 jumps to the oldest with the "<head sha> <count - 2>" cursor.
+ * Paths travel as variables; the query text only holds alias numbers. Small responses: parsed.
+ */
+async function fetchConfigHistory(client: Client, owner: string, name: string, head: string, paths: readonly string[]): Promise<ConfigHistoryEntry[] | null> {
+  const decls = paths.map((_, i) => `$p${String(i)}: String!`).join(', ');
+  type Node = { oid: string; committedDate: string };
+  type Hist = { totalCount?: number; nodes?: Node[] } | null;
+  const read = async (query: string, variables: Record<string, unknown>): Promise<Record<string, Hist> | null> => {
+    const r = await client.call(query, variables);
+    if (!r.ok) return null;
+    try {
+      const json = JSON.parse(decoder.decode(r.bytes)) as { data?: { repository?: { object?: Record<string, Hist> | null } | null } };
+      client.checkGraphqlErrors(json, r.headers);
+      return json.data?.repository?.object ?? null;
+    } catch (e) {
+      if (e instanceof ScanAbort) throw e;
+      return null;
+    }
+  };
+  const vars: Record<string, unknown> = { owner, name, sha: head };
+  paths.forEach((p, i) => (vars[`p${String(i)}`] = p));
+  const first = await read(
+    `query ProvablyConfigCounts($owner: String!, $name: String!, $sha: GitObjectID!, ${decls}) { repository(owner: $owner, name: $name) { object(oid: $sha) { ... on Commit { ${paths
+      .map((_, i) => `h${String(i)}: history(path: $p${String(i)}, first: 1) { totalCount nodes { oid committedDate } }`)
+      .join(' ')} } } } }`,
+    vars,
+  );
+  if (!first) return null;
+  const out = new Map<string, ConfigHistoryEntry>();
+  const deeper: number[] = [];
+  paths.forEach((p, i) => {
+    const h = first[`h${String(i)}`];
+    const n = h?.nodes?.[0];
+    if (!h || !n) return;
+    if ((h.totalCount ?? 0) <= 1) out.set(p, { path: p, sha: n.oid, date: n.committedDate });
+    else deeper.push(i);
+  });
+  if (deeper.length > 0) {
+    const v2: Record<string, unknown> = { owner, name, sha: head };
+    for (const i of deeper) {
+      v2[`p${String(i)}`] = paths[i];
+      v2[`c${String(i)}`] = `${head} ${String((first[`h${String(i)}`]?.totalCount ?? 2) - 2)}`;
+    }
+    const decl2 = deeper.map((i) => `$p${String(i)}: String!, $c${String(i)}: String!`).join(', ');
+    const second = await read(
+      `query ProvablyConfigFirst($owner: String!, $name: String!, $sha: GitObjectID!, ${decl2}) { repository(owner: $owner, name: $name) { object(oid: $sha) { ... on Commit { ${deeper
+        .map((i) => `h${String(i)}: history(path: $p${String(i)}, first: 1, after: $c${String(i)}) { nodes { oid committedDate } }`)
+        .join(' ')} } } } }`,
+      v2,
+    );
+    for (const i of deeper) {
+      const n = second?.[`h${String(i)}`]?.nodes?.[0];
+      const p = paths[i];
+      if (n && p) out.set(p, { path: p, sha: n.oid, date: n.committedDate });
+    }
+  }
+  return paths.flatMap((p) => {
+    const e = out.get(p);
+    return e ? [e] : [];
+  });
 }
 
 function join(parts: string[]): string {
@@ -877,4 +956,15 @@ export async function scanRepo(owner: string, name: string, deps: ScanDeps): Pro
   const m = await fetchMeta(session, owner, name);
   if (!m.ok) return m;
   return scanWithMeta(session, m.meta);
+}
+
+/** Config-file first-added dates for a script (scripts/estimate/adoption.ts), on a fresh session. */
+export async function configHistoryFor(
+  deps: ScanDeps,
+  owner: string,
+  name: string,
+  head: string,
+  paths: readonly string[],
+): Promise<ConfigHistoryEntry[] | null> {
+  return fetchConfigHistory(clientOf(createSession(deps)), owner, name, head, paths.slice(0, SCAN_CAPS.configHistory));
 }

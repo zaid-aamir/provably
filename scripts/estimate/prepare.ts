@@ -22,11 +22,12 @@ import {
   type Report,
   type ScanData,
 } from '../../src/engine/index';
+import { ADOPTION_DIR } from './adoption';
 import { CACHE_DIR, CANDIDATES_FILE, MODERN_FILE, MORE_FILE, RESEARCH_DIR, SCANS_DIR, type Candidate } from './collect';
 
 export const PREPARED_DIR = join(CACHE_DIR, 'prepared');
 /** Bump when the prepared shape or what goes into it changes: every repo is prepared again. */
-export const PREP_VERSION = 1;
+export const PREP_VERSION = 2;
 
 export type Source = Candidate['group'] | 'check';
 
@@ -192,6 +193,11 @@ function main(): void {
       scan = JSON.parse(readFileSync(job.file, 'utf8')) as ScanData;
     } catch {
       continue;
+    }
+    // Config-file first-added dates (scripts/estimate/adoption.ts), for scans made before the Worker fetched them.
+    const dates = join(ADOPTION_DIR, base);
+    if (scan.configHistory === undefined && existsSync(dates)) {
+      scan.configHistory = JSON.parse(readFileSync(dates, 'utf8')) as ScanData['configHistory'];
     }
     writeFileSync(out, JSON.stringify(prepareScan(scan, job.source, job.stars)));
     done++;

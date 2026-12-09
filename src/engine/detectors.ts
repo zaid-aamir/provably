@@ -123,6 +123,22 @@ const TEXT_SIGNATURES: ReadonlyArray<readonly [tool: string, kind: EvidenceKind,
   ['Gemini', 'generated-footer', rx('generated (?:with|by) \\[?gemini(?:[ -]cli)?\\]?')],
   ['Codex', 'generated-footer', rx('generated (?:with|by) \\[?(?:openai )?codex')],
   ['Cursor', 'generated-footer', rx(`generated (?:with|by) \\[?cursor${_B}`)],
+  // December 2026 additions (research: CHAOSS disclosure, World of Code census).
+  ['Replit', 'generated-footer', rx(atLineStartAfterSpace('replit-commit-(?:author|session-id|checkpoint-type):'))],
+  ...(
+    [
+      ['Claude', 'claude'],
+      ['Codex', 'codex'],
+      ['Cursor', 'cursor'],
+      ['Devin', 'devin'],
+      ['Amp', 'amp'],
+      ['Jules', 'jules'],
+      ['Copilot', 'copilot'],
+    ] as const
+  ).map(
+    ([tool, word]) =>
+      [tool, 'session-link' as const, rx(`${atLineStartAfterSpace(`${word}[-_ ]session(?:[-_ ]id)?:`)}${SP}*[\\p{L}\\p{N}_-]{6,}`)] as const,
+  ),
 ];
 
 /**
@@ -133,6 +149,13 @@ const DECLARATIONS: readonly RegExp[] = [
   rx(
     `${atLineStartAfterSpace('[-*] \\[[xX]\\] ')}(?:AI assistance was used|I used AI${_B}|I used (?:Claude|Copilot|Cursor|ChatGPT|Codex|Gemini|an? (?:LLM|AI)))`,
   ),
+  // Any other ticked box that says AI was used (not "- [x] I did not use AI").
+  rx(
+    `${atLineStartAfterSpace('[-*] \\[[xX]\\] ')}(?![^\\n]*(?:${B_}not${_B}|${B_}no${_B}|n't${_B}|${B_}without${_B}|${B_}none${_B}))[^\\n]*${B_}(?:AI|LLM|Copilot|Claude|ChatGPT|Cursor|Codex|Gemini)${_B}[^\\n]*(?:used|assist|generat|help|wrote|written)`,
+  ),
+  // Disclosure trailers: "Assisted-by: Claude", "AI-assisted: yes".
+  rx(`${atLineStartAfterSpace('assisted-by:')}${SP}*(?:claude|copilot|cursor|chatgpt|codex|gemini|devin|aider|windsurf|an? (?:llm|ai)${_B})`),
+  rx(`${atLineStartAfterSpace('ai-assisted:')}${SP}*(?:yes|true)${_B}`),
   rx(`(?<![A-Za-z])made with AI${_BI}`),
   rx(`(?<![A-Za-z])(?:authored|generated|written|created) by an? AI agent${_BI}`),
   rx(`${B_}AI[- ]assisted by ${W}+`),

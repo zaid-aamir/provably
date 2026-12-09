@@ -36,6 +36,8 @@ export const SCAN_CAPS = {
   commitsPerPr: 50,
   /** PRs per `nodes(ids: [...])` call when fetching PR own commits. */
   prCommitsBatch: 10,
+  /** AI config files whose first-added date is looked up (2 calls for all of them). */
+  configHistory: 6,
   /** GitHub page size for history and PR lists (GraphQL maximum). */
   pageSize: 100,
   /** Never use more GitHub calls than this for one scan (Cloudflare allows 50 subrequests). */
@@ -119,6 +121,12 @@ export interface ScanData {
   rootFiles: TreeEntry[];
   /** Entries of `.github/` at HEAD (for copilot-instructions.md). Empty if absent. */
   githubDir: TreeEntry[];
+  /**
+   * When each AI config file found at HEAD was first added to the default branch (its oldest
+   * commit touching that path): the "AI adoption date". At most SCAN_CAPS.configHistory files,
+   * 2 GitHub calls. Absent in scans made before December 2026; null if it could not be fetched.
+   */
+  configHistory?: ConfigHistoryEntry[] | null;
   /** Latest default-branch commits, newest first, at most SCAN_CAPS.commits. */
   commits: CommitNode[];
   /**
@@ -178,6 +186,15 @@ export interface RepoInfo {
    * Reserved for line-level attribution later; currently only shown as a repo-level note.
    */
   aiNotesRef?: { sha: string } | null;
+}
+
+/** The first commit that added an AI config file. */
+export interface ConfigHistoryEntry {
+  /** Path from the repo root, as in CONFIG_FILE_RULES ("CLAUDE.md", ".cursor", ...). */
+  path: string;
+  sha: string;
+  /** ISO committed date of that first commit. */
+  date: string;
 }
 
 /** A git tree entry from `object(expression: "HEAD:")` / `"HEAD:.github"`. */
@@ -688,7 +705,7 @@ export interface Evidence {
    * items with the same counts.pr, either all are squashTrace or none are.
    */
   squashTrace: boolean;
-  /** ISO date of the commit (committedDate) or PR (mergedAt); null for files. */
+  /** ISO date of the commit (committedDate) or PR (mergedAt); for a config file the date it was first added (null if unknown). */
   date: string | null;
 }
 
