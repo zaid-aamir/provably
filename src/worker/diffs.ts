@@ -88,7 +88,7 @@ export async function fetchDiffs(deps: DiffDeps, owner: string, name: string, sh
         await res.body?.cancel().catch(() => undefined);
         return null;
       }
-      const diff = await readCapped(res.body, CODE_CAPS.diffBytes);
+      const diff = await readCapped(res.body as ReadableStream<Uint8Array>, CODE_CAPS.diffBytes);
       return concat([encoder.encode(`${CODE_DIFF_MARK} ${sha}\n`), diff, encoder.encode('\n')]);
     } catch {
       return null;

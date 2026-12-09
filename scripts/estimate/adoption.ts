@@ -50,7 +50,7 @@ async function main(): Promise<void> {
       writeFileSync(out, '[]');
       continue;
     }
-    let history: Awaited<ReturnType<ScanModule['configHistoryFor']>> = null;
+    let history: Awaited<ReturnType<ScanModule['configHistoryFor']>>;
     try {
       history = await scanModule.configHistoryFor({ token, fetch, timeoutMs: 30_000 }, scan.repo.owner, scan.repo.name, scan.repo.headSha, paths);
     } catch (e) {

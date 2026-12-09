@@ -94,7 +94,8 @@ describe('verdict thresholds', () => {
     expect(VERDICT_LABEL).toEqual({
       'likely-ai': 'Likely AI-built',
       'partly-ai': 'Partly AI-built',
-      'likely-human': 'Likely human-built',
+      'likely-human': 'No clear signs of AI',
+      'cant-tell': "Can't tell",
     });
   });
 });
@@ -169,7 +170,9 @@ describe('estimate', () => {
     expect(a.chance).toBeCloseTo(sigmoid(logit), 10);
     expect(a.percent).toBe(Math.round(sigmoid(logit) * 100));
     expect(a.basis).toBe('patterns');
-    expect(a.verdict).toBe('likely-ai');
+    // 21 commits: under CANT_TELL.minCommits, so the site says "Can't tell"; the chance alone would say likely AI.
+    expect(a.verdict).toBe('cant-tell');
+    expect(verdictFor(a.chance)).toBe('likely-ai');
     expect(a.model).toEqual({ version: 99, accuracy: 0.9, testRepos: 20 });
   });
 

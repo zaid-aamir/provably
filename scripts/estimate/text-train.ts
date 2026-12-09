@@ -85,7 +85,7 @@ export function makeItem(
 /* ---------- AIDev items (read file by file) ---------- */
 
 export function* aidevItems(): Generator<TextItem> {
-  let files: string[] = [];
+  let files: string[];
   try {
     files = readdirSync(AIDEV_DIR).sort();
   } catch {

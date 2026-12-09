@@ -8,7 +8,8 @@
  * Motion: the card rises, the ring's ticks pop in one after another (transform and opacity
  * only), the number counts up and the reasons follow. Reduced motion shows the final state.
  */
-import { ESTIMATE_SHARE, VERDICT_LABEL, type Estimate } from '../../engine/estimate';
+import type { Estimate } from '../../engine/estimate';
+import { ESTIMATE_SHARE, VERDICT_LABEL } from '../../engine/model';
 import { CountUp } from '../ui/count-up';
 import { stagger } from '../ui/motion';
 
@@ -31,7 +32,7 @@ const pc = (x: number) => `${String(Math.round(x * 100))}%`;
 
 /** "About 35% of the work reads like AI (likely 20–50%)", or null without the text model. */
 export function shareLine(estimate: Estimate): string | null {
-  const s = estimate.share;
+  const s = estimate.share ?? null; // absent in reports made before December 2026
   if (!s) return null;
   if (s.high < 0.05) return "Under 5% of the work reads like an AI agent's.";
   return `About ${pc(s.value)} of the work reads like an AI agent's (likely ${pc(s.low)}–${pc(s.high)}).`;
@@ -39,7 +40,7 @@ export function shareLine(estimate: Estimate): string | null {
 
 /** "Right on 78% of team projects (5 or more authors) we tested", or null. */
 export function kindAccuracyLine(estimate: Estimate): string | null {
-  const k = estimate.kindAccuracy;
+  const k = estimate.kindAccuracy ?? null;
   if (!k || k.repos < 10 || estimate.basis === 'declared') return null;
   return `The pattern check was right on ${pc(k.accuracy)} of the ${String(k.repos)} ${k.label} we tested it on.`;
 }
@@ -102,11 +103,11 @@ export function VerdictCard({ estimate, depth = null, depthStopped = null }: Ver
         {depth && <p class="verdict__depth nums">{depth}</p>}
         {depthStopped && <p class="verdict__depth">{depthStopped}</p>}
 
-        {estimate.hard.length > 0 && (
+        {(estimate.hard ?? []).length > 0 && (
           <>
             <h3 class="verdict__why">Hard to judge because</h3>
             <ul class="verdict__hard">
-              {estimate.hard.map((h) => (
+              {(estimate.hard ?? []).map((h) => (
                 <li key={h.id} class="hard-reason">
                   {h.text}
                 </li>

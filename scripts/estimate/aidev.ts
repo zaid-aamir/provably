@@ -61,7 +61,7 @@ async function getJson(path: string, params: Record<string, string>): Promise<Re
       const res = await fetch(url, { signal: AbortSignal.timeout(120_000), headers: { 'user-agent': 'provably-estimate-tuning' } });
       const json = (await res.json()) as Record<string, unknown>;
       if (res.ok && !json.error) return json;
-      console.log(`  retry ${String(attempt + 1)}: ${String(json.error ?? res.status).slice(0, 120)}`);
+      console.log(`  retry ${String(attempt + 1)}: ${JSON.stringify(json.error ?? res.status).slice(0, 120)}`);
     } catch (e) {
       console.log(`  retry ${String(attempt + 1)}: ${e instanceof Error ? e.message : 'failed'}`);
     }
@@ -130,7 +130,7 @@ async function main(): Promise<void> {
         if (rows) writeFileSync(commitFile, '');
         for (const { row } of rows ?? []) {
           const c: AidevCommit = {
-            sha: String(row.sha ?? ''),
+            sha: typeof row.sha === 'string' ? row.sha : '',
             prId: Number(row.pr_id),
             tool,
             owner: ownerOf.get(Number(row.pr_id)) ?? '',

@@ -95,7 +95,7 @@ describe('scoreText', () => {
   });
 
   it('ignores masked proof: a signed and an unsigned message score the same', () => {
-    const model = decodeTextModel(shipped as TextModelFile);
+    const model = decodeTextModel(shipped);
     const plain = 'Add retry to fetch\n\n- Retries 3 times';
     const signed = `${plain}\n\nCo-Authored-By: Claude <noreply@anthropic.com>`;
     expect(scoreText(model, 'commit', signed)).toBe(scoreText(model, 'commit', plain));
@@ -134,7 +134,7 @@ describe('the browser loads the text model lazily', () => {
     const { loadTextModel } = await import('../../src/web/report/text-model');
     const m = await loadTextModel();
     expect(m?.bits).toBe((shipped as TextModelFile).bits);
-  });
+  }, 30_000); // loading and decoding ~170 KB is slow when every test file runs at once
 
   it('no web file imports the model JSON statically (it would land in the main bundle)', () => {
     const files: string[] = [];

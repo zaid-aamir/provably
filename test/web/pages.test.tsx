@@ -51,7 +51,8 @@ describe('AboutPage', () => {
     expect(text).toContain('logistic regression');
     expect(text).toContain('Likely AI-built: a chance of 70% or more.');
     expect(text).toContain('Partly AI-built: 40% to 70%.');
-    expect(text).toContain('Likely human-built: under 40%.');
+    expect(text).toContain('No clear signs of AI: under 40%.');
+    expect(text).toContain("Can't tell: too little history");
     expect(text).toContain('server function on Cloudflare Pages');
     expect(text).toContain('Tier A');
     expect(text).toContain('Tier B');

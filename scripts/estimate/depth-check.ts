@@ -8,10 +8,6 @@
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { analyze, decodeTextModel, VERDICT_LABEL, type ScanData, type TextModelFile } from '../../src/engine/index';
-import { handleRequest } from '../../src/worker/index';
-import { MemoryKV } from '../../src/worker/memory-kv';
-import { createLimiters } from '../../src/worker/ratelimit';
-import { deepen } from '../../src/web/report/deeper';
 import type { ScanSettings } from '../../src/web/scan-settings';
 import { parseDevVars } from '../dev-node';
 
@@ -52,16 +48,33 @@ async function graphqlLeft(token: string): Promise<{ remaining: number; reset: n
   }
 }
 
+/** Worker and browser modules, loaded by path so this script's type check does not need Cloudflare's types. */
+interface Modules {
+  handleRequest(request: Request, env: unknown, ctx: unknown, deps: { limiters: unknown }): Promise<Response>;
+  MemoryKV: new () => { asKV(): unknown };
+  createLimiters(): unknown;
+  deepen(scan: ScanData, settings: ScanSettings, fetchImpl: (input: string, init?: RequestInit) => Promise<Response>, signal: AbortSignal, onProgress: () => void): Promise<ScanData>;
+}
+
+async function load<T>(relative: string): Promise<T> {
+  const path: string = relative; // a variable, so TypeScript does not follow the import
+  return (await import(path)) as T;
+}
+
 async function main(): Promise<void> {
+  const { handleRequest } = await load<Pick<Modules, 'handleRequest'>>('../../src/worker/index.ts');
+  const { MemoryKV } = await load<Pick<Modules, 'MemoryKV'>>('../../src/worker/memory-kv.ts');
+  const { createLimiters } = await load<Pick<Modules, 'createLimiters'>>('../../src/worker/ratelimit.ts');
+  const { deepen } = await load<Pick<Modules, 'deepen'>>('../../src/web/report/deeper.ts');
   const vars = parseDevVars(readFileSync('.dev.vars', 'utf8'));
   if (!vars.GITHUB_TOKEN) throw new Error('No GITHUB_TOKEN in .dev.vars');
   const textModel = decodeTextModel(JSON.parse(readFileSync('src/engine/text-model.json', 'utf8')) as TextModelFile);
   const rows: Row[] = [];
   for (const repo of REPOS) {
     for (const run of RUNS) {
-      const env = { REPORTS: new MemoryKV().asKV(), GITHUB_TOKEN: vars.GITHUB_TOKEN } as unknown as Parameters<typeof handleRequest>[1];
+      const env = { REPORTS: new MemoryKV().asKV(), GITHUB_TOKEN: vars.GITHUB_TOKEN };
       const pending: Array<Promise<unknown>> = [];
-      const ctx = { waitUntil: (p: Promise<unknown>) => pending.push(p), passThroughOnException() {} } as unknown as ExecutionContext;
+      const ctx = { waitUntil: (p: Promise<unknown>) => pending.push(p), passThroughOnException() {} };
       const limiters = createLimiters();
       let restCalls = 0;
       const fetchImpl = async (input: string, init?: RequestInit) => {

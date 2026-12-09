@@ -97,7 +97,8 @@ describe('/badge/:owner/:repo', () => {
   it('shows the verdict in plain words', () => {
     expect(badgeFromReport(reportWith(1, 3, 'likely-ai'))).toMatchObject({ message: 'likely AI-built', color: 'blueviolet' });
     expect(badgeFromReport(reportWith(0, 10, 'partly-ai'))).toMatchObject({ message: 'partly AI-built', color: 'blue' });
-    expect(badgeFromReport(reportWith(0, 10, 'likely-human'))).toMatchObject({ message: 'likely human-built', color: 'lightgrey' });
+    expect(badgeFromReport(reportWith(0, 10, 'likely-human'))).toMatchObject({ message: 'no clear AI signs', color: 'lightgrey' });
+    expect(badgeFromReport(reportWith(0, 10, 'cant-tell'))).toMatchObject({ message: "can't tell", color: 'lightgrey' });
     expect(badgeFromReport(reportWith(0, 0)).message).toBe('view report');
   });
 });

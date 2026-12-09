@@ -7,7 +7,8 @@
  */
 import { diffMetrics, pickCodeSamples, splitDiffs } from '../../engine/code-style';
 import { mergePart, partReadsPrs } from '../../engine/depth';
-import { codeCheckAvailable, isWork } from '../../engine/estimate';
+import { isWork } from '../../engine/estimate';
+import { codeCheckAvailable } from '../../engine/model';
 import { CODE_CAPS, MORE_PARAMS, NO_PRS, SCAN_DEPTHS, type CodeSample, type ScanData, type ScanDepthInfo, type ScanPart } from '../../engine/types';
 import type { ScanSettings } from '../scan-settings';
 import type { FetchLike } from './load';
@@ -58,7 +59,7 @@ export async function deepen(
     const q = new URLSearchParams({
       [MORE_PARAMS.repo]: repo,
       [MORE_PARAMS.head]: head,
-      [MORE_PARAMS.branch]: scan.repo.defaultBranch,
+      [MORE_PARAMS.branch]: scan.repo.defaultBranch ?? 'main',
       [MORE_PARAMS.part]: String(part),
       [MORE_PARAMS.prs]: readPrs && prsCursor !== null ? prsCursor : NO_PRS,
     });

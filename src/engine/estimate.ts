@@ -18,7 +18,6 @@
  *     With almost no AI on the record, a patterns-only verdict is capped at "Partly AI-built"
  *     while the model's `lowProofCap` is on (LOW_PROOF).
  */
-import model from './estimate-model.json';
 import { cleanBody } from './detectors';
 import { AGENT_BRANCH, findBursts } from './insights';
 import { maskText, scoreText, STYLE_IDS, styleFeatures, stripSignatureLines, type TextModel, type StyleId } from './text-model';
@@ -27,34 +26,15 @@ import { codeStyleValues } from './code-style';
 import { adoptionDate } from './config-files';
 import { evidenceByItem } from './counting';
 import type { CommitNode, Report, ScanData } from './types';
+import { ESTIMATE_SHARE, FEATURE_IDS, LOW_PROOF, MODEL, VERDICT_THRESHOLDS } from './model';
+import type { EstimateModel, FeatureId, FeatureWeights, Verdict } from './model';
+export { CODE_FEATURES, codeCheckAvailable, ESTIMATE_SHARE, FEATURE_IDS, LOW_PROOF, MODEL, VERDICT_LABEL, VERDICT_THRESHOLDS } from './model';
+export type { EstimateModel, FeatureId, FeatureWeights, Verdict } from './model';
 
 /* ========================================================================================
  * Public shapes
  * ======================================================================================== */
 
-/** The share of the repo the estimate is about: "30% or more was built with AI". */
-export const ESTIMATE_SHARE = 0.3;
-
-/** Verdict thresholds on the chance. */
-export const VERDICT_THRESHOLDS = {
-  /** chance >= likelyAi -> "Likely AI-built". */
-  likelyAi: 0.7,
-  /** chance >= partlyAi (and below likelyAi) -> "Partly AI-built"; below -> "No clear signs of AI". */
-  partlyAi: 0.4,
-} as const;
-
-/**
- * 'likely-human' is worded "No clear signs of AI": the absence of signs is not proof a person
- * wrote it. 'cant-tell': the data cannot support a call (see CANT_TELL).
- */
-export type Verdict = 'likely-ai' | 'partly-ai' | 'likely-human' | 'cant-tell';
-
-export const VERDICT_LABEL: Readonly<Record<Verdict, string>> = {
-  'likely-ai': 'Likely AI-built',
-  'partly-ai': 'Partly AI-built',
-  'likely-human': 'No clear signs of AI',
-  'cant-tell': "Can't tell",
-};
 
 /** Why a repo is hard to judge. */
 export type HardId = 'little-history' | 'born-with-ai' | 'squash' | 'templated' | 'few-prs' | 'disagree';
@@ -113,51 +93,6 @@ export interface Estimate {
  * Signals (features)
  * ======================================================================================== */
 
-export const FEATURE_IDS = [
-  'quickSuccession',
-  'burstShare',
-  'commitsPerDay',
-  'hourSpread',
-  'bodyShare',
-  'bulletBodies',
-  'bodyLines',
-  'subjectLength',
-  'subjectUniformity',
-  'conventional',
-  'agentWords',
-  'imperativeTitles',
-  'prTemplate',
-  'prBullets',
-  'prBodyLength',
-  'bigCommits',
-  'firstCommitSize',
-  'singleDrop',
-  'textCommits',
-  'textPrs',
-  'shiftText',
-  'shiftLength',
-  'shiftPace',
-  'adoptionShift',
-  'aiShare',
-  'codeComments',
-  'codeLineLength',
-  'codeConditionals',
-  'codeBroadCatch',
-  'codeIdentLength',
-] as const;
-
-/** The code check's signals (null unless the visitor switched the code check on). */
-export const CODE_FEATURES: readonly FeatureId[] = ['codeComments', 'codeLineLength', 'codeConditionals', 'codeBroadCatch', 'codeIdentLength'];
-
-/**
- * The code check is offered only when the shipped model uses its signals. December 2026: it did
- * not help on held-out repos (76% with and without), so it ships switched off (train.ts CODE=0).
- */
-export function codeCheckAvailable(m: EstimateModel = MODEL): boolean {
-  return CODE_FEATURES.some((id) => ((m.features[id] as FeatureWeights | undefined)?.weight ?? 0) !== 0);
-}
-
-export type FeatureId = (typeof FEATURE_IDS)[number];
 
 /** Raw signal values (null = not measurable for this repo, e.g. no PRs or no size stats). */
 export type FeatureValues = Record<FeatureId, number | null>;
@@ -527,31 +462,6 @@ export function extractFeatures(scan: ScanData, textModel: TextModel | null = nu
  * The pattern model
  * ======================================================================================== */
 
-export interface FeatureWeights {
-  mean: number;
-  std: number;
-  weight: number;
-}
-
-export interface EstimateModel {
-  version: number;
-  intercept: number;
-  features: Record<FeatureId, FeatureWeights>;
-  /** Held-out accuracy of the pattern model alone (signatures hidden); null before tuning. */
-  accuracy: number | null;
-  testRepos: number;
-  trainRepos: number;
-  /**
-   * Cap pattern-only verdicts at "Partly AI-built" when there is almost no AI on the record (see
-   * LOW_PROOF). train.ts turns it on while the model is not yet accurate enough on modern repos
-   * with little declared AI use.
-   */
-  lowProofCap: boolean;
-  /** Held-out accuracy by kind of repo (patterns alone), shown on the report. */
-  accuracyByKind?: Partial<Record<RepoKind, { accuracy: number; repos: number }>>;
-}
-
-export const MODEL: EstimateModel = model as EstimateModel;
 
 /** Fewer commits or PRs -> signals count for less (pulled towards the average repo). */
 export const SHRINK = { commits: 20, prs: 10 } as const;
@@ -621,13 +531,6 @@ export const EVIDENCE_WEIGHTS = {
 /** Chance shown when declared AI use alone reaches ESTIMATE_SHARE. */
 export const DECLARED_CHANCE = 0.99;
 
-/**
- * The low-proof cap (on while MODEL.lowProofCap is true): when under `share` of sampled commits
- * and of merged PRs carry AI signatures or declarations, and under `branchShare` of PRs come from
- * agent-named branches, the verdict rests on patterns alone, so the chance is held at `chance`
- * ("Partly AI-built" at most).
- */
-export const LOW_PROOF = { share: 0.05, branchShare: 0.1, chance: 0.69 } as const;
 
 /** Share of merged PRs (bots included: copilot-swe-agent opens its own) from agent-named branches. */
 export function agentBranchShare(scan: ScanData): { share: number; count: number } {

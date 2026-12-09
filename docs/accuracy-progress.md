@@ -64,7 +64,17 @@ change the held-out number (it is measured on standard scans). Deeper scans can 
 Likely AI-built (79%) at Standard to No clear signs of AI (39%) at Deep, because older pre-AI history dilutes
 the share and the model was trained on 500-commit scans.
 
-**Next: the final check round** (typecheck, tests, build; fix; re-run once; push to origin/main).
+## Final check round (2026-12-09)
+
+- Typecheck, lint, tests (793) and build all pass.
+- Fixed: scripts' type check no longer needs Cloudflare types (depth-check loads Worker code by path);
+  "token_low" has its own wording on the site; the AI-policy checkbox ("I have followed the AI contribution
+  policy, including any code generated with AI…") is no longer a disclosure; About page avoids "not proof".
+- Tests updated for the new labels ("No clear signs of AI", "Can't tell") and scan fields; new tests for
+  disclosures, the code check measurements, deeper-scan merging, the AI-share estimate and scan settings.
+- Bundle: the new code had pushed the main bundle to 55 kB gzipped (limit 44). The engine now loads as its own
+  file while the scan is fetched, and pages read constants from src/engine/model.ts: main bundle 34.9 kB.
+- Pushed to origin/main. Not deployed.
 
 ## Decisions
 

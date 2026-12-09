@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { MODEL } from '../../engine/estimate';
+import { MODEL } from '../../engine/model';
 import { reportPath } from '../../engine/repo';
 import { ACCURACY_HREF, ACCURACY_TO_SHOW } from '../report/verdict-card';
 import { EXAMPLE_REPOS } from '../site';

@@ -152,7 +152,7 @@ const TEXT_SIGNATURES: ReadonlyArray<readonly [tool: string, kind: EvidenceKind,
  */
 const DISCLOSURES: readonly RegExp[] = [
   rx(
-    `${atLineStartAfterSpace('[-*] \\[[xX]\\] ')}(?![^\\n]*(?:${B_}not${_B}|${B_}no${_B}|n't${_B}|${B_}without${_B}|${B_}none${_B}))[^\\n]*${B_}(?:AI|LLM|Copilot|Claude|ChatGPT|Cursor|Codex|Gemini)${_B}[^\\n]*(?:used|assist|generat|help|wrote|written)`,
+    `${atLineStartAfterSpace('[-*] \\[[xX]\\] ')}(?![^\\n]*(?:${B_}not${_B}|${B_}no${_B}|n't${_B}|${B_}without${_B}|${B_}none${_B}|${B_}polic(?:y|ies)${_B}|${B_}guidelines?${_B}|${B_}followed${_B}|${B_}i (?:have )?read${_B}|${B_}agree))[^\\n]*${B_}(?:AI|LLM|Copilot|Claude|ChatGPT|Cursor|Codex|Gemini)${_B}[^\\n]*(?:used|assist|generat|help|wrote|written)`,
   ),
   rx(`${atLineStartAfterSpace('assisted-by:')}${SP}*(?:claude|copilot|cursor|chatgpt|codex|gemini|devin|aider|windsurf|an? (?:llm|ai)${_B})`),
   rx(`${atLineStartAfterSpace('ai-assisted:')}${SP}*(?:yes|true)${_B}`),

@@ -854,7 +854,7 @@ export async function scanWithMeta(session: ScanSession, meta: Meta): Promise<Sc
       warnings: [...warnings],
     };
     const body =
-      head +
+      buildHead(meta, configHistory) + // again: repo.totalMergedPrs is known only now
       `"commits":[${join(commitPages.map((p) => p.content))}],` +
       `"rootCommit":${root ?? 'null'},` +
       `"prs":[${join(keptPrPages.map((p) => p.content))}],` +

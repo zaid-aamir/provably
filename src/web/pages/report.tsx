@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useState } from 'preact/hooks';
-import { analyze as engineAnalyze } from '../../engine';
-import { repoKey, type RepoRef } from '../../engine/repo';
+import { formatRepo, repoKey, type RepoRef } from '../../engine/repo';
 import type { CacheStatus, Report } from '../../engine/types';
 import { ErrorState } from '../report/error-state';
-import type { FriendlyError } from '../report/errors';
-import { deepen, type DeeperProgress } from '../report/deeper';
+import { friendlyError, type FriendlyError } from '../report/errors';
+import type { DeeperProgress } from '../report/deeper';
 import { fetchScan, runAnalyze, type AnalyzeFn, type FetchLike } from '../report/load';
 import { LoadingScreen } from '../report/loading-screen';
-import { loadTextModel } from '../report/text-model';
+import { loadEngine } from '../report/text-model';
 import { PageHead } from '../report/page-head';
 import { ReportView } from '../report/report-view';
 import { loadSettings, saveSettings, settingsFromSearch, settingsQuery, type ScanSettings } from '../scan-settings';
@@ -64,8 +63,8 @@ export function ReportPage({ repo, analyze, fetchImpl = defaultFetch, origin }: 
     const controller = new AbortController();
     let cancelled = false;
     setState({ phase: 'fetching' });
-    // The text model downloads while the scan is fetched (only when the real engine is used).
-    const textModel = analyze ? Promise.resolve(null) : loadTextModel();
+    // The engine and its text model download while the scan is fetched (only when the real engine is used).
+    const engine = analyze ? Promise.resolve(null) : loadEngine();
     void (async () => {
       try {
         const res = await fetchScan(repo, fetchImpl, controller.signal);
@@ -74,16 +73,24 @@ export function ReportPage({ repo, analyze, fetchImpl = defaultFetch, origin }: 
           setState({ phase: 'error', error: res.error });
           return;
         }
-        const scan = await deepen(res.scan, settings, fetchImpl, controller.signal, (p) => {
-          if (!cancelled) setState({ phase: 'fetching', progress: progressText(p) });
-        });
+        // Deeper scans and the code check load their code only when asked for.
+        const scan =
+          settings.depth === 'standard' && !settings.code
+            ? res.scan
+            : await (await import('../report/deeper')).deepen(res.scan, settings, fetchImpl, controller.signal, (p) => {
+                if (!cancelled) setState({ phase: 'fetching', progress: progressText(p) });
+              });
         if (cancelled) return;
         setState({ phase: 'analysing' });
         await nextFrame();
         if (cancelled) return;
-        const tm = await textModel;
+        const loaded = await engine;
         if (cancelled) return;
-        const run: AnalyzeFn = analyze ?? ((s) => engineAnalyze(s, { textModel: tm }));
+        const run: AnalyzeFn | null = analyze ?? (loaded ? (s) => loaded.analyze(s, { textModel: loaded.textModel }) : null);
+        if (!run) {
+          setState({ phase: 'error', error: friendlyError('network', formatRepo(repo)), detail: 'engine did not load' });
+          return;
+        }
         const out = runAnalyze(scan, run, repo);
         if (cancelled) return;
         setState(

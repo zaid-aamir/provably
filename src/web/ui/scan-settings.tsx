@@ -4,7 +4,7 @@
  * <details> element, so it opens with the keyboard and screen readers with no extra code.
  * Styles: ".scan-settings" in styles/home.css.
  */
-import { codeCheckAvailable } from '../../engine/estimate';
+import { codeCheckAvailable } from '../../engine/model';
 import { SCAN_DEPTHS, type ScanDepth } from '../../engine/types';
 import type { ScanSettings } from '../scan-settings';
 import { Icon } from './icons';

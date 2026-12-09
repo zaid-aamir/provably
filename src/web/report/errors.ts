@@ -94,6 +94,13 @@ export function friendlyError(
         `To keep Provably free for everyone, each visitor can only start a few scans at a time. Please try again in ${wait}.`,
         { retry: true },
       );
+    case 'token_low':
+      return make(
+        'token_low',
+        'Deeper scans are paused for now',
+        "Provably's GitHub allowance is running low, so deeper scans wait until it refills. Standard scans still work: switch Scan settings to Standard and try again.",
+        { retry: true },
+      );
     case 'upstream_error':
       return make(
         'upstream_error',

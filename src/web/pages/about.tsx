@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { ESTIMATE_SHARE, LOW_PROOF, MODEL, VERDICT_THRESHOLDS } from '../../engine/estimate';
+import { ESTIMATE_SHARE, LOW_PROOF, MODEL, VERDICT_THRESHOLDS } from '../../engine/model';
 import { SCAN_CAPS } from '../../engine/types';
 import { SOURCE_REPO_URL, SQUASHTRACE_REPORT_URL } from '../site';
 import { RailNode } from '../ui/graph';
@@ -145,7 +145,7 @@ export function AboutPage() {
           <strong>Partly AI-built</strong>: {pct(VERDICT_THRESHOLDS.partlyAi)} to {pct(VERDICT_THRESHOLDS.likelyAi)}.
         </li>
         <li>
-          <strong>No clear signs of AI</strong>: under {pct(VERDICT_THRESHOLDS.partlyAi)}. Finding no signs is not proof
+          <strong>No clear signs of AI</strong>: under {pct(VERDICT_THRESHOLDS.partlyAi)}. Finding no signs does not show
           that a person wrote it, so we do not say &ldquo;human-built&rdquo;.
         </li>
         <li>

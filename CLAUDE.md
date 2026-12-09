@@ -117,7 +117,9 @@ docs/            idea, plan, owner setup guide, design.md (the look: read before
   n-grams and named style features → logistic regression, one head for commit messages, one for PR texts. Proof is
   MASKED first (trailers, footers, links, "Initial plan", tool/bot names, agent branches); uncommon words become
   their shape (topics don't carry across repos). The browser loads it lazily (`src/web/report/text-model.ts`):
-  never import the JSON statically from `src/web` (it would land in the main bundle). Its mean scores are two
+  never import the JSON statically from `src/web` (it would land in the main bundle). The engine
+  itself (analyze, estimate, detectors) loads the same way (`loadEngine`); pages take labels, thresholds and
+  MODEL from `src/engine/model.ts`, never values from `estimate.ts` (that pulls the whole engine into the main bundle). Its mean scores are two
   signals of the pattern model.
 - Headline metric (`docs/estimate-validation.md`): balanced held-out accuracy = mean over modern-low, mixed and
   AI-heavy test repos, patterns alone, owner-split. Calling everything "not AI" scores 67% on it, so read it
