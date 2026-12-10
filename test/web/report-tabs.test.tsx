@@ -243,9 +243,9 @@ describe('ReportPage: patterns tab', () => {
     // The framing line comes first, as a note.
     const framing = patterns.querySelector('.tabnote')!;
     expect(framing).toHaveClass('note');
-    expect(framing).toHaveTextContent('Patterns drive the verdict.');
+    expect(framing).toHaveTextContent('Patterns drive the AI likelihood.');
     expect(framing).toHaveTextContent('These are the signals the AI estimate reads');
-    for (const name of ['Commits over time', 'Observations', 'Internal agents (tier C)']) {
+    for (const name of ['Timeline: commits over time', 'Observations', 'Internal agents (tier C)']) {
       expect(within(patterns).getByRole('heading', { level: 3, name })).toBeInTheDocument();
     }
     const chart = within(patterns).getByRole('img', { name: /Commits over time/ });

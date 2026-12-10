@@ -183,14 +183,14 @@ export function logistic(samples: Sample[], d: number, lambda: number): { beta: 
       const h = s.w * p * (1 - p);
       for (let j = 0; j <= d; j++) {
         const xj = j === d ? 1 : (s.x[j] ?? 0);
-        (g as number[])[j] = (g[j] ?? 0) + e * xj;
+        (g)[j] = (g[j] ?? 0) + e * xj;
         const row = H[j] as number[];
         for (let k = j; k <= d; k++) row[k] = (row[k] ?? 0) + h * xj * (k === d ? 1 : (s.x[k] ?? 0));
       }
     }
     for (let j = 0; j <= d; j++) for (let k = 0; k < j; k++) (H[j] as number[])[k] = H[k]?.[j] ?? 0;
     for (let j = 0; j < d; j++) {
-      (g as number[])[j] = (g[j] ?? 0) + lambda * W * (beta[j] ?? 0);
+      (g)[j] = (g[j] ?? 0) + lambda * W * (beta[j] ?? 0);
       (H[j] as number[])[j] = (H[j]?.[j] ?? 0) + lambda * W;
     }
     (H[d] as number[])[d] = (H[d]?.[d] ?? 0) + 1e-9;
@@ -400,7 +400,7 @@ function choose(train: RepoRow[], test: RepoRow[]): void {
 }
 
 /** Write src/engine/estimate-model.json and check the engine reproduces this script's numbers. */
-function writeModel(train: RepoRow[], test: RepoRow[], fit: Fitted, cal: Calibration, summary: ReturnType<typeof report>): void {
+function writeModel(train: RepoRow[], test: RepoRow[], fit: Fitted, cal: Calibration, summary: ReportSummary): void {
   const r4 = (x: number) => Math.round(x * 10000) / 10000;
   const features = {} as EstimateModel['features'];
   for (const id of FEATURE_IDS) {
@@ -468,7 +468,11 @@ export function fitCalibration(scores: Map<RepoRow, number>, t: number): Calibra
 
 export const calibrated = (c: Calibration, raw: number) => 1 / (1 + Math.exp(-(raw < c.t ? c.lo : c.hi) * (raw - c.t)));
 
-function report(oofScores: Map<RepoRow, number>, testScores: Map<RepoRow, number>, siteRecall: number): void {
+interface OpRow { name: string; trainRecall: number; ai: number; ml: number; mixed: number; old: number }
+interface CalBand { lo: number; hi: number; n: number; meanP: number; actual: number }
+interface ReportSummary { table: OpRow[]; cal: Calibration; calTrain: CalBand[]; calTest: CalBand[] }
+
+function report(oofScores: Map<RepoRow, number>, testScores: Map<RepoRow, number>, siteRecall: number): ReportSummary {
   const ofG = (m: Map<RepoRow, number>, g: Group) => [...m].filter(([r]) => r.group === g).map(([, s]) => s);
   const aiTrain = ofG(oofScores, 'ai-heavy');
   console.log('\n## Operating points (threshold chosen on training repos out of fold; numbers on test repos)');
@@ -515,7 +519,7 @@ const START = '<!-- round2:start -->';
 const END = '<!-- round2:end -->';
 
 /** The "Round 2" section at the top of docs/estimate-validation.md (between markers; train.ts keeps it). */
-function writeDoc(test: RepoRow[], fit: Fitted, cal: Calibration, summary: ReturnType<typeof report>): void {
+function writeDoc(test: RepoRow[], fit: Fitted, cal: Calibration, summary: ReportSummary): void {
   // Before: the model shipped before round 2, at its own 50%, on the same test repos, with the
   // text scores of the text model it shipped with (the plain dump, not the PU one).
   const before = JSON.parse(readFileSync('.cache/estimate/model-before-round2.json', 'utf8')) as EstimateModel;

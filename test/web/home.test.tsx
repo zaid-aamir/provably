@@ -10,10 +10,10 @@ describe('HomePage', () => {
   it('has the headline, a lead sentence and one labelled repo box with its button', () => {
     render(<HomePage />);
     expect(
-      screen.getByRole('heading', { level: 1, name: 'How much of this repo was built with AI?' }),
+      screen.getByRole('heading', { level: 1, name: 'Was this repo built with AI?' }),
     ).toBeInTheDocument();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    expect(screen.getByText(/Get a verdict on how much was built with AI/)).toBeInTheDocument();
+    expect(screen.getByText(/Get its AI likelihood: how likely it was built with AI/)).toBeInTheDocument();
     expect(screen.getAllByRole('textbox')).toHaveLength(1);
     expect(screen.getByRole('textbox', { name: 'GitHub repo' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Check repo' })).toBeInTheDocument();
@@ -40,7 +40,7 @@ describe('HomePage', () => {
     const expected = [
       ['Paste a repo', "You don't need an account"],
       ['We read the patterns', 'up to 500 commits and 200 merged pull requests'],
-      ['Get a verdict, with proof', 'each linked to GitHub'],
+      ['Get the AI likelihood, with proof', 'each linked to GitHub'],
     ] as const;
     expected.forEach(([title, fact], i) => {
       const step = steps[i]!;
@@ -52,15 +52,17 @@ describe('HomePage', () => {
     });
   });
 
-  it('leads with the value, carries no caveats, and quotes the accuracy only when it is good', () => {
+  it('leads with the value, carries no caveats, and links the held-out result to the method', () => {
     render(<HomePage />);
     const text = document.body.textContent ?? '';
-    expect(text).toContain('Get a verdict on how much was built with AI, from patterns across hundreds of');
+    expect(text).toContain('Get its AI likelihood: how likely it was built with AI, from patterns across hundreds of');
     for (const phrase of [/can.t see/i, /may be higher/i, /never change the number/i, /not proof/i]) expect(text).not.toMatch(phrase);
     expect(screen.getByRole('link', { name: 'More about how Provably works' })).toHaveAttribute('href', '/about');
-    const accuracy = screen.queryByRole('link', { name: /^Accurate on d+% of test repos$/ });
-    if (MODEL.accuracy !== null && MODEL.accuracy >= 0.8) expect(accuracy).toHaveAttribute('href', '/about#estimate-accuracy');
-    else expect(accuracy).toBeNull();
+    const caught = screen.queryByRole('link', { name: /^Caught \d+% of AI-built test repos$/ });
+    if (MODEL.heldOut) {
+      expect(caught).toHaveTextContent(`Caught ${String(Math.round(MODEL.heldOut.aiCaught * 100))}% of AI-built test repos`);
+      expect(caught).toHaveAttribute('href', '/about#estimate-accuracy');
+    } else expect(caught).toBeNull();
   });
 
   it('describes the branch drawing in words and hides the drawn parts from screen readers', () => {
@@ -83,7 +85,9 @@ describe('HomePage', () => {
   it('never uses the forbidden wording, and has no inline style strings or style tags', () => {
     const { container } = render(<HomePage />);
     expect(document.body.textContent ?? '').not.toMatch(FORBIDDEN_WORDING);
-    expect(document.body.textContent ?? '').not.toMatch(/\d\s*%/); // no number is claimed before a scan
+    // No number is claimed about a repo before a scan: the only percentage is the held-out result.
+    const text = (document.body.textContent ?? '').replace(/Caught \d+% of AI-built test repos/, '');
+    expect(text).not.toMatch(/\d\s*%/);
     expect(container.querySelectorAll('style')).toHaveLength(0);
     // Stagger indexes are custom properties set through the DOM; nothing else may be inline.
     for (const el of Array.from(container.querySelectorAll<HTMLElement>('[style]'))) {

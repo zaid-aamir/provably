@@ -81,7 +81,7 @@ export function buildRecord(report: Report, depth: string): ScanRecord | null {
       thin: (e.thin ?? null) !== null,
       reasons: e.reasons.map((r) => `${r.direction === 'up' ? '+' : '-'}${r.id}`),
       measured: e.measured ?? { commits: 0, prs: 0, authors: 0 },
-      signals: { ...(e.signals ?? {}) } as Record<string, number | null>,
+      signals: { ...(e.signals ?? {}) },
     },
     repoFacts: { createdAt: report.repo.createdAt, isFork: report.repo.isFork, codeSamples: report.source.codeSamples ?? 0 },
   };

@@ -13,7 +13,6 @@
     "pushedAt": "2026-11-30T18:00:00Z"
   },
   "estimate": {
-    "verdict": "likely-ai",
     "chance": 0.99,
     "percent": 99,
     "basis": "declared",
@@ -43,10 +42,17 @@
         "effect": -0.4
       }
     ],
+    "thin": null,
     "model": {
       "version": 1,
       "accuracy": 0.9,
       "testRepos": 25
+    },
+    "signals": {},
+    "measured": {
+      "commits": 6,
+      "prs": 3,
+      "authors": 2
     }
   },
   "headline": {

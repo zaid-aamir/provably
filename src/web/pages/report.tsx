@@ -93,8 +93,8 @@ export function ReportPage({ repo, analyze, fetchImpl = defaultFetch, origin }: 
         }
         const out = runAnalyze(scan, run, repo);
         if (cancelled) return;
-        // A new scan (not from the cache): send its anonymous summary, once (src/web/report/feedback.tsx).
-        if (out.ok && res.cache === 'miss') void import('../report/feedback').then((m) => m.sendRecord(out.report, settings.depth, fetchImpl));
+        // A new scan (not from the cache): send its anonymous summary, once (src/web/report/send-record.ts).
+        if (out.ok && res.cache === 'miss') void import('../report/send-record').then((m) => m.sendRecord(out.report, settings.depth, fetchImpl));
         setState(
           out.ok
             ? { phase: 'ready', report: out.report, cache: res.cache }

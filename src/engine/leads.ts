@@ -75,14 +75,14 @@ export function leadReason(model: TextModel, kind: TextKind, raw: string, house:
 const PLACEHOLDER_WHY = 'Placeholder comments in added code';
 
 /** Every work commit's text-model score (bots and merges left out), in scan order. Empty without a model. */
-export interface ScoredCommit {
+export interface LeadCommit {
   sha: string;
   date: string;
   score: number;
   message: string;
 }
 
-export function scoreCommits(scan: ScanData, model: TextModel | null | undefined): ScoredCommit[] {
+export function scoreCommits(scan: ScanData, model: TextModel | null | undefined): LeadCommit[] {
   if (!model) return [];
   return scan.commits.filter(isWork).map((c) => ({ sha: c.sha, date: c.authoredDate, score: scoreText(model, 'commit', c.message), message: c.message }));
 }
@@ -91,7 +91,7 @@ export function whereToLook(
   scan: ScanData,
   evidence: readonly Evidence[],
   model: TextModel | null | undefined,
-  scored: readonly ScoredCommit[] = scoreCommits(scan, model),
+  scored: readonly LeadCommit[] = scoreCommits(scan, model),
 ): Leads {
   if (!model) return { commits: [], prs: [] };
   const ref: RepoRef = { owner: scan.repo.owner, name: scan.repo.name };

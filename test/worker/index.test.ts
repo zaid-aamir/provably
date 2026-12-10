@@ -95,7 +95,7 @@ describe('worker headers and cache contract', () => {
   });
 
   it('uses one cache key per repo (lowercase, versioned), with a TTL and a size limit', () => {
-    expect(scanCacheKey('Facebook/React')).toBe(`scan:v${String(SCAN_SCHEMA_VERSION)}:facebook/react`);
+    expect(scanCacheKey('Facebook/React')).toBe(`scan:v${String(SCAN_SCHEMA_VERSION)}r2:facebook/react`);
     expect(SCAN_CACHE.ttlSeconds).toBeGreaterThan(0);
     expect(SCAN_CACHE.maxBytes).toBeLessThan(25 * 1024 * 1024); // KV value limit
   });

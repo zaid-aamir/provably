@@ -14,7 +14,7 @@ function LeadItem({ lead }: { lead: Lead }) {
   return (
     <li class="leads__item">
       <p class="leads__subject">
-        <GitHubLink url={lead.url} label={ref} context={lead.title} class="leads__ref" />
+        <GitHubLink url={lead.url} label={ref} context={lead.title} class="link leads__ref" />
         <span class="leads__title">{lead.title}</span>
       </p>
       <p class="leads__why">

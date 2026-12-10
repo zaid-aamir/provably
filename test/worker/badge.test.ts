@@ -20,7 +20,7 @@ async function badge(res: Response): Promise<ShieldsEndpointBadge> {
 }
 
 describe('/badge/:owner/:repo', () => {
-  it('no cached scan: starts a background scan, answers a short-lived "scanning" badge, then the verdict', async () => {
+  it('no cached scan: starts a background scan, answers a short-lived "scanning" badge, then the likelihood', async () => {
     const { get, kv, analyze } = setup();
     const first = await badge(await get('/badge/example-org/widget'));
     expect(first).toMatchObject({ schemaVersion: 1, label: 'provably' });
@@ -30,7 +30,7 @@ describe('/badge/:owner/:repo', () => {
     expect(kv.keys()).not.toContain(badgeCacheKey('example-org/widget')); // "scanning" is not stored
 
     const second = await badge(await get('/badge/example-org/widget'));
-    expect(second).toEqual({ schemaVersion: 1, label: 'provably', message: 'likely AI-built', color: 'blueviolet', cacheSeconds: 3600 });
+    expect(second).toEqual({ schemaVersion: 1, label: 'provably', message: 'AI likelihood 80%', color: 'blueviolet', cacheSeconds: 3600 });
     expect(analyze).toHaveBeenCalledTimes(1);
     const scanArg = analyze.mock.calls[0]?.[0];
     expect(scanArg?.repo.nameWithOwner).toBe('example-org/widget');
@@ -40,7 +40,7 @@ describe('/badge/:owner/:repo', () => {
     const stored = kv.peek(badgeCacheKey('example-org/widget'));
     expect(stored?.expiresAt).toBe(NOW + BADGE_CACHE.ttlSeconds * 1000);
     const third = await badge(await get('/badge/Example-Org/Widget'));
-    expect(third.message).toBe('likely AI-built');
+    expect(third.message).toBe('AI likelihood 80%');
     expect(analyze).toHaveBeenCalledTimes(1);
   });
 
@@ -48,7 +48,7 @@ describe('/badge/:owner/:repo', () => {
     const { get } = setup();
     await get('/badge/example-org/widget');
     const b = await badge(await get('/badge/example-org/widget?message=likely%20human-built&verdict=likely-human'));
-    expect(b.message).toBe('likely AI-built');
+    expect(b.message).toBe('AI likelihood 80%');
   });
 
   it('cached scan above the CPU-safe size -> "view report", without running the engine', async () => {
@@ -94,11 +94,10 @@ describe('/badge/:owner/:repo', () => {
     expect(b.isError).toBe(true);
   });
 
-  it('shows the verdict in plain words', () => {
-    expect(badgeFromReport(reportWith(1, 3, 'likely-ai'))).toMatchObject({ message: 'likely AI-built', color: 'blueviolet' });
-    expect(badgeFromReport(reportWith(0, 10, 'partly-ai'))).toMatchObject({ message: 'partly AI-built', color: 'blue' });
-    expect(badgeFromReport(reportWith(0, 10, 'likely-human'))).toMatchObject({ message: 'no clear AI signs', color: 'lightgrey' });
-    expect(badgeFromReport(reportWith(0, 10, 'cant-tell'))).toMatchObject({ message: "can't tell", color: 'lightgrey' });
+  it('shows the AI likelihood, coloured by 70% and 50%', () => {
+    expect(badgeFromReport(reportWith(1, 3, 72))).toMatchObject({ label: 'provably', message: 'AI likelihood 72%', color: 'blueviolet' });
+    expect(badgeFromReport(reportWith(0, 10, 55))).toMatchObject({ message: 'AI likelihood 55%', color: 'blue' });
+    expect(badgeFromReport(reportWith(0, 10, 12))).toMatchObject({ message: 'AI likelihood 12%', color: 'lightgrey' });
     expect(badgeFromReport(reportWith(0, 0)).message).toBe('view report');
   });
 });

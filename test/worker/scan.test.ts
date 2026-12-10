@@ -129,9 +129,9 @@ describe('scanRepo: budget and caps', () => {
     const out = parse(result);
     console.log(gh.calls.filter((c) => c.op === 'ProvablyCommits').map((c) => JSON.stringify(c.variables)).join('\n'), out.commits.length);
     expect(gh.calls.length).toBeLessThanOrEqual(SCAN_CAPS.githubCalls);
-    // 2 meta + 5 commit pages + 2 PR pages + 20 batches. The meta retry drops the history count,
-    // so there is no root-commit call on this path.
-    expect(gh.calls.length).toBe(29);
+    // 2 meta + 5 commit pages + 2 PR pages + 1 config history (deleted AI config files) + 20 batches.
+    // The meta retry drops the history count, so there is no root-commit call on this path.
+    expect(gh.calls.length).toBe(30);
     expect(out.limits.githubCalls).toBe(gh.calls.length);
     expect(out.commits).toHaveLength(500);
     expect(out.prs).toHaveLength(200);
@@ -150,7 +150,7 @@ describe('scanRepo: budget and caps', () => {
     const repo = bigRepo({ commits: 600, total: 100_000, prs: 250, perPr: 60 });
     const { gh, result } = await scan(repo, 'big-org', 'big');
     const out = parse(result);
-    expect(gh.calls.length).toBe(29); // 1 meta + 5 commit pages + 2 PR pages + 1 root + 20 batches
+    expect(gh.calls.length).toBe(30); // 1 meta + 5 commit pages + 2 PR pages + 1 root + 1 config history + 20 batches
     expect(out.rootCommit?.parents.totalCount).toBe(0);
     // Big repo: stats only on the root commit.
     expect(out.commits[0]?.additions).toBeUndefined();

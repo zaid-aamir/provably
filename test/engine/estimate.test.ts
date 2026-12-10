@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { analyze } from '../../src/engine/analyze';
 import {
   agentBranchShare,
+  commitLines,
   DECLARED_CHANCE,
   estimate,
   EVIDENCE_WEIGHTS,
@@ -10,9 +11,8 @@ import {
   FEATURE_IDS,
   MODEL,
   SHRINK,
-  VERDICT_LABEL,
-  VERDICT_THRESHOLDS,
-  verdictFor,
+  templateOrigin,
+  THIN,
   withoutSignatures,
   type EstimateModel,
 } from '../../src/engine/estimate';
@@ -78,27 +78,6 @@ const run = (scan: ScanData, m = testModel()) => estimate({ scan, report: analyz
 const sigmoid = (x: number) => 1 / (1 + Math.exp(-x));
 
 /* ---------- tests ---------- */
-
-describe('verdict thresholds', () => {
-  it('splits the chance at 70% and 40%', () => {
-    expect(VERDICT_THRESHOLDS).toEqual({ likelyAi: 0.7, partlyAi: 0.4 });
-    expect(verdictFor(0.7)).toBe('likely-ai');
-    expect(verdictFor(0.99)).toBe('likely-ai');
-    expect(verdictFor(0.6999)).toBe('partly-ai');
-    expect(verdictFor(0.4)).toBe('partly-ai');
-    expect(verdictFor(0.3999)).toBe('likely-human');
-    expect(verdictFor(0)).toBe('likely-human');
-  });
-
-  it('has plain labels', () => {
-    expect(VERDICT_LABEL).toEqual({
-      'likely-ai': 'Likely AI-built',
-      'partly-ai': 'Partly AI-built',
-      'likely-human': 'No clear signs of AI',
-      'cant-tell': "Can't tell",
-    });
-  });
-});
 
 describe('signals', () => {
   it('removes signatures, declarations and trailers before measuring', () => {
@@ -170,16 +149,17 @@ describe('estimate', () => {
     expect(a.chance).toBeCloseTo(sigmoid(logit), 10);
     expect(a.percent).toBe(Math.round(sigmoid(logit) * 100));
     expect(a.basis).toBe('patterns');
-    // 21 commits: under CANT_TELL.minCommits, so the site says "Can't tell"; the chance alone would say likely AI.
-    expect(a.verdict).toBe('cant-tell');
-    expect(verdictFor(a.chance)).toBe('likely-ai');
+    // 21 commits: under THIN.minCommits, so one short thin-data line goes with the number.
+    expect(21).toBeLessThan(THIN.minCommits);
+    expect(a.thin).toBe('Too little history to judge well: only 21 commits to read.');
     expect(a.model).toEqual({ version: 99, accuracy: 0.9, testRepos: 20 });
   });
 
-  it('calls a slow, plain history likely human-built, with reasons pointing down', () => {
+  it('gives a slow, plain history a low likelihood, with reasons pointing down', () => {
     const commits = Array.from({ length: 30 }, (_, i) => commit(i, `Tweak ${String(i)}`, 60 * 26));
     const e = run(scanWith(commits));
-    expect(e.verdict).toBe('likely-human');
+    expect(e.percent).toBeLessThan(50);
+    expect(e.thin).toBeNull();
     expect(e.reasons[0]?.id).toBe('quickSuccession');
     expect(e.reasons[0]?.direction).toBe('down');
     expect(e.reasons[0]?.text).toBe("Each author's commits are spread out over time");
@@ -198,7 +178,7 @@ describe('estimate', () => {
     expect([...sizes].sort((x, y) => y - x)).toEqual(sizes);
   });
 
-  it('declared AI use of 30% or more settles it: Likely AI-built, near-certain', () => {
+  it('declared AI use of 30% or more settles it: near-certain', () => {
     const commits = Array.from({ length: 10 }, (_, i) =>
       commit(i, i < 3 ? `Add part ${String(i)}\n\nCo-Authored-By: Claude <noreply@anthropic.com>` : `Tweak ${String(i)}`, 60 * 26),
     );
@@ -206,7 +186,6 @@ describe('estimate', () => {
     expect(e.basis).toBe('declared');
     expect(e.chance).toBe(DECLARED_CHANCE);
     expect(e.percent).toBe(99);
-    expect(e.verdict).toBe('likely-ai');
     expect(e.reasons[0]).toMatchObject({ id: 'declared', direction: 'up' });
     expect(e.reasons[0]?.text).toBe("30% of commits carry an AI tool's signature or a declaration");
   });
@@ -256,23 +235,22 @@ describe('estimate', () => {
     expect(logit(all.chance) - logit(base.chance)).toBeCloseTo(EVIDENCE_WEIGHTS.agentBranchesMax, 6);
   });
 
-  it('caps a patterns-only verdict at "Partly AI-built" when almost nothing is on the record', () => {
+  it('caps a patterns-only likelihood at 69% when almost nothing is on the record', () => {
     const fast = Array.from({ length: 30 }, (_, i) => commit(i, `Add part ${String(i)}\n\n- one\n- two`));
     const capped = run(scanWith(fast), { ...testModel(), lowProofCap: true });
     expect(capped.chance).toBe(LOW_PROOF.chance);
     expect(capped.percent).toBe(69);
-    expect(capped.verdict).toBe('partly-ai');
     const last = capped.reasons[capped.reasons.length - 1];
     expect(last).toMatchObject({ id: 'low-proof', direction: 'down', text: 'Little AI use on the record: under 5% of commits and pull requests carry AI signatures' });
     expect(capped.reasons.length).toBeLessThanOrEqual(5);
 
-    // The same repo without the cap is "Likely AI-built".
-    expect(run(scanWith(fast)).verdict).toBe('likely-ai');
+    // The same repo without the cap reads higher.
+    expect(run(scanWith(fast)).percent).toBeGreaterThan(69);
 
     // With 10% declared, the cap does not apply.
     const signed = fast.map((c, i) => (i < 3 ? { ...c, message: `${c.message}\n\nCo-Authored-By: Claude <noreply@anthropic.com>` } : c));
     const declared = run(scanWith(signed), { ...testModel(), lowProofCap: true });
-    expect(declared.verdict).toBe('likely-ai');
+    expect(declared.percent).toBeGreaterThan(69);
     expect(declared.reasons.map((r) => r.id)).not.toContain('low-proof');
   });
 
@@ -286,7 +264,8 @@ describe('estimate', () => {
 
   it('is part of every report from analyze()', () => {
     const report = analyze(structuredClone(sampleScan));
-    expect(['likely-ai', 'partly-ai', 'likely-human']).toContain(report.estimate.verdict);
+    expect(report.estimate.percent).toBeGreaterThanOrEqual(1);
+    expect(report.estimate.percent).toBeLessThanOrEqual(99);
     expect(report.estimate.reasons.length).toBeLessThanOrEqual(5);
   });
 });
@@ -300,5 +279,55 @@ describe('the tuned model file', () => {
     }
     expect(Number.isFinite(MODEL.intercept)).toBe(true);
     if (MODEL.accuracy !== null) expect(MODEL.accuracy).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe('round 2 guards and hidden traces', () => {
+  const plain = () => Array.from({ length: 30 }, (_, i) => commit(i, `Tweak ${String(i)}`, 60 * 26));
+  const logit = (p: number) => Math.log(p / (1 - p));
+
+  it('spots a template start from GitHub or a starter first commit, and not from a plain one', () => {
+    const scan = scanWith(plain());
+    expect(templateOrigin(scan)).toBeNull();
+    expect(templateOrigin({ ...scan, repo: { ...scan.repo, templateRepository: 'vercel/next-learn' } })).toBe('the vercel/next-learn template');
+    const root = (message: string) => ({ ...scan, rootCommit: { ...commit(0, message), additions: 10, deletions: 0, changedFilesIfAvailable: 1 } as never });
+    expect(templateOrigin(root('Initial commit from Create Next App'))).toBe('a starter kit');
+    expect(templateOrigin(root('Initial commit'))).toBeNull();
+    // AI app builders are not starter kits: their first commit says nothing about a template.
+    expect(templateOrigin(root('Initial commit from Lovable'))).toBeNull();
+  });
+
+  it('a template start lowers the likelihood by a set amount, with a reason pointing down', () => {
+    const scan = scanWith(plain());
+    const base = run(scan);
+    const e = run({ ...scan, repo: { ...scan.repo, templateRepository: 'vercel/next-learn' } });
+    expect(logit(e.chance) - logit(base.chance)).toBeCloseTo(EVIDENCE_WEIGHTS.template, 6);
+    expect(EVIDENCE_WEIGHTS.template).toBeLessThan(0);
+    expect(e.reasons.find((r) => r.id === 'template')).toMatchObject({ direction: 'down' });
+  });
+
+  it('a deleted AI config file or a .gitignore line counts like a config file, once, only without one at HEAD', () => {
+    const scan = scanWith(plain());
+    const base = run(scan);
+    const removed = {
+      ...scan,
+      configHistory: [{ path: 'CLAUDE.md', sha: 'a'.repeat(40), date: '2025-03-01T00:00:00Z', removed: { sha: 'b'.repeat(40), date: '2025-06-01T00:00:00Z' } }],
+      gitignoreAi: ['.claude/'],
+    };
+    const e = run(removed);
+    expect(logit(e.chance) - logit(base.chance)).toBeCloseTo(EVIDENCE_WEIGHTS.configFiles, 6);
+    expect(e.reasons.find((r) => r.id === 'hidden-traces')?.direction).toBe('up');
+
+    // With a config file at HEAD, the hidden traces add nothing more.
+    const withFile = { ...removed, rootFiles: [{ name: 'CLAUDE.md', type: 'blob' as const }] };
+    const both = run(withFile);
+    const fileOnly = run({ ...scan, rootFiles: [{ name: 'CLAUDE.md', type: 'blob' as const }] });
+    expect(both.chance).toBeCloseTo(fileOnly.chance, 10);
+  });
+
+  it('leaves housekeeping commits (dependency bumps, lockfiles) out of size signals', () => {
+    expect(commitLines({ message: 'chore(deps): bump lodash from 4.17.20 to 4.17.21', additions: 5000, deletions: 4000 })).toBe(0);
+    expect(commitLines({ message: 'Update package-lock.json', additions: 9000, deletions: 0 })).toBe(0);
+    expect(commitLines({ message: 'Add login form', additions: 120, deletions: 4 })).toBe(124);
   });
 });

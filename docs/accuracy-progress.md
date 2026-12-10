@@ -272,3 +272,18 @@ Folded into the steps (new SIGNALS kept only if held-out improves; D, E, F alway
 - Next on resume: finish the corpus if needed, then step 5.2 (code-eval.ts out-of-fold, then TEST=1 once; keep code
   signals incl. B/G only if held-out improves), then the one final check round, then push. Don't deploy.
 - Resumed 20:30: corpus complete (420/420); step 5.2 decided (code signals off). Next: the one final check round.
+
+## Final check round (2026-12-10 evening)
+- [x] typecheck, lint, tests (813 passed, 39 files), build (main JS 36.9 kB gzipped, under 44 kB).
+- Fixed: leads.ts ScoredCommit clashed with score-dist's (renamed LeadCommit); configHistoryFor passed no absent
+  paths; repo-level/code-eval typing; .gitignore path is now a query variable (graphql-schema rule); sendRecord moved
+  to report/send-record.ts (lazy) so feedback.tsx is not both lazy and static; "Where to look" links use the site's
+  link style; footer says "how likely".
+- Tests updated for the new wording and shapes (verdict-card -> likelihood-card, badge "AI likelihood N%", scan
+  fixtures + templateRepository/gitignoreAi, cache key scan:v1r2, one more config-history call: 30 calls worst case
+  in the fake big repo). New tests: round-2 guards and hidden traces (estimate.test.ts), test/engine/round2.test.ts
+  (housekeeping, hidden traces, where to look, timeline, anonymous record), test/worker/records.test.ts (D1 store,
+  nothing about the visitor, size stop, .gitignore filter), test/web/round2.test.tsx (Where to look, Is this
+  right?, timeline markers).
+- Screenshots (npm run screenshots): 30 pages/states at 1280 and 390, 0 problems.
+- Round 2 done. Pushed to origin/main; NOT deployed (the owner runs npm run deploy; D1 setup in docs/OWNER-SETUP.md).

@@ -1,7 +1,6 @@
 /** Shared Worker test harness: env with in-memory KV, fresh limiters, a ctx that collects waitUntil. */
 import { readFileSync } from 'node:fs';
 import type { Report, ScanData } from '../../src/engine/types';
-import type { Verdict } from '../../src/engine/estimate';
 import type { Env } from '../../src/worker/env';
 import { handleRequest, type WorkerDeps } from '../../src/worker/index';
 import { MemoryKV } from '../../src/worker/memory-kv';
@@ -71,10 +70,10 @@ export function harness(opts: { fetch?: typeof fetch; token?: string | null; env
 }
 
 /** A minimal Report stub for badge tests (only the commits headline matters). */
-export function reportWith(declared: number, sampleSize: number, verdict: Verdict = 'likely-ai'): Report {
+export function reportWith(declared: number, sampleSize: number, percent = 80): Report {
   const percentFloor = sampleSize === 0 ? null : Math.floor((100 * declared) / sampleSize);
   return {
-    estimate: { verdict },
+    estimate: { percent, chance: percent / 100 },
     headline: {
       commits: {
         declared,

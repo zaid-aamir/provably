@@ -14,7 +14,7 @@ async function expectNoAxeViolations(container: Element) {
   expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
 }
 
-const HOME_HEADING = 'How much of this repo was built with AI?';
+const HOME_HEADING = 'Was this repo built with AI?';
 
 // The shell's own header and footer, by class: a page may hold a <header> or <footer> of its own.
 const topBar = () => document.querySelector<HTMLElement>('header.topbar')!;
@@ -71,7 +71,7 @@ describe('App shell', () => {
   it('footer: the one sentence, then Privacy and About', () => {
     render(<App />);
     expect(footer()).not.toBeNull();
-    expect(within(footer()).getByText('Provably tells you how much of a repo was built with AI, and shows the proof.')).toBeInTheDocument();
+    expect(within(footer()).getByText('Provably tells you how likely a repo was built with AI, and shows the proof.')).toBeInTheDocument();
     const links = within(within(footer()).getByRole('navigation', { name: 'Footer' })).getAllByRole('link');
     expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
       ['Privacy', '/privacy'],

@@ -55,7 +55,7 @@ function main(): void {
     if (rows.length === 0) break;
     for (const r of rows) {
       last = Number(r.id);
-      let summary: unknown = null;
+      let summary: unknown;
       try {
         summary = JSON.parse(String(r.summary));
       } catch {

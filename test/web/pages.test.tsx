@@ -43,16 +43,16 @@ describe('AboutPage', () => {
   it('explains how it works, the estimate, how it was tuned, the tiers, SquashTrace and the caps', async () => {
     const { container } = render(<AboutPage />);
     expect(screen.getByRole('heading', { level: 1, name: 'About Provably' })).toBeInTheDocument();
-    for (const name of ['How it works', 'The AI estimate', 'How it was tuned', 'The proof', 'SquashTrace', 'What a scan reads']) {
+    for (const name of ['How it works', 'The AI likelihood', 'How it was tuned', 'The proof', 'SquashTrace', 'What a scan reads']) {
       expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
     }
     const text = container.textContent ?? '';
-    expect(text).toContain('Your browser works out the verdict');
+    expect(text).toContain('Your browser works out the AI likelihood');
     expect(text).toContain('logistic regression');
-    expect(text).toContain('Likely AI-built: a chance of 70% or more.');
-    expect(text).toContain('Partly AI-built: 40% to 70%.');
-    expect(text).toContain('No clear signs of AI: under 40%.');
-    expect(text).toContain("Can't tell: too little history");
+    expect(text).toContain('It is a chance, not a share of the code');
+    expect(text).toContain('(under 30 commits), one line says so');
+    expect(text).toContain('whatever scan depth you choose');
+    for (const label of [/likely ai-built/i, /partly ai-built/i, /no clear signs of ai/i]) expect(text).not.toMatch(label);
     expect(text).toContain('server function on Cloudflare Pages');
     expect(text).toContain('Tier A');
     expect(text).toContain('Tier B');
@@ -79,7 +79,7 @@ describe('AboutPage', () => {
     expect(steps.map((h) => h.textContent)).toEqual([
       'You enter a public repo',
       "Provably's server fetches public data from GitHub",
-      'Your browser works out the verdict',
+      'Your browser works out the AI likelihood',
     ]);
     const list = steps[0]?.closest('ol');
     expect(list).not.toBeNull();
@@ -156,10 +156,11 @@ describe('PrivacyPage', () => {
     }
   });
 
-  it('describes the badge as it is: a verdict worked out by Provably, no personal data', () => {
+  it('describes the badge as it is: the likelihood worked out by Provably, no personal data', () => {
     const { container } = render(<PrivacyPage />);
     const text = container.textContent ?? '';
-    expect(text).toContain(`the report's verdict (for example "likely AI-built")`);
+    expect(text).toContain(`the report's AI likelihood (for example "AI likelihood 72%")`);
+    expect(text).toContain("We keep a small anonymous summary of each public repo scanned, and any feedback you give, to improve accuracy. We don't store anything about you.");
     expect(text).toContain('up to 24 hours');
     expect(text).toContain('The badge contains no personal data.');
     expect(text).not.toContain('shows no number');

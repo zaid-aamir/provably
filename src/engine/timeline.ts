@@ -10,7 +10,7 @@
  * Pure; capped so the chart stays readable.
  */
 import { commitUrl } from './github-urls';
-import type { Leads, ScoredCommit } from './leads';
+import type { Leads, LeadCommit } from './leads';
 import type { RepoRef } from './repo';
 import type { Evidence, GitHubUrl, ScanData } from './types';
 
@@ -41,7 +41,7 @@ const MAX_PROOF_MARKERS = 60;
  * The split of the dated commits (oldest first) where the mean score rises most, if it rises by
  * CHANGE_POINT.minRise or more with at least minSide commits on each side. Pure.
  */
-export function changePoint(scored: readonly ScoredCommit[]): ChangePoint | null {
+export function changePoint(scored: readonly LeadCommit[]): ChangePoint | null {
   const xs = scored.filter((c) => c.date !== '').sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   const n = xs.length;
   if (n < CHANGE_POINT.minSide * 2) return null;

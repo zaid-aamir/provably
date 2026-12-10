@@ -64,7 +64,7 @@ const COMMIT_STATS =
   'additions @include(if: $withStats) deletions @include(if: $withStats) changedFiles: changedFilesIfAvailable @include(if: $withStats)';
 
 export const QUERIES = {
-  meta: `query ProvablyMeta($owner: String!, $name: String!, $withTotal: Boolean!, $notesRef: String!, $githubDir: String!) {
+  meta: `query ProvablyMeta($owner: String!, $name: String!, $withTotal: Boolean!, $notesRef: String!, $githubDir: String!, $gitignorePath: String!) {
   repository(owner: $owner, name: $name) {
     nameWithOwner name owner { login } isPrivate isEmpty isFork isArchived createdAt pushedAt
     templateRepository { nameWithOwner }
@@ -76,7 +76,7 @@ export const QUERIES = {
           history @include(if: $withTotal) { totalCount }
           tree { entries { name type } }
           githubDir: file(path: $githubDir) { object { ... on Tree { entries { name type } } } }
-          gitignore: file(path: ".gitignore") { object { ... on Blob { text } } }
+          gitignore: file(path: $gitignorePath) { object { ... on Blob { text } } }
         }
       }
     }
@@ -499,7 +499,7 @@ type MetaResult = { ok: true; meta: Meta } | { ok: false; error: ScanError; retr
 
 async function metaOnce(client: Client, owner: string, name: string, withTotal: boolean): Promise<MetaResult> {
   const requested = formatRepo({ owner, name });
-  const r = await client.call(QUERIES.meta, { owner, name, withTotal, notesRef: 'refs/notes/ai', githubDir: '.github' });
+  const r = await client.call(QUERIES.meta, { owner, name, withTotal, notesRef: 'refs/notes/ai', githubDir: '.github', gitignorePath: '.gitignore' });
   if (!r.ok) return { ok: false, error: r.error, retry: true };
   let json: MetaJson;
   try {
@@ -1166,5 +1166,5 @@ export async function configHistoryFor(
   head: string,
   paths: readonly string[],
 ): Promise<ConfigHistoryEntry[] | null> {
-  return fetchConfigHistory(clientOf(createSession(deps)), owner, name, head, paths.slice(0, SCAN_CAPS.configHistory));
+  return fetchConfigHistory(clientOf(createSession(deps)), owner, name, head, paths.slice(0, SCAN_CAPS.configHistory), []);
 }

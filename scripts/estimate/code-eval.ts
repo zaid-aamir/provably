@@ -46,7 +46,7 @@ async function measureAll(): Promise<Map<string, Measured>> {
   let done = 0;
   for (const f of files) {
     const cached = join(OUT_DIR, f);
-    let m: Measured | null = null;
+    let m: Measured | null;
     if (existsSync(cached)) m = JSON.parse(readFileSync(cached, 'utf8')) as Measured;
     else {
       const c = JSON.parse(readFileSync(join(CORPUS_DIR, f), 'utf8')) as { name: string; samples: CorpusSample[] };
@@ -143,7 +143,7 @@ async function extrasOf(base: string, samples: readonly CorpusSample[]): Promise
     g.push(smp);
     groups.set(a, g);
   }
-  const acc = { doc: [0, 0], tr: [0, 0], com: [0, 0], fmt: [0, 0], gu: [0, 0] };
+  const acc: Record<'doc' | 'tr' | 'com' | 'fmt' | 'gu', [number, number]> = { doc: [0, 0], tr: [0, 0], com: [0, 0], fmt: [0, 0], gu: [0, 0] };
   let authors = 0;
   const add = (k: keyof typeof acc, v: number | null, w: number) => {
     if (v === null || !Number.isFinite(v)) return;
