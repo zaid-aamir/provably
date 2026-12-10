@@ -198,11 +198,17 @@ false flags ~5%.
       devDependencies, offline only for now): fnLines, nesting, control, tryShare, shapeRepeat,
       comments, commentGap, docShare, docUniform, placeholder, textbook; per repo recent half minus
       older half. No perplexity / language-model scoring.
-- [ ] 5.2 Evaluation script ready: `npx tsx scripts/estimate/code-eval.ts` (measures each corpus repo
+- [x] 5.2 Evaluation script ready: `npx tsx scripts/estimate/code-eval.ts` (measures each corpus repo
       once into .cache/estimate/code-structure/, then out of fold: site signals vs + code change / level /
       both; TEST=1 scores test repos once). Dry run on the first 88 corpus repos (60 with >= 10 samples):
       code signals made OOF worse (AUC 0.88 -> 0.81-0.82, modern-low flagged at 75% caught 20% -> 30-40%);
       no decision until the corpus is complete (~420 repos; REST limit, ~80 repos/hour).
+      FULL corpus (420 repos, 224 with >= 10 samples: 142 train, 82 test): single code signals AUC 0.35-0.62;
+      OOF best code set (G, lambda 3) ties site signals (AUC 0.867 vs 0.865, modern-low 9% both). TEST=1 once:
+      AI-heavy 76% -> 78% (1 repo of 45), modern-low 7% -> 7%, mixed 20% -> 20%, AUC 0.867 both.
+      DECISION: switched off (no real held-out gain; code on Deep/Max only would also break "same number at
+      every depth"). Engine unchanged; web-tree-sitter stays a devDependency for offline evaluation only.
+      Written up in docs/estimate-validation.md ("Code signals (step 5)", also in repo-level.ts's template).
 
 ## Step 4: AI likelihood + reasons only
 
@@ -253,15 +259,16 @@ Folded into the steps (new SIGNALS kept only if held-out improves; D, E, F alway
       bucket and kind, "and N more"), a dashed line at the change point, legend entries, and a list in a
       <details>. Questions: up to 3 new ones tied to the top leads (1 PR + 2 commits), each with a link
       ("In commit abc1234 ("…"), walk through the main change…"); Question.link. Template-based, no AI.
-- [ ] B, G (step 5) measures written into scripts/estimate/code-eval.ts (cached in .cache/estimate/code-extra/):
+- [x] B, G (step 5) measures written into scripts/estimate/code-eval.ts (cached in .cache/estimate/code-extra/):
       B per-author shift (authors with >= 8 sampled diffs; docUniform, tryShare, comments, line-length
       spread, guards; sample-weighted mean), G dupChange (4-line blocks repeated across files of one commit)
       and guardChange (broad catch/except + null checks + fallback defaults per 100 lines), recent minus
       older. Churn and test symmetry: not measurable from the corpus (added lines of non-test files only;
-      collecting deletions/test files is another ~5 h of API calls). Evaluate when the corpus is complete.
+      collecting deletions/test files is another ~5 h of API calls). Result: no held-out gain -> switched off (see 5.2).
 
 ## Paused 2026-12-10 12:25 (owner asked)
 - Code corpus (scripts/estimate/code-corpus.ts) was at 391/420 repos and still running on its own; it is resumable
   (re-run the same command and it skips repos already in .cache/estimate/code-corpus/).
 - Next on resume: finish the corpus if needed, then step 5.2 (code-eval.ts out-of-fold, then TEST=1 once; keep code
   signals incl. B/G only if held-out improves), then the one final check round, then push. Don't deploy.
+- Resumed 20:30: corpus complete (420/420); step 5.2 decided (code signals off). Next: the one final check round.

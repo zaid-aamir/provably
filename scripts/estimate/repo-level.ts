@@ -586,6 +586,18 @@ Training repos, out of fold:
 ${calRows(summary.calTrain)}
 
 Repo model: logistic regression on ${String(fit.ids.length)} signals (${weights}).
+
+### Code signals (step 5): tried, switched off
+
+\`scripts/estimate/code-eval.ts\`, on 50 sampled diffs per repo (\`scripts/estimate/code-corpus.ts\`; 224 repos with
+10+ usable samples: 142 training, 82 test). Tree-sitter structure (function length, nesting, branching, try/except
+share, repeated shapes, comments, docstrings, placeholders, textbook names), per-author shift vs the author's own
+earlier code (B), duplication and over-defensive guards (G), each as recent minus older. No single signal separates
+AI-heavy from modern human repos (AUC 0.35–0.62 on training repos). Out of fold the best code set ties the model
+without code (AUC 0.867 vs 0.865, modern human flagged 9% both). Test repos, scored once: AI-heavy caught 76% → 78%
+(one repo of 45), modern human 7% → 7%, mixed 20% → 20%, AUC 0.867 both. One repo is noise, and code would make Deep
+and Max give a different number than Standard, so they stay off. Churn and test symmetry: not measurable from the
+corpus (it keeps added lines of non-test files only).
 ${END}`;
   let doc = readFileSync(DOC, 'utf8');
   const a = doc.indexOf(START);
