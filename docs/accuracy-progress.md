@@ -259,3 +259,9 @@ Folded into the steps (new SIGNALS kept only if held-out improves; D, E, F alway
       and guardChange (broad catch/except + null checks + fallback defaults per 100 lines), recent minus
       older. Churn and test symmetry: not measurable from the corpus (added lines of non-test files only;
       collecting deletions/test files is another ~5 h of API calls). Evaluate when the corpus is complete.
+
+## Paused 2026-12-10 12:25 (owner asked)
+- Code corpus (scripts/estimate/code-corpus.ts) was at 391/420 repos and still running on its own; it is resumable
+  (re-run the same command and it skips repos already in .cache/estimate/code-corpus/).
+- Next on resume: finish the corpus if needed, then step 5.2 (code-eval.ts out-of-fold, then TEST=1 once; keep code
+  signals incl. B/G only if held-out improves), then the one final check round, then push. Don't deploy.
