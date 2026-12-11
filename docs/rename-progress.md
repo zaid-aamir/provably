@@ -8,4 +8,4 @@ Checkpoint for docs/plan/rename-merovi-prompt.md (in the parent folder). Resume 
 - [x] Step 4 — redirect-old/_redirects (301 to merovi.pages.dev/:splat) and README; not deployed.
 - [x] Step 5 — OWNER-SETUP: new "Moving to Merovi (one time)" section (10 steps), intro link points to it, "Learning from real scans" uses merovi-records; .gitattributes keeps _redirects and .xml as LF.
 - [x] Step 6 — Sweep clean: remaining "provably" only in historical docs, redirect-old/, OWNER-SETUP "Moving to Merovi" steps 8 (deploy redirect to the old project) and 9 (delete commands), and this file.
-- [ ] Step 7 — Final check
+- [x] Step 7 — typecheck, lint, 815 tests and build pass (fixed a DOM type in scripts/og-image.ts). Local check: titles, wordmark, badge label "merovi", robots.txt, sitemap.xml, og.png load; report page has noindex, home does not; wrangler.jsonc has no provably and the new D1/KV ids.

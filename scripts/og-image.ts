@@ -80,7 +80,8 @@ async function main(): Promise<void> {
   try {
     const page = await browser.newPage({ viewport: { width: WIDTH, height: HEIGHT }, deviceScaleFactor: 1 });
     await page.setContent(html(), { waitUntil: 'load' });
-    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    // A string, not a function: scripts are type-checked without the DOM library.
+    await page.evaluate('document.fonts.ready.then(() => true)');
     await page.screenshot({ path: OUT, type: 'png' });
     console.log(`Wrote ${OUT}`);
   } finally {
