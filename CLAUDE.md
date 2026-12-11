@@ -175,6 +175,7 @@ docs/            idea, plan, owner setup guide, design.md (the look: read before
 - `npm run screenshots` — photographs every page and state in headless Edge/Chrome at 1280px and 390px into
   `.screenshots/` and reports console errors, outside requests, sideways scroll and accessibility problems
   (`-- --tiles`, `-- --reduced`, `-- --frames`, `-- --real <folder>`, `-- --out docs/screenshots`)
+- `npx tsx scripts/og-image.ts` — redraws `src/web/public/og.png`, the 1200×630 link-preview picture (after logo changes)
 - `npm test` — Vitest (must pass before every commit)
 - `npm run typecheck`, `npm run lint`
 - `npm run build`
@@ -184,6 +185,9 @@ docs/            idea, plan, owner setup guide, design.md (the look: read before
 - Small, focused commits with clear messages; run tests + typecheck first.
 - Unit tests never hit the network: use fixtures in `test/fixtures/`. Live GitHub calls only in `scripts/`.
 - Never commit secrets. `.dev.vars`, `.env*`, `node_modules/`, `dist/`, `.wrangler/` are gitignored.
+- Search: home, about and privacy are indexable (title, description, canonical, Open Graph, JSON-LD in
+  `src/web/index.html`; `robots.txt`, `sitemap.xml` in `src/web/public/`). Report and not-found pages get
+  `<meta name="robots" content="noindex">` (`updateSearchTags` in `src/web/app.tsx`).
 - Don't add ads, analytics, accounts/login, or private-repo support yet (see "Not Doing" in `docs/idea.md`).
 - Anything only the owner can do (accounts, token, `wrangler login`, domain, AdSense) goes in
   `docs/OWNER-SETUP.md` as numbered, plain-language steps — don't block on it.

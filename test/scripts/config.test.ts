@@ -61,6 +61,30 @@ describe('build and deploy config', () => {
     expect(existsSync('src/web/public/404.html')).toBe(false);
   });
 
+  it('is set up to be found: title, description, canonical, link preview, robots.txt and sitemap', () => {
+    const html = readFileSync('src/web/index.html', 'utf8');
+    expect(html).toContain('<title>Merovi — AI likelihood for any GitHub repo</title>');
+    const description = /<meta name="description" content="([^"]+)"/.exec(html)?.[1] ?? '';
+    expect(description.length).toBeGreaterThan(50);
+    expect(description.length).toBeLessThanOrEqual(160);
+    expect(html).toContain('<link rel="canonical" href="https://merovi.pages.dev/" />');
+    expect(html).toContain('<meta property="og:image" content="https://merovi.pages.dev/og.png" />');
+    expect(html).toContain('<meta name="twitter:card" content="summary_large_image" />');
+    expect(html).toContain('"@type": "WebApplication"');
+    // The page itself is indexable: only report pages add noindex (src/web/app.tsx).
+    expect(html).not.toContain('noindex');
+
+    expect(readFileSync('src/web/public/robots.txt', 'utf8')).toContain('Sitemap: https://merovi.pages.dev/sitemap.xml');
+    const sitemap = readFileSync('src/web/public/sitemap.xml', 'utf8');
+    const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+    expect(locs).toEqual(['https://merovi.pages.dev/', 'https://merovi.pages.dev/about', 'https://merovi.pages.dev/privacy']);
+
+    // og.png is a 1200×630 PNG (width and height sit in the IHDR chunk).
+    const png = readFileSync('src/web/public/og.png');
+    expect(png.subarray(1, 4).toString('latin1')).toBe('PNG');
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+  });
+
   it('deploys with wrangler pages to the main (production) branch', () => {
     const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { name: string; scripts: Record<string, string> };
     expect(pkg.name).toBe('merovi');

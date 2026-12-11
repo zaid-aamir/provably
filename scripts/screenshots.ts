@@ -208,7 +208,7 @@ export interface SceneResult {
 
 /* ---------- browser ---------- */
 
-async function launch(): Promise<Browser> {
+export async function launch(): Promise<Browser> {
   const custom = process.env.MEROVI_BROWSER;
   const attempts: Array<() => Promise<Browser>> = [];
   if (custom) attempts.push(() => chromium.launch({ executablePath: custom, headless: true }));

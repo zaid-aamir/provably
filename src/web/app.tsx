@@ -10,23 +10,47 @@ import { NotFoundPage } from './pages/not-found';
 import { PrivacyPage } from './pages/privacy';
 import { ReportPage } from './pages/report';
 import { matchRoute, useLinkInterception, usePathname, type Route } from './router';
-import { SOURCE_REPO_URL } from './site';
+import { SITE_URL, SOURCE_REPO_URL } from './site';
 import { Logo } from './ui/logo';
 import { RepoSearch } from './ui/repo-search';
 
 function titleFor(route: Route): string {
   switch (route.page) {
     case 'home':
-      return 'Merovi';
+      return 'Merovi — AI likelihood for any GitHub repo';
     case 'about':
-      return 'About · Merovi';
+      return 'About — Merovi';
     case 'privacy':
-      return 'Privacy · Merovi';
+      return 'Privacy — Merovi';
     case 'report':
-      return `${formatRepo(route.repo)} · Merovi`;
+      return `${formatRepo(route.repo)}: AI likelihood — Merovi`;
     case 'not-found':
-      return 'Not found · Merovi';
+      return 'Not found — Merovi';
   }
+}
+
+/** The pages search engines may list, with their one address each (src/web/public/sitemap.xml). */
+const INDEXABLE: Partial<Record<Route['page'], string>> = { home: '/', about: '/about', privacy: '/privacy' };
+
+/**
+ * Search engines: home, about and privacy point at their own address. Report pages are about other
+ * people's repos, so they (and not-found pages) carry <meta name="robots" content="noindex">.
+ */
+function updateSearchTags(route: Route, pathname: string): void {
+  const path = INDEXABLE[route.page];
+  let robots = document.head.querySelector<HTMLMetaElement>('meta[name="robots"]');
+  if (path !== undefined) {
+    robots?.remove();
+  } else {
+    if (!robots) {
+      robots = document.createElement('meta');
+      robots.name = 'robots';
+      document.head.append(robots);
+    }
+    robots.content = 'noindex';
+  }
+  const canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  if (canonical) canonical.href = `${SITE_URL}${path ?? pathname}`;
 }
 
 /** One key per page: when it changes, the page is drawn afresh and plays its entrance. */
@@ -44,6 +68,7 @@ export function App() {
 
   useEffect(() => {
     document.title = titleFor(route);
+    updateSearchTags(route, pathname);
   });
 
   return (

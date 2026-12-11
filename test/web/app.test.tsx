@@ -33,7 +33,7 @@ describe('App shell', () => {
   it('renders the home page with no accessibility violations', async () => {
     const { container } = render(<App />);
     expect(screen.getByRole('heading', { level: 1, name: HOME_HEADING })).toBeInTheDocument();
-    expect(document.title).toBe('Merovi');
+    expect(document.title).toBe('Merovi — AI likelihood for any GitHub repo');
     await expectNoAxeViolations(container);
   });
 
@@ -107,7 +107,7 @@ describe('App shell', () => {
     expect(within(topNav()).getByRole('link', { name: 'About' })).toHaveAttribute('aria-current', 'page');
     expect(within(footer()).getByRole('link', { name: 'About' })).toHaveAttribute('aria-current', 'page');
     expect(within(footer()).getByRole('link', { name: 'Privacy' })).not.toHaveAttribute('aria-current');
-    await waitFor(() => expect(document.title).toBe('About · Merovi'));
+    await waitFor(() => expect(document.title).toBe('About — Merovi'));
     about.unmount();
 
     history.replaceState(null, '', '/privacy');
@@ -136,9 +136,23 @@ describe('App: moving between pages', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Check repo' }));
     expect(location.pathname).toBe('/facebook/react');
     expect(await screen.findByRole('heading', { level: 1, name: 'facebook/react' })).toBeInTheDocument();
-    await waitFor(() => expect(document.title).toBe('facebook/react · Merovi'));
+    await waitFor(() => expect(document.title).toBe('facebook/react: AI likelihood — Merovi'));
     // The top bar now offers another search.
     expect(screen.getByLabelText('Check another repo')).toBeInTheDocument();
+  });
+
+  it('keeps report pages out of search engines, and only them', async () => {
+    history.replaceState(null, '', '/');
+    const robots = () => document.head.querySelector('meta[name="robots"]');
+    render(<App />);
+    await waitFor(() => expect(document.title).toBe('Merovi — AI likelihood for any GitHub repo'));
+    expect(robots()).toBeNull();
+    fireEvent.input(screen.getByLabelText('GitHub repo'), { target: { value: 'facebook/react' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Check repo' }));
+    await waitFor(() => expect(robots()).toHaveAttribute('content', 'noindex'));
+    fireEvent.click(within(topNav()).getByRole('link', { name: 'About' }));
+    await waitFor(() => expect(document.title).toBe('About — Merovi'));
+    expect(robots()).toBeNull();
   });
 
   it('shows an error for bad input and stays on the home page', async () => {
@@ -175,7 +189,7 @@ describe('App: moving between pages', () => {
     // (The router handles the click itself, so jsdom is never asked to load "/about".)
     expect(fireEvent.click(about)).toBe(false);
     expect(location.pathname).toBe('/about');
-    await waitFor(() => expect(document.title).toBe('About · Merovi'));
+    await waitFor(() => expect(document.title).toBe('About — Merovi'));
     expect(screen.queryByRole('heading', { level: 1, name: HOME_HEADING })).toBeNull();
     expect(within(main()).getByRole('heading', { level: 1 })).toBeInTheDocument();
     // The shell stayed; only the page inside it changed. Focus starts at the new page.
@@ -213,6 +227,6 @@ describe('App: moving between pages', () => {
     history.replaceState(null, '', '/no-such-page');
     render(<App />);
     expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
-    await waitFor(() => expect(document.title).toBe('Not found · Merovi'));
+    await waitFor(() => expect(document.title).toBe('Not found — Merovi'));
   });
 });

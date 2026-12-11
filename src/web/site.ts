@@ -3,6 +3,9 @@
  * research is, and the repos offered as examples.
  */
 
+/** The live site's address (no trailing slash): canonical links, link previews, the sitemap. */
+export const SITE_URL = 'https://merovi.pages.dev';
+
 /** Merovi's own source code. */
 export const SOURCE_REPO_URL = 'https://github.com/zaid-aamir/merovi';
 
