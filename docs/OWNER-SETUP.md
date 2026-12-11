@@ -12,7 +12,7 @@ C:\Users\zaida\Desktop\College\Byline\byline
 
 (The folder keeps its old name. That is fine: renaming it is optional and changes nothing online.)
 
-> **Already live on the old Worker address?** Go straight to [Moving to Pages](#moving-to-pages) below.
+> **Already live under the old name?** Go straight to [Moving to Merovi](#moving-to-merovi-one-time) below.
 > Steps 0 to 9 are for setting the site up from zero.
 
 ## What costs money: nothing on this path
@@ -217,6 +217,93 @@ Do not try to turn Smart App Control off for this. Use these instead:
 Both open at http://127.0.0.1:8787. Press `Ctrl+C` to stop.
 
 `npm run deploy` does not need `workerd.exe`, so deploying works fine.
+
+---
+
+## Moving to Merovi (one time)
+
+The site used to have a different name and address. These steps move it to its new name, Merovi, at
+https://merovi.pages.dev, and keep the old address working by sending visitors on to the new one.
+Do them in this order, in a terminal opened in the project folder. You only do them once.
+
+1. **Rename the GitHub repo.** Open the repo on GitHub, click **Settings**, and under **General**, in
+   **Repository name**, type `merovi` and click **Rename**. GitHub forwards the old address, so nothing breaks.
+   Then point your local copy at the new address:
+
+   ```
+   git remote set-url origin https://github.com/zaid-aamir/merovi.git
+   ```
+
+2. **Storage and database (already done).** You already made the new cache `merovi-reports` and the new
+   database `merovi-records`. Their ids are already in `wrangler.jsonc`. Nothing to do here.
+3. **Create the database tables**, if you have not done it yet. Run this and answer `y`:
+
+   ```
+   npx wrangler d1 migrations apply merovi-records --remote
+   ```
+
+4. **Create the new Pages project:**
+
+   ```
+   npx wrangler pages project create merovi --production-branch main
+   ```
+
+5. **Give the new project the GitHub token.** Run this, then paste the same token you use now when it
+   asks. It does not show on screen while you paste; that is normal. Never paste the token into a chat.
+
+   ```
+   npx wrangler pages secret put GITHUB_TOKEN --project-name merovi
+   ```
+
+6. **Deploy the site:**
+
+   ```
+   npm run deploy
+   ```
+
+7. **Check it.** Open https://merovi.pages.dev. The page title and logo should say Merovi. Scan a repo
+   you have not scanned before and wait for the report. Then check that the scan was recorded, with the
+   command from step 3 of [Learning from real scans](#learning-from-real-scans-optional-free):
+
+   ```
+   npx wrangler d1 execute merovi-records --remote --command "SELECT repo, scanned_at, depth FROM scan_records ORDER BY rowid DESC LIMIT 5"
+   ```
+
+   Your repo should be listed.
+8. **Send the old address to the new one.** This uploads the small `redirect-old` folder to the old
+   Pages project, so old links and README badges land on Merovi:
+
+   ```
+   npx wrangler pages deploy redirect-old --project-name provably --branch main
+   ```
+
+9. **Delete the old, empty storage.** Only after step 7 works. Deleting is permanent, but these hold
+   nothing. Run each one and confirm when asked:
+
+   ```
+   npx wrangler d1 delete provably-records
+   ```
+
+   ```
+   npx wrangler kv namespace delete --namespace-id cb9b8b0276f746bc88130c9dece46d2a
+   ```
+
+10. **Tell Google about the site.**
+    1. Open Google Search Console (https://search.google.com/search-console), sign in, and click
+       **Add property**.
+    2. Choose **URL prefix** and type `https://merovi.pages.dev/`. Click **Continue**.
+    3. Under **Other verification methods**, open **HTML tag** and copy the code inside `content="…"`.
+    4. Open `src/web/index.html`. Find the line
+       `<!-- <meta name="google-site-verification" content="PASTE-CODE-HERE"> -->`.
+       Replace `PASTE-CODE-HERE` with your code, and remove the `<!-- ` at the start and ` -->` at the end.
+       Save.
+    5. Run `npm run deploy`, wait a minute, then click **Verify** in Search Console.
+    6. In Search Console, open **Sitemaps** (left side), type `sitemap.xml` and click **Submit**.
+    7. Optional: open Bing Webmaster Tools (https://www.bing.com/webmasters) and choose
+       **Import from Google Search Console**, so Bing lists the site too.
+
+    It can take a few days to a few weeks before searching "Merovi" shows the site. Report pages
+    (`/owner/repo`) are kept out of Google on purpose; the home, About and Privacy pages are listed.
 
 ---
 
