@@ -1,5 +1,5 @@
 /**
- * A fake GitHub GraphQL endpoint for Worker tests: answers Provably's four queries from an
+ * A fake GitHub GraphQL endpoint for Worker tests: answers Merovi's four queries from an
  * in-memory repo, with hand-built responses shaped exactly like GitHub's (compact JSON, fields
  * in query order). No network.
  */
@@ -89,7 +89,7 @@ export function fakeGitHub(repo: FakeRepo, opts: FakeOptions = {}) {
     const v = call.variables;
     const known = names.has(`${String(v.owner)}/${String(v.name)}`.toLowerCase());
     switch (call.op) {
-      case 'ProvablyMeta': {
+      case 'MeroviMeta': {
         if (!known) {
           return json(
             { data: { repository: null }, errors: [{ type: 'NOT_FOUND', path: ['repository'], message: 'Could not resolve' }] },
@@ -126,7 +126,7 @@ export function fakeGitHub(repo: FakeRepo, opts: FakeOptions = {}) {
           opts.pretty,
         );
       }
-      case 'ProvablyCommits': {
+      case 'MeroviCommits': {
         const after = v.after as string | null;
         const start = after === null ? 0 : Number(after.split(' ')[1]) + 1;
         const first = Number(v.first);
@@ -154,7 +154,7 @@ export function fakeGitHub(repo: FakeRepo, opts: FakeOptions = {}) {
           opts.pretty,
         );
       }
-      case 'ProvablyPrs': {
+      case 'MeroviPrs': {
         const after = v.after as string | null;
         const start = after === null ? 0 : Number(after.slice(3)) + 1;
         const slice = repo.prs.slice(start, start + Number(v.first));
@@ -184,7 +184,7 @@ export function fakeGitHub(repo: FakeRepo, opts: FakeOptions = {}) {
           opts.pretty,
         );
       }
-      case 'ProvablyPrCommits': {
+      case 'MeroviPrCommits': {
         const ids = v.ids as string[];
         const perPr = Number(v.perPr);
         return json(

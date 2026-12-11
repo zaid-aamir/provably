@@ -26,7 +26,7 @@ const ANSWERS: ReadonlyArray<{ id: FeedbackAnswer; label: string }> = [
   { id: 'less-ai', label: 'No, less AI' },
 ];
 
-const storageKey = (repo: string, head: string) => `provably:feedback:${repo.toLowerCase()}@${head}`;
+const storageKey = (repo: string, head: string) => `merovi:feedback:${repo.toLowerCase()}@${head}`;
 
 function answered(key: string): boolean {
   try {
@@ -64,7 +64,7 @@ export function Feedback({ report, fetchImpl = (input, init) => fetch(input, ini
     <div class="feedback" role="group" aria-labelledby="feedback-title">
       {done ? (
         <p class="feedback__thanks" role="status">
-          Thanks. Answers like yours help make Provably more accurate.
+          Thanks. Answers like yours help make Merovi more accurate.
         </p>
       ) : (
         <>

@@ -8,7 +8,7 @@ import type { ApiError } from '../../src/engine/types';
 /** A hand-built Pages EventContext with just what the Functions use. */
 function context(path: string, init?: RequestInit, env = {} as Env) {
   const waited: Array<Promise<unknown>> = [];
-  const request = new Request(`https://provably.pages.dev${path}`, init) as unknown as Request<
+  const request = new Request(`https://merovi.pages.dev${path}`, init) as unknown as Request<
     unknown,
     IncomingRequestCfProperties<unknown>
   >;
@@ -40,10 +40,10 @@ describe('Pages Functions', () => {
     expect((await post.json<ApiError>()).error.code).toBe('method_not_allowed');
   });
 
-  it('/badge/* answers with shields.io endpoint JSON labelled provably', async () => {
+  it('/badge/* answers with shields.io endpoint JSON labelled merovi', async () => {
     const res = await badgeFunction(context('/badge/a/b').ctx);
     expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ schemaVersion: 1, label: 'provably' });
+    expect(await res.json()).toMatchObject({ schemaVersion: 1, label: 'merovi' });
   });
 
   it('never leaks error details when something throws', async () => {

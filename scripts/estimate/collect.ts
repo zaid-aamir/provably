@@ -67,7 +67,7 @@ function token(): string {
 function headers(t: string): Record<string, string> {
   return {
     authorization: `Bearer ${t}`,
-    'user-agent': 'provably-estimate-tuning',
+    'user-agent': 'merovi-estimate-tuning',
     accept: 'application/vnd.github+json',
     'x-github-api-version': '2022-11-28',
   };

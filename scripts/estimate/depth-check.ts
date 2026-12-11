@@ -48,7 +48,7 @@ interface Row {
 /** GraphQL points left and the reset time, from GitHub's /rate_limit (free: it costs no points). */
 async function graphqlLeft(token: string): Promise<{ remaining: number; reset: number } | null> {
   try {
-    const res = await fetch('https://api.github.com/rate_limit', { headers: { authorization: `bearer ${token}`, 'user-agent': 'provably-estimate' } });
+    const res = await fetch('https://api.github.com/rate_limit', { headers: { authorization: `bearer ${token}`, 'user-agent': 'merovi-estimate' } });
     const j = (await res.json()) as { resources?: { graphql?: { remaining: number; reset: number } } };
     return j.resources?.graphql ?? null;
   } catch {

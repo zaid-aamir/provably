@@ -58,7 +58,7 @@ async function getJson(path: string, params: Record<string, string>): Promise<Re
   const url = `${API}/${path}?${new URLSearchParams({ dataset: DATASET, split: 'train', ...params }).toString()}`;
   for (let attempt = 0; attempt < 6; attempt++) {
     try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(120_000), headers: { 'user-agent': 'provably-estimate-tuning' } });
+      const res = await fetch(url, { signal: AbortSignal.timeout(120_000), headers: { 'user-agent': 'merovi-estimate-tuning' } });
       const json = (await res.json()) as Record<string, unknown>;
       if (res.ok && !json.error) return json;
       console.log(`  retry ${String(attempt + 1)}: ${JSON.stringify(json.error ?? res.status).slice(0, 120)}`);

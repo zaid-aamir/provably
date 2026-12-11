@@ -74,7 +74,7 @@ export async function fetchDiffs(deps: DiffDeps, owner: string, name: string, sh
         headers: {
           authorization: `bearer ${deps.token}`,
           accept: 'application/vnd.github.diff',
-          'user-agent': 'provably-scanner',
+          'user-agent': 'merovi-scanner',
           'x-github-api-version': '2022-11-28',
         },
         signal: AbortSignal.timeout(deps.timeoutMs ?? 15_000),

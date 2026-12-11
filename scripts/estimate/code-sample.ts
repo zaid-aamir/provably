@@ -24,7 +24,7 @@ const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 async function waitForReset(token: string): Promise<void> {
   for (;;) {
-    const res = await fetch('https://api.github.com/rate_limit', { headers: { authorization: `bearer ${token}`, 'user-agent': 'provably-estimate' } });
+    const res = await fetch('https://api.github.com/rate_limit', { headers: { authorization: `bearer ${token}`, 'user-agent': 'merovi-estimate' } });
     const j = (await res.json()) as { resources?: { core?: { remaining: number; reset: number } } };
     const core = j.resources?.core;
     if (!core || core.remaining >= 1000) return;

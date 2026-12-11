@@ -1,4 +1,4 @@
-# Owner setup: from zero to a live Provably site
+# Owner setup: from zero to a live Merovi site
 
 This guide is for you, the site owner. It walks you through every step that only you can do:
 making accounts, making a GitHub token, and putting the site online.
@@ -60,7 +60,7 @@ C:\Users\zaida\Desktop\College\Byline\byline
 
 ## Step 2. Create a read-only GitHub token
 
-This token lets Provably read public repos on GitHub. It cannot change anything.
+This token lets Merovi read public repos on GitHub. It cannot change anything.
 
 1. Sign in at https://github.com
 2. Click your **profile picture** (top right), then **Settings**.
@@ -68,8 +68,8 @@ This token lets Provably read public repos on GitHub. It cannot change anything.
 4. Click **Personal access tokens**, then **Fine-grained tokens**.
 5. Click **Generate new token**. GitHub may ask for your password or a 2FA code.
 6. Fill in the form:
-   - **Token name**: `provably-read-only`
-   - **Description**: `Provably: read public repos`
+   - **Token name**: `merovi-read-only`
+   - **Description**: `Merovi: read public repos`
    - **Resource owner**: your own account.
    - **Expiration**: pick **30 days** or **60 days**. Short is safer. (Step "Renewing the token" below shows how to swap in a new one.)
    - **Repository access**: choose **Public repositories**. This gives read-only access to public repos.
@@ -130,7 +130,7 @@ Wrangler is Cloudflare's command-line tool. It is already installed in the proje
 
 ## Step 5. Create the cache (KV namespace)
 
-Provably stores finished scans in a small Cloudflare database called KV, so the same repo is not scanned twice.
+Merovi stores finished scans in a small Cloudflare database called KV, so the same repo is not scanned twice.
 
 1. Run:
 
@@ -158,8 +158,8 @@ Provably stores finished scans in a small Cloudflare database called KV, so the 
 
 ## Step 6. Put the site online (first deploy)
 
-The site runs on **Cloudflare Pages** in a project called `provably`. Its free address is
-https://provably.pages.dev
+The site runs on **Cloudflare Pages** in a project called `merovi`. Its free address is
+https://merovi.pages.dev
 
 1. Run:
 
@@ -168,11 +168,11 @@ https://provably.pages.dev
    ```
 
    This checks the code (typecheck and tests), builds the site, and uploads it. It takes a minute or two.
-2. The first time, Wrangler says the project `provably` does not exist yet. Choose **Create a new project**
+2. The first time, Wrangler says the project `merovi` does not exist yet. Choose **Create a new project**
    (press Enter).
 3. If it asks for the **production branch**, type `main` and press Enter.
-4. At the end it prints an address with a random code in front, like `https://a1b2c3d4.provably.pages.dev`.
-   That is this exact upload. The main address is https://provably.pages.dev (it can take a minute or two
+4. At the end it prints an address with a random code in front, like `https://a1b2c3d4.merovi.pages.dev`.
+   That is this exact upload. The main address is https://merovi.pages.dev (it can take a minute or two
    to start working the very first time).
 
 Scans will not work yet: the site has no GitHub token. That is the next step.
@@ -182,7 +182,7 @@ Scans will not work yet: the site has no GitHub token. That is the next step.
 1. Run:
 
    ```
-   npx wrangler pages secret put GITHUB_TOKEN --project-name provably
+   npx wrangler pages secret put GITHUB_TOKEN --project-name merovi
    ```
 
 2. When it says **Enter a secret value**, paste the token and press Enter.
@@ -194,7 +194,7 @@ Now you can close the GitHub token page. The token lives in `.dev.vars` and in C
 ## Step 8. Deploy again and try it
 
 1. Run `npm run deploy` again (a new upload picks up the token).
-2. Open https://provably.pages.dev, paste `facebook/react` into the box and press Enter.
+2. Open https://merovi.pages.dev, paste `facebook/react` into the box and press Enter.
    After a few seconds you should see a real report.
 
 To update the live site later, run `npm run deploy` again.
@@ -203,7 +203,7 @@ To update the live site later, run `npm run deploy` again.
 that the old Worker setup used, so it is no longer in `wrangler.jsonc`. You do not need to do anything:
 the site uses its built-in fallback with the same numbers (10 scans a minute per visitor, 3 of them fresh).
 It is a bit less exact, because each Cloudflare server counts on its own. The worst case: one busy visitor
-uses up the GitHub token's hourly allowance faster, and Provably then shows a "try again in a few minutes"
+uses up the GitHub token's hourly allowance faster, and Merovi then shows a "try again in a few minutes"
 message.
 
 ## Step 9. Reminder: `wrangler pages dev` does not run on this PC
@@ -220,68 +220,26 @@ Both open at http://127.0.0.1:8787. Press `Ctrl+C` to stop.
 
 ---
 
-## Moving to Pages
+## The old Worker (if it is still there)
 
-Until now the site ran as a Cloudflare **Worker** called `byline`. It now runs on **Cloudflare Pages**
-under the new name, at https://provably.pages.dev. The cache (KV) is the same one, so nothing is lost.
-Do these steps in order. You only do them once.
+Before Pages, the site ran as a Cloudflare **Worker** called `byline`. If it still shows up, delete it:
 
-1. **Deploy.** In the project folder, run:
+1. Go to https://dash.cloudflare.com and open **Workers & Pages** (left sidebar, under Compute).
+2. Click the Worker called **byline** (not a Pages project).
+3. Open **Settings**, scroll to the bottom and click **Delete**. Type the name to confirm.
 
-   ```
-   npm run deploy
-   ```
-
-   The first deploy creates the `provably` Pages project. If Wrangler asks, choose **Create a new project**
-   and type `main` as the production branch (see step 6 above).
-   **If it says the name `provably` is taken, or the address it prints does not end in
-   `provably.pages.dev`, stop and tell Claude** (copy the message; it contains no secrets).
-2. **Give the token to the new project.** Run this, then paste the token yourself when asked:
-
-   ```
-   npx wrangler pages secret put GITHUB_TOKEN --project-name provably
-   ```
-
-   Never paste the token into a chat. If you no longer have it, make a new one (step 2) and put it in
-   `.dev.vars` too (step 3).
-3. **Deploy again and test.** Run `npm run deploy` once more. Then open https://provably.pages.dev,
-   paste `facebook/react` into the box and press Enter. You should see a real report.
-   Also open https://provably.pages.dev/badge/facebook/react: it should show a short line of text starting
-   with `{"schemaVersion":1,"label":"provably"`.
-4. **Only after the new site works: delete the old Worker.**
-   1. Go to https://dash.cloudflare.com and open **Workers & Pages** (left sidebar, under Compute).
-   2. Click the Worker called **byline** (not `provably`).
-   3. Open **Settings**, scroll to the bottom and click **Delete**. Type the name to confirm.
-
-   This removes the old addresses (`byline.byline-check.workers.dev` and `byline.zaid-aamir1122.workers.dev`).
-   Do **not** delete the KV namespace: the new site uses the same one.
-
-### Optional: rename the GitHub repo to "provably"
-
-Only if you want the repo name to match. GitHub redirects the old address, so nothing breaks.
-
-1. Open https://github.com/zaid-aamir/byline
-2. Click **Settings** (top bar of the repo).
-3. Under **General**, in **Repository name**, type `provably` and click **Rename**.
-4. Point your local copy at the new address. In the project folder, run:
-
-   ```
-   git remote set-url origin https://github.com/zaid-aamir/provably.git
-   ```
-
-5. Tell Claude, so the site's "GitHub" links and "view the code" links can be updated to the new address.
-   (Until then they keep working through GitHub's redirect.)
+This removes the old addresses (`byline.byline-check.workers.dev` and `byline.zaid-aamir1122.workers.dev`).
 
 ---
 
 ## Renewing the token
 
-When the token expires, scans show "This Provably server isn't set up yet". To fix it:
+When the token expires, scans show "This Merovi server isn't set up yet". To fix it:
 
 1. Make a new token (step 2). You can also click **Regenerate token** on the old one at
    GitHub > Settings > Developer settings > Personal access tokens > Fine-grained tokens.
 2. Put the new token in `.dev.vars` (step 3, points 2 to 4).
-3. Run `npx wrangler pages secret put GITHUB_TOKEN --project-name provably` and paste the new token (step 7).
+3. Run `npx wrangler pages secret put GITHUB_TOKEN --project-name merovi` and paste the new token (step 7).
 4. Run `npm run deploy` again: Pages only uses a new secret after a new deploy.
 
 If you ever think the token leaked, delete it on that same GitHub page right away, then make a new one.
@@ -309,7 +267,7 @@ To download everything for training: `npx tsx scripts/records-export.ts` (writes
 
 ## Troubleshooting
 
-**"This Provably server isn't set up yet: it has no working GitHub token."**
+**"This Merovi server isn't set up yet: it has no working GitHub token."**
 - Locally: `.dev.vars` is missing, the line is not exactly `GITHUB_TOKEN=...`, or the token is wrong or expired.
   Check the file, then stop and restart `npm run dev:node`.
 - Online: the secret was not set, or the token expired. Redo step 7, then run `npm run deploy` again.
@@ -321,15 +279,15 @@ To download everything for training: `npx tsx scripts/records-export.ts` (writes
 - Another server is still running. Close the other terminal window, or press `Ctrl+C` in it.
   Then start again.
 
-**"Provably has used up its GitHub allowance for now."**
+**"Merovi has used up its GitHub allowance for now."**
 - The token can make about 5,000 GitHub "points" an hour, and a fresh scan uses about 30 to 40.
   Wait the number of minutes shown. Cached repos still load.
 
 **"You're scanning a lot of repos quickly."**
-- This is Provably's own per-visitor limit. Wait about a minute.
+- This is Merovi's own per-visitor limit. Wait about a minute.
 
 **"We couldn't find a public repo called ..."**
-- The repo does not exist, is private, or is misspelled. Provably only reads public repos.
+- The repo does not exist, is private, or is misspelled. Merovi only reads public repos.
 
 **`npm run deploy` stops before uploading**
 - The deploy runs the typecheck and the tests first. If either fails, nothing is uploaded.
@@ -345,7 +303,7 @@ To download everything for training: `npx tsx scripts/records-export.ts` (writes
 **`npx wrangler login` opens no browser**
 - Copy the long link it prints in the terminal and paste it into your browser by hand.
 
-**Deploy says the project name `provably` is taken, or prints an address that does not end in `provably.pages.dev`**
+**Deploy says the project name `merovi` is taken, or prints an address that does not end in `merovi.pages.dev`**
 - Stop and tell Claude (copy the message; it contains no secrets). The name in `wrangler.jsonc` and the
   site address in the docs need to change together.
 

@@ -1,5 +1,5 @@
 /**
- * Provably's shared contracts. Every lane (Worker, engine, web, scripts) imports these.
+ * Merovi's shared contracts. Every lane (Worker, engine, web, scripts) imports these.
  *
  *   GitHub GraphQL --(Worker: fetch + splice bytes, no parsing)--> ScanData --(engine in browser)--> Report
  *
@@ -246,7 +246,7 @@ export interface ScanDepthInfo {
 
 /** GET /api/code: sampled commit diffs as plain text, each block led by "${CODE_DIFF_MARK} <sha>
 ". */
-export const CODE_DIFF_MARK = '@@@provably-diff';
+export const CODE_DIFF_MARK = '@@@merovi-diff';
 export const CODE_CAPS = {
   /** Commits sampled for the code check (the research suggests 10-20). */
   samples: 12,
@@ -527,14 +527,14 @@ export type ApiErrorCode =
    * 404: GitHub says the repo does not exist. GitHub returns the SAME answer for private repos
    * we cannot see, so the message must say "not found or private", never just "not found".
    * The Worker must also answer this for a repo GitHub reports as private (if the server
-   * token can see it): Provably only reports on public repos.
+   * token can see it): Merovi only reports on public repos.
    */
   | 'not_found_or_private'
   /** 422: the repo exists but has no commits. */
   | 'empty_repo'
   /** 503: our GitHub token's rate limit is used up; retryAfterSeconds = until GitHub's reset. */
   | 'github_rate_limited'
-  /** 429: this visitor is scanning too often (Provably's own abuse limit). */
+  /** 429: this visitor is scanning too often (Merovi's own abuse limit). */
   | 'rate_limited'
   /** 502: GitHub answered with an error we could not use. */
   | 'upstream_error'
@@ -583,7 +583,7 @@ export interface ApiError {
 
 /**
  * shields.io "endpoint" badge JSON (https://shields.io/badges/endpoint-badge), served by
- * GET /badge/:owner/:repo, e.g. {schemaVersion: 1, label: "provably", message: "AI likelihood 72%"}.
+ * GET /badge/:owner/:repo, e.g. {schemaVersion: 1, label: "merovi", message: "AI likelihood 72%"}.
  *
  * DECISION (badge, revised in round 2): the badge shows the AI likelihood ("AI likelihood 72%").
  *  - The likelihood is computed by the Worker from a scan it fetched and cached itself, never from
@@ -593,7 +593,7 @@ export interface ApiError {
  *    "badge:v3:<owner/repo lowercase>" for 24 h, so the engine runs at most once a day per repo.
  *  - No cached scan yet: the Worker starts a scan in the background and answers a short-lived
  *    "scanning…" badge. Errors give an `isError` badge.
- *  - The badge links to the live Provably report, which is the proof.
+ *  - The badge links to the live Merovi report, which is the proof.
  */
 export interface ShieldsEndpointBadge {
   schemaVersion: 1;

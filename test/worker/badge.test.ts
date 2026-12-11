@@ -23,14 +23,14 @@ describe('/badge/:owner/:repo', () => {
   it('no cached scan: starts a background scan, answers a short-lived "scanning" badge, then the likelihood', async () => {
     const { get, kv, analyze } = setup();
     const first = await badge(await get('/badge/example-org/widget'));
-    expect(first).toMatchObject({ schemaVersion: 1, label: 'provably' });
+    expect(first).toMatchObject({ schemaVersion: 1, label: 'merovi' });
     expect(first.message).toMatch(/scanning/);
     expect(first.cacheSeconds).toBe(300);
     expect(kv.keys()).toContain(scanCacheKey('example-org/widget')); // the scan was cached
     expect(kv.keys()).not.toContain(badgeCacheKey('example-org/widget')); // "scanning" is not stored
 
     const second = await badge(await get('/badge/example-org/widget'));
-    expect(second).toEqual({ schemaVersion: 1, label: 'provably', message: 'AI likelihood 80%', color: 'blueviolet', cacheSeconds: 3600 });
+    expect(second).toEqual({ schemaVersion: 1, label: 'merovi', message: 'AI likelihood 80%', color: 'blueviolet', cacheSeconds: 3600 });
     expect(analyze).toHaveBeenCalledTimes(1);
     const scanArg = analyze.mock.calls[0]?.[0];
     expect(scanArg?.repo.nameWithOwner).toBe('example-org/widget');
@@ -95,7 +95,7 @@ describe('/badge/:owner/:repo', () => {
   });
 
   it('shows the AI likelihood, coloured by 70% and 50%', () => {
-    expect(badgeFromReport(reportWith(1, 3, 72))).toMatchObject({ label: 'provably', message: 'AI likelihood 72%', color: 'blueviolet' });
+    expect(badgeFromReport(reportWith(1, 3, 72))).toMatchObject({ label: 'merovi', message: 'AI likelihood 72%', color: 'blueviolet' });
     expect(badgeFromReport(reportWith(0, 10, 55))).toMatchObject({ message: 'AI likelihood 55%', color: 'blue' });
     expect(badgeFromReport(reportWith(0, 10, 12))).toMatchObject({ message: 'AI likelihood 12%', color: 'lightgrey' });
     expect(badgeFromReport(reportWith(0, 0)).message).toBe('view report');

@@ -71,15 +71,15 @@ export const VALIDATION_URL = `${SOURCE_REPO_URL}/blob/main/docs/estimate-valida
 
 const pct = (x: number) => `${String(Math.round(x * 100))}%`;
 
-/** About: how Provably works, how the estimate is made and tuned, and what counts as proof. */
+/** About: how Merovi works, how the estimate is made and tuned, and what counts as proof. */
 export function AboutPage() {
   const tuned = MODEL.accuracy !== null && MODEL.testRepos > 0;
   return (
     <Article
-      title="About Provably"
+      title="About Merovi"
       lead={
         <>
-          Provably tells you how likely it is that a public GitHub repo was <strong>built with AI</strong>, and shows every
+          Merovi tells you how likely it is that a public GitHub repo was <strong>built with AI</strong>, and shows every
           piece of proof it found.
         </>
       }
@@ -108,7 +108,7 @@ export function AboutPage() {
             2
           </span>
           <div class="article__step-body">
-            <h3>Provably&apos;s server fetches public data from GitHub</h3>
+            <h3>Merovi&apos;s server fetches public data from GitHub</h3>
             <p>A small server function on Cloudflare Pages asks GitHub&apos;s API for:</p>
             <ul>
               <li>the repo&apos;s latest commits on the default branch;</li>
@@ -146,7 +146,7 @@ export function AboutPage() {
       </p>
       <p>It combines two kinds of signal.</p>
       <h3>Patterns in how the code arrived</h3>
-      <p>Provably measures how the repo&apos;s commits and pull requests look, across hundreds of them:</p>
+      <p>Merovi measures how the repo&apos;s commits and pull requests look, across hundreds of them:</p>
       <ul>
         <li>
           timing, for each author: commits minutes apart, long bursts of commits, commits at every hour of the day;
@@ -252,7 +252,7 @@ export function AboutPage() {
               <li>a pull request opened by an AI bot account.</li>
             </ul>
             <p>
-              Provably matches the tools&apos; bot and no-reply identities only, never a person&apos;s first name or a
+              Merovi matches the tools&apos; bot and no-reply identities only, never a person&apos;s first name or a
               whole company&apos;s email domain, so a developer called Claude is never mistaken for the tool.
             </p>
           </dd>
@@ -316,12 +316,12 @@ export function AboutPage() {
           <ul>
             <li>The hollow commit on the main branch has no credit.</li>
             <li>The dashed side branch is the pull request.</li>
-            <li>The pink dot on it is the credit Provably recovered.</li>
+            <li>The pink dot on it is the credit Merovi recovered.</li>
           </ul>
         </figcaption>
       </figure>
       <p>
-        Provably also reads each merged pull request&apos;s own commits and description to recover that evidence, and
+        Merovi also reads each merged pull request&apos;s own commits and description to recover that evidence, and
         labels it &quot;SquashTrace&quot; in the report. In our research, about a quarter of the pull requests with AI
         evidence showed it only this way.
       </p>
@@ -345,13 +345,13 @@ export function AboutPage() {
 
       <h2 id="questions">Questions to ask</h2>
       <p>
-        Provably describes commits and pull requests, never people. For reviewers, teachers and interviewers, each
+        Merovi describes commits and pull requests, never people. For reviewers, teachers and interviewers, each
         report offers <strong>questions to ask</strong>: prompts for a conversation about how the work was done.
       </p>
 
       <h2 id="source">Open source</h2>
       <p>
-        Provably&apos;s code, including the estimate and every detection rule, is on{' '}
+        Merovi&apos;s code, including the estimate and every detection rule, is on{' '}
         <a href={SOURCE_REPO_URL} rel="noopener noreferrer">
           GitHub
         </a>

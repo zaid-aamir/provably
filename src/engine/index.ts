@@ -1,5 +1,5 @@
 /**
- * Provably detection engine: one pure function from GitHub data to a report.
+ * Merovi detection engine: one pure function from GitHub data to a report.
  * Runs in the browser (the Worker has only 10 ms CPU), in Vitest, and in scripts/.
  * Pure and deterministic: no network, no clock, no randomness, no DOM/Node/Workers APIs
  * (src/engine/tsconfig.json enforces the last part).

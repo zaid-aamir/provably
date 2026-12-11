@@ -67,7 +67,7 @@ export function LikelihoodCard({ estimate, depth = null, depthStopped = null, ch
       </div>
 
       <div class="likelihood__body">
-        <p class="likelihood__eyebrow">Provably&apos;s estimate</p>
+        <p class="likelihood__eyebrow">Merovi&apos;s estimate</p>
         <h2 id="likelihood-title" class="likelihood__title">
           AI likelihood: <span class="nums">{estimate.percent}%</span>
         </h2>

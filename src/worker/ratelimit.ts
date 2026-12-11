@@ -1,5 +1,5 @@
 /**
- * Provably's own per-visitor limits. The Workers Rate Limiting bindings (SCAN_LIMITER,
+ * Merovi's own per-visitor limits. The Workers Rate Limiting bindings (SCAN_LIMITER,
  * SCAN_MISS_LIMITER) are used when present, but Cloudflare Pages does not support them, so on
  * Pages (and in local Node dev and tests) an in-memory sliding window with the same numbers
  * stands in. It is per isolate, so only approximate, which is fine for an abuse brake.

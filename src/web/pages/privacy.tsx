@@ -3,7 +3,7 @@ import { Icon } from '../ui/icons';
 import { Article, SOURCE_REPO_URL, type ArticleSection } from './about';
 
 const SECTIONS: readonly ArticleSection[] = [
-  { id: 'fetched', title: 'What Provably fetches from GitHub' },
+  { id: 'fetched', title: 'What Merovi fetches from GitHub' },
   { id: 'kept', title: 'What is kept, and for how long' },
   { id: 'shown', title: 'What reports show' },
   { id: 'visitors', title: 'About you, the visitor' },
@@ -30,14 +30,14 @@ export function PrivacyPage() {
       title="Privacy"
       lead={
         <>
-          Provably has no accounts, no ads, no analytics and no cookies. It only looks at public GitHub data about the
+          Merovi has no accounts, no ads, no analytics and no cookies. It only looks at public GitHub data about the
           repo you ask for, and stores nothing about you.
         </>
       }
       sections={SECTIONS}
     >
-      <h2 id="fetched">What Provably fetches from GitHub</h2>
-      <p>When you open a report, Provably&apos;s server asks GitHub&apos;s public API for:</p>
+      <h2 id="fetched">What Merovi fetches from GitHub</h2>
+      <p>When you open a report, Merovi&apos;s server asks GitHub&apos;s public API for:</p>
       <ul>
         <li>basic repo details (name, default branch, when it was created and last updated);</li>
         <li>
@@ -51,14 +51,14 @@ export function PrivacyPage() {
         <li>the names of the files and folders in the repo&apos;s top folder (not their contents).</li>
       </ul>
       <p>
-        All of this is already public on GitHub. Provably never reads private repos: if a repo is private, the report
+        All of this is already public on GitHub. Merovi never reads private repos: if a repo is private, the report
         simply says it can&apos;t be found.
       </p>
 
       <h2 id="kept">What is kept, and for how long</h2>
       <p>
         The fetched data is saved in a cache (Cloudflare KV) for <strong>up to 3 days</strong>, so repeat visits are
-        quick and Provably stays within GitHub&apos;s limits.
+        quick and Merovi stays within GitHub&apos;s limits.
       </p>
       <p>
         When the repo gets a new commit, the saved copy is replaced. After 3 days it is deleted automatically. The
@@ -73,13 +73,13 @@ export function PrivacyPage() {
         patterns and the AI likelihood), the repo&apos;s name, its latest commit id and the day of the scan. It holds no
         commit messages, names or email addresses. Feedback is the answer you picked (&quot;Yes&quot;, &quot;No, more
         AI&quot; or &quot;No, less AI&quot;) and whether you ticked &quot;I maintain this repo&quot;. The rest of the
-        report is worked out in your browser and is not sent back to Provably.
+        report is worked out in your browser and is not sent back to Merovi.
       </p>
 
       <h2 id="shown">What reports show</h2>
       <ul class="article__checks">
         <Check>
-          <strong>Human email addresses are never shown.</strong> Provably checks emails only to spot AI tools&apos; own
+          <strong>Human email addresses are never shown.</strong> Merovi checks emails only to spot AI tools&apos; own
           addresses (like <code>noreply@anthropic.com</code>), and shows only the AI identity that matched.
         </Check>
         <Check>
@@ -96,18 +96,18 @@ export function PrivacyPage() {
       </ul>
       <p>
         The site runs on Cloudflare, which handles each request (including your IP address) to deliver the page and
-        protect against abuse. Provably may use your IP address briefly to limit how many scans one visitor can start at
+        protect against abuse. Merovi may use your IP address briefly to limit how many scans one visitor can start at
         once. It is never saved in a report or in the cache.
       </p>
 
       <h2 id="badge">README badges</h2>
       <p>
-        The optional badge is drawn by shields.io, which fetches a small file from Provably. The badge shows the
+        The optional badge is drawn by shields.io, which fetches a small file from Merovi. The badge shows the
         report&apos;s AI likelihood (for example &quot;AI likelihood 72%&quot;), or &quot;view report&quot; when the repo
         is too big to work out on the server.
       </p>
       <p>
-        Provably works the likelihood out itself, from the public data it saved, and keeps the badge&apos;s text for up to
+        Merovi works the likelihood out itself, from the public data it saved, and keeps the badge&apos;s text for up to
         24 hours. The badge contains no personal data.
       </p>
 
@@ -116,9 +116,9 @@ export function PrivacyPage() {
         Cached scans expire on their own within 3 days. For questions, corrections or removal requests, please open an
         issue on{' '}
         <a href={SOURCE_REPO_URL} rel="noopener noreferrer">
-          Provably&apos;s GitHub page
+          Merovi&apos;s GitHub page
         </a>
-        . See <a href="/about">how Provably works</a>.
+        . See <a href="/about">how Merovi works</a>.
       </p>
     </Article>
   );

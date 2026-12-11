@@ -57,7 +57,7 @@ describe('HomePage', () => {
     const text = document.body.textContent ?? '';
     expect(text).toContain('Get its AI likelihood: how likely it was built with AI, from patterns across hundreds of');
     for (const phrase of [/can.t see/i, /may be higher/i, /never change the number/i, /not proof/i]) expect(text).not.toMatch(phrase);
-    expect(screen.getByRole('link', { name: 'More about how Provably works' })).toHaveAttribute('href', '/about');
+    expect(screen.getByRole('link', { name: 'More about how Merovi works' })).toHaveAttribute('href', '/about');
     const caught = screen.queryByRole('link', { name: /^Caught \d+% of AI-built test repos$/ });
     if (MODEL.heldOut) {
       expect(caught).toHaveTextContent(`Caught ${String(Math.round(MODEL.heldOut.aiCaught * 100))}% of AI-built test repos`);

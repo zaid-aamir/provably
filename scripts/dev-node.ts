@@ -316,7 +316,7 @@ export async function startDevServer(opts: DevServerOptions): Promise<DevServer>
   const url = `http://${opts.host ?? '127.0.0.1'}:${String(port)}`;
 
   log('');
-  log(`  Provably is running at ${url}`);
+  log(`  Merovi is running at ${url}`);
   if (demo) {
     log(`  Demo mode: example repos only (${demo.names.join(', ')}). No GitHub token used.`);
     log(`  Try ${url}/${demo.names[0] ?? 'example-org/widget'}`);

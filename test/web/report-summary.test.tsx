@@ -27,9 +27,9 @@ import {
   likelihoodCard,
 } from './helpers';
 
-const REPORT_URL = 'https://provably.example/example-org/widget';
+const REPORT_URL = 'https://merovi.example/example-org/widget';
 const BADGE_MARKDOWN =
-  '[![Provably report](https://img.shields.io/endpoint?url=https%3A%2F%2Fprovably.example%2Fbadge%2Fexample-org%2Fwidget)](https://provably.example/example-org/widget)';
+  '[![Merovi report](https://img.shields.io/endpoint?url=https%3A%2F%2Fmerovi.example%2Fbadge%2Fexample-org%2Fwidget)](https://merovi.example/example-org/widget)';
 
 /** Give the page a clipboard: one that works, or one that refuses like a browser without permission. */
 function stubClipboard(writeText: (text: string) => Promise<void>): void {

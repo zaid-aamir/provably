@@ -1,5 +1,5 @@
 /**
- * Provably's server code for /api/* and /badge/*. On Cloudflare Pages it runs as Pages Functions
+ * Merovi's server code for /api/* and /badge/*. On Cloudflare Pages it runs as Pages Functions
  * (functions/ calls handleRequest through src/worker/pages.ts); dist/_routes.json limits them to
  * those paths, so static files and report pages (/owner/repo, the single-page-app fallback) are
  * served by Pages without running this code. `npm run dev:node` calls handleRequest directly.

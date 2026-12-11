@@ -42,7 +42,7 @@ function expectSafeOutsideLinks() {
 describe('AboutPage', () => {
   it('explains how it works, the estimate, how it was tuned, the tiers, SquashTrace and the caps', async () => {
     const { container } = render(<AboutPage />);
-    expect(screen.getByRole('heading', { level: 1, name: 'About Provably' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'About Merovi' })).toBeInTheDocument();
     for (const name of ['How it works', 'The AI likelihood', 'How it was tuned', 'The proof', 'SquashTrace', 'What a scan reads']) {
       expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
     }
@@ -78,7 +78,7 @@ describe('AboutPage', () => {
     const steps = Array.from(container.querySelectorAll<HTMLElement>('.article__step h3'));
     expect(steps.map((h) => h.textContent)).toEqual([
       'You enter a public repo',
-      "Provably's server fetches public data from GitHub",
+      "Merovi's server fetches public data from GitHub",
       'Your browser works out the AI likelihood',
     ]);
     const list = steps[0]?.closest('ol');
@@ -110,10 +110,10 @@ describe('AboutPage', () => {
     const caption = figure?.querySelector('figcaption')?.textContent ?? '';
     expect(caption).toContain('The hollow commit on the main branch has no credit.');
     expect(caption).toContain('The dashed side branch is the pull request.');
-    expect(caption).toContain('is the credit Provably recovered.');
+    expect(caption).toContain('is the credit Merovi recovered.');
   });
 
-  it('keeps "What Provably can\'t detect" in a note and links out safely', () => {
+  it('keeps "What Merovi can\'t detect" in a note and links out safely', () => {
     render(<AboutPage />);
     expect(screen.getByRole('link', { name: 'the tuning report' })).toHaveAttribute('href', VALIDATION_URL);
     expectSafeOutsideLinks();
@@ -127,7 +127,7 @@ describe('PrivacyPage', () => {
     const { container } = render(<PrivacyPage />);
     expect(screen.getByRole('heading', { level: 1, name: 'Privacy' })).toBeInTheDocument();
     const text = container.textContent ?? '';
-    expect(text).toContain('What Provably fetches from GitHub');
+    expect(text).toContain('What Merovi fetches from GitHub');
     expect(text).toContain('up to 3 days');
     expect(text).toContain('No accounts or logins');
     expect(text).toMatch(/no ads, no analytics/i);
@@ -148,7 +148,7 @@ describe('PrivacyPage', () => {
     const words = promises.map((li) => li.textContent ?? '');
     expect(words).toContain('No accounts or logins.');
     expect(words).toContain('No ads, no analytics, no tracking scripts, and no cookies.');
-    // Still true: the fonts are served from Provably's own site.
+    // Still true: the fonts are served from Merovi's own site.
     expect(words).toContain('No third-party fonts or scripts: the site loads only its own files.');
     for (const li of promises) {
       expect(li.tagName).toBe('LI');
@@ -156,7 +156,7 @@ describe('PrivacyPage', () => {
     }
   });
 
-  it('describes the badge as it is: the likelihood worked out by Provably, no personal data', () => {
+  it('describes the badge as it is: the likelihood worked out by Merovi, no personal data', () => {
     const { container } = render(<PrivacyPage />);
     const text = container.textContent ?? '';
     expect(text).toContain(`the report's AI likelihood (for example "AI likelihood 72%")`);
@@ -169,7 +169,7 @@ describe('PrivacyPage', () => {
   it('links out safely and back to the About page', () => {
     render(<PrivacyPage />);
     expectSafeOutsideLinks();
-    expect(screen.getByRole('link', { name: "Provably's GitHub page" })).toHaveAttribute('href', SOURCE_REPO_URL);
-    expect(screen.getByRole('link', { name: 'how Provably works' })).toHaveAttribute('href', '/about');
+    expect(screen.getByRole('link', { name: "Merovi's GitHub page" })).toHaveAttribute('href', SOURCE_REPO_URL);
+    expect(screen.getByRole('link', { name: 'how Merovi works' })).toHaveAttribute('href', '/about');
   });
 });

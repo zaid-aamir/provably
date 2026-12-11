@@ -94,7 +94,7 @@ const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 async function restLeft(token: string): Promise<{ remaining: number; reset: number } | null> {
   try {
-    const res = await fetch('https://api.github.com/rate_limit', { headers: { authorization: `bearer ${token}`, 'user-agent': 'provably-estimate' } });
+    const res = await fetch('https://api.github.com/rate_limit', { headers: { authorization: `bearer ${token}`, 'user-agent': 'merovi-estimate' } });
     const j = (await res.json()) as { resources?: { core?: { remaining: number; reset: number } } };
     return j.resources?.core ?? null;
   } catch {

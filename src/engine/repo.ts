@@ -1,5 +1,5 @@
 /**
- * Repo input parsing and Provably's own paths. Shared by the web app (home form, report route)
+ * Repo input parsing and Merovi's own paths. Shared by the web app (home form, report route)
  * and the Worker (/api/scan, /badge). Pure: ES lib only.
  */
 import { SCAN_QUERY_PARAM } from './types';
@@ -89,7 +89,7 @@ export const RESERVED_OWNERS: readonly string[] = ['api', 'badge', '-', '_app'];
 /** Where built JS/CSS live, as a URL path prefix. Must match vite.config.ts `build.assetsDir`. */
 export const ASSETS_DIR = '_app';
 
-/** Provably report page path for a repo, e.g. "/facebook/react". */
+/** Merovi report page path for a repo, e.g. "/facebook/react". */
 export function reportPath(ref: RepoRef): string {
   const path = `/${encodeURIComponent(ref.owner)}/${encodeURIComponent(ref.name)}`;
   return RESERVED_OWNERS.includes(ref.owner.toLowerCase()) ? `/-${path}` : path;

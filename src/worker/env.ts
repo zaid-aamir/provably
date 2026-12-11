@@ -24,7 +24,7 @@ export interface Env {
   RECORDS?: D1Database;
   /**
    * Read-only GitHub token (secret). Local dev: `.dev.vars`; production: `wrangler pages secret put
-   * GITHUB_TOKEN --project-name provably` run by the owner. Missing => ApiError "server_not_configured".
+   * GITHUB_TOKEN --project-name merovi` run by the owner. Missing => ApiError "server_not_configured".
    */
   GITHUB_TOKEN?: string;
   /**
@@ -35,7 +35,7 @@ export interface Env {
   /** Same, for the REST API (the code check's diffs). Never set in production. */
   GITHUB_REST_URL?: string;
   /**
-   * Provably's own per-visitor limit on ALL scan requests (Workers Rate Limiting binding).
+   * Merovi's own per-visitor limit on ALL scan requests (Workers Rate Limiting binding).
    * Pages does not support that binding, so in production it is absent and the in-memory
    * fallback in ratelimit.ts applies. Kept so the code works unchanged on Workers again.
    */

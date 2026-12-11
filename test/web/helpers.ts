@@ -45,7 +45,7 @@ export const FORBIDDEN_WORDING = /\bai[\s-]*generated\b|\bhuman[\s-]*written\b/i
 
 /** The repo of the sample report and scan. */
 export const REPO = { owner: 'example-org', name: 'widget' };
-export const ORIGIN = 'https://provably.example';
+export const ORIGIN = 'https://merovi.example';
 
 /** Render the report page so that it loads a scan and analyze() answers with `report`. */
 export function renderReady(report: Report = sampleReport(), headers: Record<string, string> = {}) {

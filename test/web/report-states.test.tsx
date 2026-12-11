@@ -173,7 +173,7 @@ describe('ReportPage: loading', () => {
     render(<ReportPage repo={REPO} fetchImpl={neverAnswers()} />);
     const card = document.querySelector<HTMLElement>('.loading')!;
     expect(card).toHaveTextContent(
-      "Provably only reads what GitHub already shows to everyone. Nothing in the repo is changed, and you don't need an account.",
+      "Merovi only reads what GitHub already shows to everyone. Nothing in the repo is changed, and you don't need an account.",
     );
     expect(card).toHaveTextContent('You can leave this tab open. The report appears here when it is ready.');
     expect(card).toHaveTextContent(
@@ -437,7 +437,7 @@ describe('ReportPage: errors', () => {
     });
     render(<ReportPage repo={REPO} fetchImpl={fetchImpl} analyze={() => sampleReport()} origin={ORIGIN} />);
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('Could not reach Provably');
+    expect(alert).toHaveTextContent('Could not reach Merovi');
     expect(page()).toHaveAttribute('data-state', 'error');
     fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
     expect(page()).toHaveAttribute('data-state', 'loading');
@@ -456,7 +456,7 @@ describe('ReportPage: errors', () => {
     render(<ReportPage repo={REPO} fetchImpl={fetchImpl} analyze={analyze} />);
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveAttribute('data-code', 'analysis_failed');
-    expect(alert).toHaveTextContent('Provably could not build the report');
+    expect(alert).toHaveTextContent('Merovi could not build the report');
     expect(alert).toHaveTextContent('not implemented');
     expect(within(alert).getByText('Technical details')).toBeInTheDocument();
     expect(within(alert).getByText('Technical details').closest('details')).toHaveTextContent('not implemented');

@@ -17,15 +17,15 @@ import { RepoSearch } from './ui/repo-search';
 function titleFor(route: Route): string {
   switch (route.page) {
     case 'home':
-      return 'Provably';
+      return 'Merovi';
     case 'about':
-      return 'About · Provably';
+      return 'About · Merovi';
     case 'privacy':
-      return 'Privacy · Provably';
+      return 'Privacy · Merovi';
     case 'report':
-      return `${formatRepo(route.repo)} · Provably`;
+      return `${formatRepo(route.repo)} · Merovi`;
     case 'not-found':
-      return 'Not found · Provably';
+      return 'Not found · Merovi';
   }
 }
 
@@ -75,7 +75,7 @@ export function App() {
       </main>
       <footer class="footer">
         <div class="footer__inner wrap">
-          <p class="footer__line">Provably tells you how likely a repo was built with AI, and shows the proof.</p>
+          <p class="footer__line">Merovi tells you how likely a repo was built with AI, and shows the proof.</p>
           <nav class="footer__nav" aria-label="Footer">
             <a class="link" href="/privacy" aria-current={current(route, 'privacy')}>
               Privacy

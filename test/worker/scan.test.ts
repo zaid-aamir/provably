@@ -55,7 +55,7 @@ describe('scanRepo: shape', () => {
     }
     expect(out.limits.githubCalls).toBe(gh.calls.length);
     // Follow-up calls use the canonical name.
-    expect(gh.calls.slice(1).every((c) => c.op === 'ProvablyPrCommits' || c.variables.name === 'widget')).toBe(true);
+    expect(gh.calls.slice(1).every((c) => c.op === 'MeroviPrCommits' || c.variables.name === 'widget')).toBe(true);
   });
 
   it('rebuilds the merge-styles fixture', async () => {
@@ -77,11 +77,11 @@ describe('scanRepo: shape', () => {
     const { gh } = await scan(repoFromScan(fixture), 'example-org', 'widget');
     expect(gh.tokens.every((t) => t === `bearer ${TOKEN}`)).toBe(true);
     const ops = gh.calls.map((c) => c.op);
-    expect(ops[0]).toBe('ProvablyMeta');
-    expect(ops).toContain('ProvablyCommits');
-    expect(ops).toContain('ProvablyPrs');
-    expect(ops).toContain('ProvablyPrCommits');
-    const prs = gh.calls.find((c) => c.op === 'ProvablyPrs');
+    expect(ops[0]).toBe('MeroviMeta');
+    expect(ops).toContain('MeroviCommits');
+    expect(ops).toContain('MeroviPrs');
+    expect(ops).toContain('MeroviPrCommits');
+    const prs = gh.calls.find((c) => c.op === 'MeroviPrs');
     expect(prs?.variables).toMatchObject({ owner: 'example-org', name: 'widget', branch: 'main', first: 100 });
   });
 
@@ -97,7 +97,7 @@ describe('scanRepo: shape', () => {
     const repo = repoFromScan(fixture);
     const { result } = await scan(repo, 'example-org', 'widget', {
       override: (call) => {
-        if (call.op !== 'ProvablyPrs') return null;
+        if (call.op !== 'MeroviPrs') return null;
         return new Response(
           JSON.stringify({
             data: { repository: { pullRequests: { totalCount: 1, pageInfo: { hasNextPage: false, endCursor: 'x' }, nodes: [null] } } },
@@ -119,7 +119,7 @@ describe('scanRepo: budget and caps', () => {
     let first = true;
     const { gh, result } = await scan(repo, 'big-org', 'big', {
       override: (call) => {
-        if (call.op === 'ProvablyMeta' && first) {
+        if (call.op === 'MeroviMeta' && first) {
           first = false;
           return new Response('bad gateway', { status: 502 });
         }
@@ -127,7 +127,7 @@ describe('scanRepo: budget and caps', () => {
       },
     });
     const out = parse(result);
-    console.log(gh.calls.filter((c) => c.op === 'ProvablyCommits').map((c) => JSON.stringify(c.variables)).join('\n'), out.commits.length);
+    console.log(gh.calls.filter((c) => c.op === 'MeroviCommits').map((c) => JSON.stringify(c.variables)).join('\n'), out.commits.length);
     expect(gh.calls.length).toBeLessThanOrEqual(SCAN_CAPS.githubCalls);
     // 2 meta + 5 commit pages + 2 PR pages + 1 config history (deleted AI config files) + 20 batches.
     // The meta retry drops the history count, so there is no root-commit call on this path.
@@ -162,7 +162,7 @@ describe('scanRepo: budget and caps', () => {
     const repo = bigRepo({ commits: 40, total: 40, prs: 0, perPr: 0 });
     const { gh, result } = await scan(repo, 'big-org', 'big', {
       override: (call) =>
-        call.op === 'ProvablyCommits' && call.variables.withStats === true ? new Response('', { status: 502 }) : null,
+        call.op === 'MeroviCommits' && call.variables.withStats === true ? new Response('', { status: 502 }) : null,
     });
     const out = parse(result);
     expect(out.commits).toHaveLength(40);
@@ -192,7 +192,7 @@ describe('scanRepo: budget and caps', () => {
   it('a later commit page failing gives commits_partial and an uncacheable scan', async () => {
     const repo = bigRepo({ commits: 300, total: 300, prs: 0, perPr: 0 });
     const { result } = await scan(repo, 'big-org', 'big', {
-      override: (call) => (call.op === 'ProvablyCommits' && call.variables.after !== null && call.variables.first === 100 ? new Response('', { status: 500 }) : null),
+      override: (call) => (call.op === 'MeroviCommits' && call.variables.after !== null && call.variables.first === 100 ? new Response('', { status: 500 }) : null),
     });
     const out = parse(result);
     expect(out.commits).toHaveLength(100);
@@ -203,7 +203,7 @@ describe('scanRepo: budget and caps', () => {
   it('a failed PR list gives prs_unavailable and totalMergedPrs null', async () => {
     const fixture = load('sample-scan.json');
     const { result } = await scan(repoFromScan(fixture), 'example-org', 'widget', {
-      override: (call) => (call.op === 'ProvablyPrs' ? new Response('', { status: 500 }) : null),
+      override: (call) => (call.op === 'MeroviPrs' ? new Response('', { status: 500 }) : null),
     });
     const out = parse(result);
     expect(out.prs).toEqual([]);

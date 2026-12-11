@@ -33,9 +33,9 @@ describe('build and deploy config', () => {
     expect(viteConfig.build?.assetsDir).toBe(ASSETS_DIR);
   });
 
-  it('is a Cloudflare Pages project called provably that serves dist with the REPORTS cache', () => {
+  it('is a Cloudflare Pages project called merovi that serves dist with the REPORTS cache', () => {
     const w = readJsonc('wrangler.jsonc') as WranglerConfig;
-    expect(w.name).toBe('provably');
+    expect(w.name).toBe('merovi');
     expect(w.pages_build_output_dir).toBe('./dist');
     expect(w.compatibility_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     // Worker-only keys break `wrangler pages deploy`.
@@ -59,7 +59,7 @@ describe('build and deploy config', () => {
 
   it('deploys with wrangler pages to the main (production) branch', () => {
     const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { name: string; scripts: Record<string, string> };
-    expect(pkg.name).toBe('provably');
+    expect(pkg.name).toBe('merovi');
     expect(pkg.scripts.deploy).toContain('wrangler pages deploy --branch main');
     expect(pkg.scripts.deploy).toMatch(/^npm run typecheck && npm test && npm run build && /);
   });

@@ -38,7 +38,7 @@ describe('/api/scan errors', () => {
     expect(body.error.message).toMatch(/same answer/);
   });
 
-  it('private repo the token can see -> the same 404 (Provably only reports on public repos)', async () => {
+  it('private repo the token can see -> the same 404 (Merovi only reports on public repos)', async () => {
     const { get } = setup({ ...sample(), isPrivate: true });
     const res = await get(`${SCAN}example-org/widget`);
     expect(res.status).toBe(404);
@@ -84,7 +84,7 @@ describe('/api/scan errors', () => {
   it('GraphQL RATE_LIMITED error in a 200, mid-scan -> 503 github_rate_limited, nothing cached', async () => {
     const { get, kv } = setup(sample(), {
       override: (call) =>
-        call.op === 'ProvablyPrs'
+        call.op === 'MeroviPrs'
           ? new Response('{"errors":[{"type":"RATE_LIMITED","message":"API rate limit exceeded"}]}', {
               status: 200,
               headers: { 'x-ratelimit-reset': String(NOW / 1000 + 120) },
@@ -183,7 +183,7 @@ describe('/api/scan KV cache', () => {
   });
 
   it('partial scans (a call failed) are served but not cached', async () => {
-    const { get, kv } = setup(sample(), { override: (c) => (c.op === 'ProvablyPrs' ? new Response('', { status: 500 }) : null) });
+    const { get, kv } = setup(sample(), { override: (c) => (c.op === 'MeroviPrs' ? new Response('', { status: 500 }) : null) });
     const r = await get(`${SCAN}example-org/widget`);
     expect(r.status).toBe(200);
     expect(r.headers.get('x-provably-cache')).toBe('bypass');

@@ -1,5 +1,5 @@
 {
-  "name": "provably",
+  "name": "merovi",
   "version": "0.1.0",
   "private": true,
   "description": "Paste a public GitHub repo and get a verdict on how much of it was built with AI, with the reasons and every piece of proof.",

@@ -1,8 +1,8 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   // Cloudflare PAGES project (deployed with `wrangler pages deploy`, see `npm run deploy`).
-  // Live address: https://provably.pages.dev
-  "name": "provably",
+  // Live address: https://merovi.pages.dev
+  "name": "merovi",
   "pages_build_output_dir": "./dist",
   "compatibility_date": "2026-11-30",
   "send_metrics": false,
@@ -26,14 +26,14 @@
   // Off until the owner creates the database (docs/OWNER-SETUP.md, "Learning from real scans"):
   // then remove the two // below, put the id `wrangler d1 create` printed, and apply migrations/.
   // Without it the site works exactly as before; nothing is recorded.
-  // ,"d1_databases": [
-  //   { "binding": "RECORDS", "database_name": "provably-records", "database_id": "PASTE-ID-HERE", "migrations_dir": "migrations" }
-  // ]
+  ,"d1_databases": [
+    { "binding": "RECORDS", "database_name": "provably-records", "database_id": "85f906a4-2a0c-43a6-adfa-d32969825e44", "migrations_dir": "migrations" }
+  ]
 
   // No "ratelimits" here: Pages does not support the Rate Limiting binding. The per-visitor limits
   // (10 scans a minute, 3 fresh scans a minute) then come from the in-memory fallback in
   // src/worker/ratelimit.ts, which is approximate (per Cloudflare server).
 
   // Secrets (not in this file): GITHUB_TOKEN. Local: .dev.vars. Production: the owner runs
-  // `npx wrangler pages secret put GITHUB_TOKEN --project-name provably` (docs/OWNER-SETUP.md).
+  // `npx wrangler pages secret put GITHUB_TOKEN --project-name merovi` (docs/OWNER-SETUP.md).
 }

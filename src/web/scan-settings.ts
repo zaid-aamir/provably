@@ -13,7 +13,7 @@ export interface ScanSettings {
 
 export const DEFAULT_SETTINGS: ScanSettings = { depth: 'standard', code: false };
 
-export const SETTINGS_STORAGE_KEY = 'provably:scan-settings';
+export const SETTINGS_STORAGE_KEY = 'merovi:scan-settings';
 
 export function loadSettings(): ScanSettings {
   try {

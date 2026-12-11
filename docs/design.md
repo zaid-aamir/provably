@@ -1,12 +1,12 @@
-# Provably design: "Mist & blush"
+# Merovi design: "Mist & blush"
 
-This is the design system for the Provably website. Read it before changing anything visual.
+This is the design system for the Merovi website. Read it before changing anything visual.
 `CLAUDE.md` still rules on wording, accessibility and the free-plan limits; this file adds the look and the motion.
 
 ## The idea in one paragraph
 
 A byline is the line that says who made a thing, and the design keeps that idea. Git has its own: the `Co-authored-by:` line at the bottom of a
-commit. So the site is built around **one drawn line, the repo's main branch, with the credits Provably finds hung on
+commit. So the site is built around **one drawn line, the repo's main branch, with the credits Merovi finds hung on
 it**. Everything around that line stays quiet: one confident headline voice (Space Grotesk), a deep-slate summary set
 like a credits block, and evidence set like tidy citations. The site should feel calm, friendly and trustworthy.
 
@@ -17,7 +17,7 @@ The drawing language (use it the same way everywhere, never add a second motif):
 | Solid slate line | The main branch. What is on the public record. |
 | Solid slate dot on the line | A commit on the main branch with a declared AI credit. |
 | Hollow ring on the line + dashed side branch to a **blush** dot | A SquashTrace find: the squash commit on main has no credit; the credit was recovered from the pull request. |
-| Dashed slate line or outline | Not on the record, or not known: the unmeasured part of a meter, scan steps not done yet, a repo Provably cannot see. |
+| Dashed slate line or outline | Not on the record, or not known: the unmeasured part of a meter, scan steps not done yet, a repo Merovi cannot see. |
 | Blush | "A credit was found" (credit dots, meter fill, step numbers, key chips). Never a background wash. |
 
 ## Colours (the owner's palette, exact, in `src/web/styles/tokens.css` only)
@@ -92,11 +92,11 @@ Lines of text stay under about 68 characters. Dates and counts use tabular figur
 
 ### Every page
 Top bar (`--c-topbar`): the logo, a "Check another repo" search box on report pages (its own full-width row on
-phones), and the links How it works, About, GitHub. Footer: the line "Provably only counts AI use that is declared."
+phones), and the links How it works, About, GitHub. Footer: the line "Merovi only counts AI use that is declared."
 and the links Privacy and About.
 
-Logo: a 32px slate tile with a monoline "P" in `--c-on-slate` and a short blush dash level with the P's bowl (the dash before
-a name in a credit, and a commit on a line). Level at rest; it tilts like a stamp on hover. Wordmark "provably",
+Logo: a 32px slate tile with a monoline "M" in `--c-on-slate` and a short blush dash level with the M's middle point (the dash before
+a name in a credit, and a commit on a line). Level at rest; it tilts like a stamp on hover. Wordmark "merovi",
 lower case, Space Grotesk 600.
 
 ### Home
@@ -114,7 +114,7 @@ lower case, Space Grotesk 600.
 1. "← New search" back link, the repo name (owner part light, name bold), "Scanned X ago", "View on GitHub",
    and the buttons "Get badge" (outlined) and "Share report" (blush).
 2. **The verdict card, the hero.** A white card: on the left a ring of 40 ticks that fill to the chance (slate,
-   accent for "Likely AI-built"; the rest mist), with the chance counting up in its middle; on the right "Provably's
+   accent for "Likely AI-built"; the rest mist), with the chance counting up in its middle; on the right "Merovi's
    verdict", the verdict on a pill (blush = Likely AI-built, blush tint = Partly, mist = Likely human-built), the
    claim "78% chance that 30% or more of this repo was built with AI", then "Why we think so": 3 to 5 reasons, each
    with an up mark (blush disc) or down mark (mist disc), and the small "Accurate on X% of test repos" link when the
@@ -137,13 +137,13 @@ lower case, Space Grotesk 600.
 The same page frame with a slate card: "step 2 of 4" in the big-figure voice beside a vertical stepper (commits on a
 line: done steps are blush with a tick, the current one pulses, later ones are dashed). The four steps are
 "Reading commits…", "Checking pull requests…", "Looking for hidden AI credits (SquashTrace)…", "Building your report".
-Reassurance: Provably only reads what GitHub already shows to everyone, and the tab can be left open. Under the card,
+Reassurance: Merovi only reads what GitHub already shows to everyone, and the tab can be left open. Under the card,
 skeleton tabs and rows with one soft band of light sweeping across.
 
 ### Errors and not found
 A friendly card in the page frame: the branch line running out into a dashed, empty commit; a plain title; one
 sentence on what to do; a primary "Try another repo" button; "Try again" when that can help; the example repos; and
-the line that Provably reads public repos only and never asks anyone to log in.
+the line that Merovi reads public repos only and never asks anyone to log in.
 
 ### About and Privacy
 A readable article column (about 68 characters), the same type scale, section links on the side on desktop.

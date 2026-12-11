@@ -20,7 +20,7 @@ const STEPS = [
   },
   {
     title: 'We read the patterns',
-    text: 'Provably reads up to 500 commits and 200 merged pull requests: their timing, bursts, sizes, message style and pull request templates.',
+    text: 'Merovi reads up to 500 commits and 200 merged pull requests: their timing, bursts, sizes, message style and pull request templates.',
   },
   {
     title: 'Get the AI likelihood, with proof',
@@ -110,7 +110,7 @@ export function HomePage() {
               <span aria-hidden="true"> · </span>
             </>
           )}
-          <a href="/about">More about how Provably works</a>
+          <a href="/about">More about how Merovi works</a>
         </p>
       </div>
     </section>

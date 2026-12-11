@@ -70,7 +70,7 @@ export function friendlyError(
       return make(
         'not_found_or_private',
         'Repo not found, or it is private',
-        `GitHub has no public repo called ${repo}. Check the spelling. If the repo is private, Provably can't see it: it only reports on public repos.`,
+        `GitHub has no public repo called ${repo}. Check the spelling. If the repo is private, Merovi can't see it: it only reports on public repos.`,
         { changeRepo: true },
       );
     case 'empty_repo':
@@ -83,28 +83,28 @@ export function friendlyError(
     case 'github_rate_limited':
       return make(
         'github_rate_limited',
-        'Provably has used up its GitHub allowance for now',
-        `GitHub limits how many requests Provably can make each hour, and that limit has been reached. Please try again in ${wait}.`,
+        'Merovi has used up its GitHub allowance for now',
+        `GitHub limits how many requests Merovi can make each hour, and that limit has been reached. Please try again in ${wait}.`,
         { retry: true },
       );
     case 'rate_limited':
       return make(
         'rate_limited',
         'Too many scans in a short time',
-        `To keep Provably free for everyone, each visitor can only start a few scans at a time. Please try again in ${wait}.`,
+        `To keep Merovi free for everyone, each visitor can only start a few scans at a time. Please try again in ${wait}.`,
         { retry: true },
       );
     case 'token_low':
       return make(
         'token_low',
         'Deeper scans are paused for now',
-        "Provably's GitHub allowance is running low, so deeper scans wait until it refills. Standard scans still work: switch Scan settings to Standard and try again.",
+        "Merovi's GitHub allowance is running low, so deeper scans wait until it refills. Standard scans still work: switch Scan settings to Standard and try again.",
         { retry: true },
       );
     case 'upstream_error':
       return make(
         'upstream_error',
-        'GitHub sent an answer Provably could not use',
+        'GitHub sent an answer Merovi could not use',
         'This is usually temporary. Please try again in a minute.',
         { retry: true },
       );
@@ -118,14 +118,14 @@ export function friendlyError(
     case 'server_not_configured':
       return make(
         'server_not_configured',
-        'This Provably site is not set up yet',
-        'The site owner still needs to give Provably a GitHub token (see docs/OWNER-SETUP.md). Nothing is wrong with the repo you entered.',
+        'This Merovi site is not set up yet',
+        'The site owner still needs to give Merovi a GitHub token (see docs/OWNER-SETUP.md). Nothing is wrong with the repo you entered.',
       );
     case 'unknown_route':
       return make(
         'unknown_route',
         'Scanning is not available here',
-        'This copy of Provably does not have the scan service it needs. Please try again later.',
+        'This copy of Merovi does not have the scan service it needs. Please try again later.',
       );
     case 'method_not_allowed':
       return make(
@@ -138,34 +138,34 @@ export function friendlyError(
       return make(
         'not_implemented',
         'Scanning is not switched on yet',
-        'This copy of Provably is still being built: the scan service is not ready. Please try again later.',
+        'This copy of Merovi is still being built: the scan service is not ready. Please try again later.',
       );
     case 'internal_error':
       return make(
         'internal_error',
         'Something went wrong on our side',
-        'Provably hit a problem while scanning. It is not your fault. Please try again in a minute.',
+        'Merovi hit a problem while scanning. It is not your fault. Please try again in a minute.',
         { retry: true },
       );
     case 'network':
       return make(
         'network',
-        'Could not reach Provably',
+        'Could not reach Merovi',
         'Your browser could not connect. Check your internet connection and try again.',
         { retry: true },
       );
     case 'bad_response':
       return make(
         'bad_response',
-        'Provably got an answer it could not read',
+        'Merovi got an answer it could not read',
         'The scan service sent something unexpected. Please try again in a minute.',
         { retry: true },
       );
     case 'analysis_failed':
       return make(
         'analysis_failed',
-        'Provably could not build the report',
-        'The repo data arrived, but the report could not be worked out from it. This is a bug in Provably, not a problem with the repo. Please try again later.',
+        'Merovi could not build the report',
+        'The repo data arrived, but the report could not be worked out from it. This is a bug in Merovi, not a problem with the repo. Please try again later.',
         { retry: true },
       );
   }

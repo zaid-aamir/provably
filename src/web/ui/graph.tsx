@@ -4,7 +4,7 @@
  *   main     a solid dot: a commit on the main branch with a declared AI credit
  *   squash   a hollow ring on the line, with a dashed side branch out to a blush dot: the squash
  *            commit on main has no credit; SquashTrace found it in the pull request
- *   empty    a dashed hollow ring: nothing there (a repo Provably cannot see)
+ *   empty    a dashed hollow ring: nothing there (a repo Merovi cannot see)
  *   pending  a dashed ring: a scan step that has not started
  *   active   a ring with a blush centre and a ring that pulses outwards: the step running now
  *   done     a blush dot with a tick: a finished step

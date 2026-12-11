@@ -24,7 +24,7 @@ export interface BadgeDeps extends RouteDeps {
   analyze: (scan: ScanData) => Report;
 }
 
-const LABEL = 'provably';
+const LABEL = 'merovi';
 
 export function viewReportBadge(cacheSeconds = 3600): ShieldsEndpointBadge {
   return { schemaVersion: 1, label: LABEL, message: 'view report', color: 'lightgrey', cacheSeconds };
@@ -45,7 +45,7 @@ export function badgeColor(percent: number): string {
   return 'lightgrey';
 }
 
-/** The report's AI likelihood as a badge: "provably · AI likelihood 72%". */
+/** The report's AI likelihood as a badge: "merovi · AI likelihood 72%". */
 export function badgeFromReport(report: Report): ShieldsEndpointBadge {
   if (report.headline.commits.sampleSize === 0) return viewReportBadge();
   const { percent } = report.estimate;

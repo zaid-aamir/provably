@@ -5,7 +5,7 @@ import { SITE_SECURITY_HEADERS } from '../../src/worker/headers';
 import { SCAN_CACHE, scanCacheKey } from '../../src/worker/env';
 import { SCAN_SCHEMA_VERSION, type ApiError } from '../../src/engine/types';
 
-const INDEX_HTML = '<!doctype html><title>Provably</title><div id="app"></div>';
+const INDEX_HTML = '<!doctype html><title>Merovi</title><div id="app"></div>';
 
 /** Stand-in for the ASSETS binding: like Cloudflare's SPA fallback, every path gets index.html. */
 function fakeAssets() {
@@ -57,7 +57,7 @@ describe('worker router', () => {
     const res = await send('/badge/a/b');
     expect(res.status).toBe(200);
     const body = await res.json<{ schemaVersion: number; label: string; isError?: boolean }>();
-    expect(body).toMatchObject({ schemaVersion: 1, label: 'provably', isError: true });
+    expect(body).toMatchObject({ schemaVersion: 1, label: 'merovi', isError: true });
     expect(res.headers.get('x-content-type-options')).toBe('nosniff');
   });
 

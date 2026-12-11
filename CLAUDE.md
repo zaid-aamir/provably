@@ -1,7 +1,7 @@
-# CLAUDE.md — Provably
+# CLAUDE.md — Merovi
 
 ## What this is
-Provably is a website: paste a public GitHub repo link, get its AI likelihood (how likely it was built with
+Merovi is a website: paste a public GitHub repo link, get its AI likelihood (how likely it was built with
 substantial AI help; an estimate from patterns plus proof), with its top reasons, and every piece of proof linked to GitHub
 (commit, PR, file). Read `docs/idea.md` (the product one-pager) and `docs/plan.md` (the build plan) before big changes.
 
@@ -17,7 +17,7 @@ The owner (Zaid) is new to web development. When you report back:
 - Never ask him to paste secrets (tokens, keys) into chat. Give him the command to run himself.
 
 ## Stack (Cloudflare free plan — keep it that way)
-- **Cloudflare Pages** project `provably`, live at https://provably.pages.dev, deployed with `wrangler pages deploy`
+- **Cloudflare Pages** project `merovi`, live at https://merovi.pages.dev, deployed with `wrangler pages deploy`
   (`npm run deploy`). Static pages from `dist/` + **Pages Functions** for `/api/*` and `/badge/*` only
   (`functions/` → `src/worker/pages.ts` → `handleRequest`; `src/web/public/_routes.json` limits them).
   `wrangler.jsonc` is a Pages config (`pages_build_output_dir`): no `main`, `assets` or `ratelimits` keys.
@@ -72,7 +72,7 @@ docs/            idea, plan, owner setup guide, design.md (the look: read before
   from the main branch (25% of AI-evidenced PRs in our research were only visible this way).
   Rebase and true merges keep the PR's commits on the branch: never label those as hidden. The exact rules
   (merge style, crediting, `counts`, `squashTrace`) live in `src/engine/types.ts` and `src/engine/merge-style.ts`.
-- **Badge**: `/badge/:owner/:repo` serves shields.io endpoint JSON with the likelihood, `provably · AI likelihood 72%`.
+- **Badge**: `/badge/:owner/:repo` serves shields.io endpoint JSON with the likelihood, `merovi · AI likelihood 72%`.
   The Worker computes it itself from a scan it cached (never a result from a client), only when that
   scan is small enough to analyse within the CPU limit (else "view report"), and caches the badge 24 h in KV
   (`badge:v3:<owner/repo>`). No cached scan yet: background scan + short-lived "scanning…" badge.
