@@ -7,5 +7,5 @@ Checkpoint for docs/plan/rename-merovi-prompt.md (in the parent folder). Resume 
 - [x] Step 3 — index.html: new title, description, canonical, Open Graph/Twitter tags, JSON-LD WebApplication, commented Search Console tag; robots.txt with Sitemap; sitemap.xml (/, /about, /privacy); og.png 1200×630 from new scripts/og-image.ts; per-page titles; noindex on report (and not-found) pages, canonical per page (SITE_URL in site.ts); tests updated/added.
 - [x] Step 4 — redirect-old/_redirects (301 to merovi.pages.dev/:splat) and README; not deployed.
 - [x] Step 5 — OWNER-SETUP: new "Moving to Merovi (one time)" section (10 steps), intro link points to it, "Learning from real scans" uses merovi-records; .gitattributes keeps _redirects and .xml as LF.
-- [ ] Step 6 — Sweep
+- [x] Step 6 — Sweep clean: remaining "provably" only in historical docs, redirect-old/, OWNER-SETUP "Moving to Merovi" steps 8 (deploy redirect to the old project) and 9 (delete commands), and this file.
 - [ ] Step 7 — Final check
