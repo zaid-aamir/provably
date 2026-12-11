@@ -262,7 +262,7 @@ export async function startDevServer(opts: DevServerOptions): Promise<DevServer>
       const scan = demo.byName.get(formatRepo(ref).toLowerCase());
       if (!scan) return jsonResponse(404, demoError(demo.names));
       const { requested: _old, ...rest } = scan;
-      return jsonResponse(200, { requested: formatRepo(ref), ...rest }, { 'x-provably-cache': 'hit' });
+      return jsonResponse(200, { requested: formatRepo(ref), ...rest }, { 'x-merovi-cache': 'hit' });
     }
     if (url.pathname.startsWith('/badge/')) {
       const [owner = '', name = ''] = url.pathname.slice('/badge/'.length).split('/');

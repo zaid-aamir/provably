@@ -135,7 +135,7 @@ Merovi stores finished scans in a small Cloudflare database called KV, so the sa
 1. Run:
 
    ```
-   npx wrangler kv namespace create REPORTS
+   npx wrangler kv namespace create merovi-reports
    ```
 
 2. If Wrangler asks **"Would you like Wrangler to add it on your behalf?"**, answer **No** (type `n`, press Enter).
@@ -248,18 +248,15 @@ If you ever think the token leaked, delete it on that same GitHub page right awa
 
 The site can keep a small anonymous summary of each public repo scanned fresh, and the answers people
 give to "Is this right?", to improve accuracy later. Nothing about visitors is stored. It uses
-Cloudflare D1 (free: 500 MB per database, 100,000 writes a day). Until you do these steps, nothing is
-recorded and the site works as before.
+Cloudflare D1 (free: 500 MB per database, 100,000 writes a day).
 
-1. In a terminal in the project folder, create the database:
-   `npx wrangler d1 create provably-records`
-   It prints a block with `"database_id": "…"`. Copy that id (it is not a secret).
-2. Open `wrangler.jsonc`. Find the lines starting `// ,"d1_databases"`. Remove the `// ` at the start
-   of those three lines, and replace `PASTE-ID-HERE` with the id from step 1. Save.
-3. Create the tables: `npx wrangler d1 migrations apply provably-records --remote` (answer yes).
-4. Deploy: `npm run deploy`.
-5. Check it works: scan a repo you have never scanned on the site, wait for the report, then run
-   `npx wrangler d1 execute provably-records --remote --command "SELECT repo, scanned_at, depth FROM scan_records ORDER BY rowid DESC LIMIT 5"`
+The database `merovi-records` already exists and its id is in `wrangler.jsonc`, so it is switched on.
+
+1. Create the tables (once): `npx wrangler d1 migrations apply merovi-records --remote` (answer yes).
+2. Deploy: `npm run deploy`.
+3. Check it works: scan a repo you have never scanned on https://merovi.pages.dev, wait for the report,
+   then run
+   `npx wrangler d1 execute merovi-records --remote --command "SELECT repo, scanned_at, depth FROM scan_records ORDER BY rowid DESC LIMIT 5"`
    Your repo should be listed.
 
 To download everything for training: `npx tsx scripts/records-export.ts` (writes

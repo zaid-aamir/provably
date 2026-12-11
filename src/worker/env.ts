@@ -59,7 +59,7 @@ export const SCAN_CACHE = {
   /** Every put sets this TTL so storage stays bounded even for repos nobody views again. */
   ttlSeconds: 3 * 24 * 60 * 60,
   /**
-   * Bodies bigger than this are served but not stored (X-Provably-Cache: bypass). Keeps the
+   * Bodies bigger than this are served but not stored (X-Merovi-Cache: bypass). Keeps the
    * worst case at ~200 entries per GB.
    */
   maxBytes: 5_000_000,

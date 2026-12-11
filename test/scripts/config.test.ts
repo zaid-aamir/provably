@@ -20,6 +20,7 @@ interface WranglerConfig {
   account_id?: string;
   ratelimits?: unknown;
   kv_namespaces: Array<{ binding: string; id: string }>;
+  d1_databases?: Array<{ binding: string; database_name: string; database_id: string; migrations_dir: string }>;
 }
 
 interface RoutesConfig {
@@ -43,7 +44,10 @@ describe('build and deploy config', () => {
     expect(w.assets).toBeUndefined();
     expect(w.ratelimits).toBeUndefined();
     expect(w.account_id).toBeUndefined();
-    expect(w.kv_namespaces).toEqual([{ binding: 'REPORTS', id: 'cb9b8b0276f746bc88130c9dece46d2a' }]);
+    expect(w.kv_namespaces).toEqual([{ binding: 'REPORTS', id: '1d89ef62eaa84650b37994173de3e561' }]);
+    expect(w.d1_databases).toEqual([
+      { binding: 'RECORDS', database_name: 'merovi-records', database_id: '1e013ff7-6d19-4b56-8931-01538b37eb18', migrations_dir: 'migrations' },
+    ]);
   });
 
   it('runs Pages Functions only for /api and /badge (everything else is static)', () => {

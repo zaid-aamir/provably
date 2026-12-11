@@ -471,7 +471,7 @@ describe('ReportPage: about this scan tab', () => {
   it('shows scan warnings, the rename and the cache status', async () => {
     const report = sampleReport();
     report.source.limits.warnings = ['pr_commits_partial', 'some_future_code'];
-    renderReady(report, { 'X-Provably-Cache': 'hit' });
+    renderReady(report, { 'X-Merovi-Cache': 'hit' });
     await reportReady();
     // The rename note is part of the header, above the tabs.
     const rename = screen.getByText(/You asked for/);
@@ -638,7 +638,7 @@ describe('ReportPage: about this scan tab', () => {
   it('says when a large repo is scanned fresh each time, and when limits were hit', async () => {
     const report = sampleReport();
     report.source.limits.hit = { ...report.source.limits.hit, commitsPerPr: [7, 9], budget: true };
-    renderReady(report, { 'X-Provably-Cache': 'bypass' });
+    renderReady(report, { 'X-Merovi-Cache': 'bypass' });
     await reportReady();
     openTab('About this scan');
     const scan = screen.getByRole('region', { name: 'About this scan' });

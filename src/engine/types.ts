@@ -510,7 +510,7 @@ export const SCAN_QUERY_PARAM = 'repo';
  */
 export const API_HEADERS = {
   /** A CacheStatus value. */
-  cache: 'X-Provably-Cache',
+  cache: 'X-Merovi-Cache',
 } as const;
 
 /**

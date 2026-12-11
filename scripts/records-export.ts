@@ -1,6 +1,6 @@
 /**
  * `npx tsx scripts/records-export.ts`: download the anonymous scan summaries and "Is this right?"
- * answers from Cloudflare D1 (database provably-records, see src/worker/records.ts) for training.
+ * answers from Cloudflare D1 (database merovi-records, see src/worker/records.ts) for training.
  *
  * Needs `npx wrangler login` on this machine (the owner's). Reads page by page (500 rows a time,
  * by rowid), so nothing big is held in memory, and writes JSON lines:
@@ -16,7 +16,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync, appendFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const DB = process.env.RECORDS_DB ?? 'provably-records';
+const DB = process.env.RECORDS_DB ?? 'merovi-records';
 const OUT = join('.cache', 'records');
 const PAGE = 500;
 

@@ -1,3 +1,5 @@
+Renamed from Provably to Merovi on 11 Dec 2026.
+
 # Provably: plan to get the website live (Cloudflare version)
 
 **Me** = Claude can do it alone. **You** = needs you (an account, a payment or a click), usually 5–10 minutes.

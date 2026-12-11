@@ -5,7 +5,7 @@
  * HEAD) -> KV lookup (one key per repo, HEAD sha in metadata) -> hit: stream the cached bytes
  * with this visitor's `requested` prefix; miss: stricter miss limit -> full scan -> respond and
  * store (only on a miss, only complete scans, only bodies under SCAN_CACHE.maxBytes).
- * KV failures never break a scan: they turn into X-Provably-Cache: bypass.
+ * KV failures never break a scan: they turn into X-Merovi-Cache: bypass.
  */
 import { API_HEADERS, SCAN_QUERY_PARAM, type CacheStatus } from '../engine/types';
 import { parseRepoInput } from '../engine/repo';

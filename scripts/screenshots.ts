@@ -270,7 +270,7 @@ async function answerApi(route: Route, api: ApiAnswer): Promise<void> {
     await route.fulfill({
       status: 200,
       contentType: 'application/json; charset=utf-8',
-      headers: { 'x-provably-cache': 'miss' },
+      headers: { 'x-merovi-cache': 'miss' },
       body: readFileSync(api.path, 'utf8'),
     });
     return;

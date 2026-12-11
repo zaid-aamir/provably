@@ -15,19 +15,18 @@
   // - /api/* and /badge/* run the Pages Functions in functions/ (dist/_routes.json limits them to
   //   those paths). Both call the same code as before: handleRequest in src/worker/index.ts.
 
-  // Report/scan cache. The id below is the real KV namespace the owner created (an id is not a
-  // secret; it only works with his Cloudflare login). Local dev ignores it: dev:node and dev:demo
+  // Report/scan cache. The id below is the real KV namespace `merovi-reports` the owner created (an
+  // id is not a secret; it only works with his Cloudflare login). Local dev ignores it: dev:node and dev:demo
   // use an in-memory stand-in. How it was made: docs/OWNER-SETUP.md.
   "kv_namespaces": [
-    { "binding": "REPORTS", "id": "cb9b8b0276f746bc88130c9dece46d2a" }
+    { "binding": "REPORTS", "id": "1d89ef62eaa84650b37994173de3e561" }
   ]
 
   // Anonymous scan summaries + "Is this right?" answers (Cloudflare D1, src/worker/records.ts).
-  // Off until the owner creates the database (docs/OWNER-SETUP.md, "Learning from real scans"):
-  // then remove the two // below, put the id `wrangler d1 create` printed, and apply migrations/.
-  // Without it the site works exactly as before; nothing is recorded.
+  // The database `merovi-records` was created by the owner; its tables come from migrations/
+  // (docs/OWNER-SETUP.md, "Learning from real scans"). Without this entry nothing is recorded.
   ,"d1_databases": [
-    { "binding": "RECORDS", "database_name": "provably-records", "database_id": "85f906a4-2a0c-43a6-adfa-d32969825e44", "migrations_dir": "migrations" }
+    { "binding": "RECORDS", "database_name": "merovi-records", "database_id": "1e013ff7-6d19-4b56-8931-01538b37eb18", "migrations_dir": "migrations" }
   ]
 
   // No "ratelimits" here: Pages does not support the Rate Limiting binding. The per-visitor limits

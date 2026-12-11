@@ -1,6 +1,6 @@
--- Provably: anonymous scan summaries and "Is this right?" answers (src/worker/records.ts).
+-- Merovi: anonymous scan summaries and "Is this right?" answers (src/worker/records.ts).
 -- Nothing about visitors is stored: no IP address, no user agent, dates to the day only.
--- Apply: npx wrangler d1 migrations apply provably-records --remote   (docs/OWNER-SETUP.md)
+-- Apply: npx wrangler d1 migrations apply merovi-records --remote   (docs/OWNER-SETUP.md)
 
 CREATE TABLE IF NOT EXISTS scan_records (
   repo       TEXT NOT NULL,          -- public repo, "owner/name" lowercase
