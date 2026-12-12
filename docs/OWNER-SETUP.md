@@ -7,7 +7,7 @@ Work through it top to bottom. Each part is short. Commands go in a terminal (Po
 opened in the project folder:
 
 ```
-C:\Users\zaida\Desktop\College\Byline\byline
+C:\Users\zaida\Desktop\College\Merovi\merovi
 ```
 
 (The folder keeps its old name. That is fine: renaming it is optional and changes nothing online.)
